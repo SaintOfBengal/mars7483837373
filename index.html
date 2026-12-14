@@ -1120,7 +1120,7 @@ function toast(msg){
   clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3200);
 }
 function groqKey(){return store.get("groqKey","");}
-const DEFAULT_BACKEND="https://marsai-app.onrender.com";
+const DEFAULT_BACKEND="https://quizzical-overstep-buccaneer.ngrok-free.dev";
 fetch(DEFAULT_BACKEND+"/").catch(()=>{}); // wake the free server early
 function backendUrl(){return (store.get("backendUrl","")||DEFAULT_BACKEND).replace(/\/$/,"");}
 
