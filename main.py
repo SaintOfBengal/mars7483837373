@@ -85,8 +85,10 @@ def download(req: DownloadReq):
         raise
     except Exception as e:
         raise HTTPException(502, f"Download failed: {str(e)[:180]}")
-    return {"title": info.get("title") or "Download",
-            "file": f"/file/{path.name}"}
+    title = info.get("title") or "Download"
+    sent = _send_to_user(req.initData, path.read_bytes(), path.name,
+                         f"⬇️ {title[:900]}\n\nVia MarsAi App 🚀")
+    return {"title": title, "file": f"/file/{path.name}", "sent": sent}
 
 
 @app.get("/file/{name}")
@@ -171,3 +173,98 @@ async def transcribe(file: UploadFile = File(...), initData: str = Form("")):
     if r.status_code != 200:
         raise HTTPException(502, "Transcription failed — try again.")
     return {"text": r.json().get("text", "")}
+
+
+# ---- deliver files into the user's bot chat ----
+def _send_to_user(init_data: str, data: bytes, filename: str,
+                  caption: str = "") -> bool:
+    """Send a file to the Mini App user through the bot, so every
+    result lands in their bot inbox instead of a browser download."""
+    uid = _user_id(init_data)
+    if not BOT_TOKEN or uid == "anon" or len(data) > 49 * 1024 * 1024:
+        return False
+    try:
+        r = requests.post(
+            f"https://api.telegram.org/bot{BOT_TOKEN}/sendDocument",
+            data={"chat_id": uid, "caption": caption[:1000]},
+            files={"document": (filename, data)}, timeout=120)
+        return r.status_code == 200
+    except Exception:
+        return False
+
+
+@app.post("/send-file")
+async def send_file(file: UploadFile = File(...),
+                    initData: str = Form(""), caption: str = Form("")):
+    if not _valid_init_data(initData):
+        raise HTTPException(401, "Open this from the MarsAi app.")
+    data = await file.read()
+    if len(data) > 49 * 1024 * 1024:
+        raise HTTPException(400, "File too large for Telegram (max 49 MB).")
+    ok = _send_to_user(initData, data, file.filename or "marsai-file",
+                       caption or "📁 From MarsAi App 🚀")
+    if not ok:
+        raise HTTPException(502, "Could not send to your bot chat — "
+                                 "open the bot and press Start first.")
+    return {"ok": True, "sent": True}
+
+
+# ---- temp mail via mail.tm, server-side (no CORS, no dead API) ----
+_mail_tokens = {}
+
+
+class MailReq(BaseModel):
+    initData: str = ""
+    address: str = ""
+
+
+@app.post("/mail/new")
+def mail_new(req: MailReq):
+    if not _valid_init_data(req.initData):
+        raise HTTPException(401, "Open this from the MarsAi app.")
+    base = "https://api.mail.tm"
+    dom = requests.get(base + "/domains", timeout=20).json()
+    domain = dom["hydra:member"][0]["domain"]
+    address = f"mars{uuid.uuid4().hex[:10]}@{domain}"
+    password = uuid.uuid4().hex
+    r = requests.post(base + "/accounts", timeout=20,
+                      json={"address": address, "password": password})
+    if r.status_code not in (200, 201):
+        raise HTTPException(502, "Could not create inbox — retry.")
+    tok = requests.post(base + "/token", timeout=20,
+                        json={"address": address, "password": password})
+    _mail_tokens[address] = tok.json().get("token", "")
+    return {"address": address}
+
+
+@app.post("/mail/inbox")
+def mail_inbox(req: MailReq):
+    if not _valid_init_data(req.initData):
+        raise HTTPException(401, "Open this from the MarsAi app.")
+    token = _mail_tokens.get(req.address, "")
+    if not token:
+        raise HTTPException(404, "Inbox expired — generate a new email.")
+    r = requests.get("https://api.mail.tm/messages", timeout=20,
+                     headers={"Authorization": f"Bearer {token}"})
+    msgs = r.json().get("hydra:member", []) if r.status_code == 200 else []
+    return {"messages": [{
+        "id": m.get("id"), "subject": m.get("subject") or "(no subject)",
+        "from": (m.get("from") or {}).get("address", ""),
+        "intro": m.get("intro", "")} for m in msgs]}
+
+
+@app.post("/mail/read")
+def mail_read(req: MailReq, mid: str = ""):
+    if not _valid_init_data(req.initData):
+        raise HTTPException(401, "Open this from the MarsAi app.")
+    token = _mail_tokens.get(req.address, "")
+    if not token:
+        raise HTTPException(404, "Inbox expired — generate a new email.")
+    r = requests.get(f"https://api.mail.tm/messages/{mid}", timeout=20,
+                     headers={"Authorization": f"Bearer {token}"})
+    if r.status_code != 200:
+        raise HTTPException(502, "Could not open message.")
+    m = r.json()
+    return {"subject": m.get("subject") or "(no subject)",
+            "from": (m.get("from") or {}).get("address", ""),
+            "text": m.get("text") or m.get("intro") or ""}

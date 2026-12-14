@@ -1092,10 +1092,33 @@ function loadScript(src){return new Promise((res,rej)=>{
   if(document.querySelector(`script[src="${src}"]`))return res();
   const s=document.createElement("script");s.src=src;
   s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
-function downloadBlob(blob,name){
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download=name;a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+function initData(){return (window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||"";}
+async function downloadBlob(blob,name){
+  // Files land in the user's bot inbox — clear and findable.
+  try{
+    const fd=new FormData();
+    fd.append("file",blob,name);
+    fd.append("initData",initData());
+    fd.append("caption","📁 "+name+"\n\nVia MarsAi App 🚀");
+    const r=await fetch(backendUrl()+"/send-file",{method:"POST",body:fd});
+    if(!r.ok)throw new Error((await r.json()).detail||r.status);
+    toast("✅ Sent to your bot chat");
+    haptic();
+  }catch(e){
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast("⬇️ Downloaded");
+  }
+}
+function toast(msg){
+  let t=document.getElementById("toast");
+  if(!t){t=document.createElement("div");t.id="toast";
+    t.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--accent);color:#04150a;padding:12px 20px;border-radius:999px;font-weight:700;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.4)";
+    document.body.appendChild(t);}
+  t.textContent=msg;t.style.display="block";
+  clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3200);
+}
 function groqKey(){return store.get("groqKey","");}
 const DEFAULT_BACKEND="https://marsai-app.onrender.com";
 function backendUrl(){return (store.get("backendUrl","")||DEFAULT_BACKEND).replace(/\/$/,"");}
@@ -1385,28 +1408,35 @@ function wireV4(t){
   }
 
   if(t[0]==="mail"){
-    let login="",domain="";
+    let address="";
+    const post=async(path,extra={})=>{
+      const r=await fetch(backendUrl()+path,{method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({initData:initData(),address,...extra})});
+      const d=await r.json();
+      if(!r.ok)throw new Error(d.detail||r.status);
+      return d;};
     on("mailGen",async()=>{
       showRes("mailRes","Creating inbox…");
       try{
-        const d=await (await fetch("https://www.1secmail.com/api/v1/?action=genRandomMailbox&count=1")).json();
-        const addr=d[0];[login,domain]=addr.split("@");
-        showRes("mailRes",`✉️ <b>${addr}</b><br><small>Tap to copy</small>`);
-        $("mailRes").onclick=()=>copyText(addr);
+        const d=await post("/mail/new");
+        address=d.address;
+        showRes("mailRes",`✉️ <b>${address}</b><br><small>Tap to copy</small>`);
+        $("mailRes").onclick=()=>copyText(address);
         $("mailInbox").style.display="block";
-      }catch(e){showRes("mailRes","Could not create inbox — check connection and retry.");}
+      }catch(e){showRes("mailRes","❌ "+e.message);}
     });
     on("mailInbox",async()=>{
       const list=$("mailList");
       list.innerHTML=`<div class="result" style="display:block">Checking…</div>`;
       try{
-        const msgs=await (await fetch(
-          `https://www.1secmail.com/api/v1/?action=getMessages&login=${login}&domain=${domain}`)).json();
+        const d=await post("/mail/inbox");
+        const msgs=d.messages||[];
         if(!msgs.length){list.innerHTML=`<div class="result" style="display:block">📭 Inbox empty — wait a few seconds and check again.</div>`;return;}
         list.innerHTML=msgs.map(m=>`<div class="cmd" style="cursor:pointer"
-          onclick="mailRead(${m.id},'${login}','${domain}')">
-          📩 <b>${m.subject||"(no subject)"}</b><br><small>from ${m.from} · ${m.date}</small></div>`).join("");
-      }catch(e){list.innerHTML=`<div class="result" style="display:block">Check failed — retry.</div>`;}
+          onclick="mailRead('${m.id}','${address}')">
+          📩 <b>${m.subject}</b><br><small>from ${m.from}</small></div>`).join("");
+      }catch(e){list.innerHTML=`<div class="result" style="display:block">❌ ${e.message}</div>`;}
     });
   }
 
@@ -1651,24 +1681,29 @@ function wireV4(t){
         const d=await r.json();
         if(!r.ok)throw new Error(d.detail||r.status);
         res.innerHTML=`<div class="result" style="display:block">
-          ✅ <b>${d.title||"Ready"}</b>
-          <a href="${base}${d.file}" target="_blank" style="text-decoration:none">
-          <button class="big-btn">⬇️ Download file</button></a></div>`;
+          ✅ <b>${d.title||"Ready"}</b><br>
+          ${d.sent?"📩 Sent to your bot chat — check the bot inbox."
+                  :`<a href="${base}${d.file}" target="_blank" style="text-decoration:none">
+                    <button class="big-btn">⬇️ Download file</button></a>`}</div>`;
+        if(d.sent){toast("✅ Sent to your bot chat");haptic();}
       }catch(e){
         res.innerHTML=`<div class="result" style="display:block">❌ ${e.message}</div>`;
       }
     });
   }
 }
-async function mailRead(id,login,domain){
+async function mailRead(id,address){
   const list=document.getElementById("mailList");
   list.innerHTML=`<div class="result" style="display:block">Opening…</div>`;
   try{
-    const m=await (await fetch(
-      `https://www.1secmail.com/api/v1/?action=readMessage&login=${login}&domain=${domain}&id=${id}`)).json();
+    const r=await fetch(backendUrl()+"/mail/read?mid="+encodeURIComponent(id),
+      {method:"POST",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({initData:initData(),address})});
+    const m=await r.json();
+    if(!r.ok)throw new Error(m.detail||r.status);
     list.innerHTML=`<div class="result" style="display:block">
-      📩 <b>${m.subject||"(no subject)"}</b><br><small>from ${m.from}</small>\n\n${m.textBody||m.htmlBody||""}</div>`;
-  }catch(e){list.innerHTML=`<div class="result" style="display:block">Could not open.</div>`;}
+      📩 <b>${m.subject}</b><br><small>from ${m.from}</small>\n\n${m.text||""}</div>`;
+  }catch(e){list.innerHTML=`<div class="result" style="display:block">❌ ${e.message}</div>`;}
 }
 
 function askAI(q){
