@@ -134,6 +134,45 @@
   .center .big{font-size:76px}
   .center h2{font-size:24px;margin:14px 0 8px}
   .center p{color:var(--muted);line-height:1.55;font-size:14.5px}
+  /* games */
+  .game-wrap{max-width:460px;margin:0 auto}
+  .game-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .score-box{background:var(--card2);border:1px solid var(--line);border-radius:14px;
+    padding:8px 14px;text-align:center;min-width:84px}
+  .score-box small{display:block;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.6px}
+  .score-box b{font-size:20px}
+  .game-status{text-align:center;color:var(--muted);font-size:14.5px;min-height:22px;margin:10px 0;font-weight:600}
+  .game-btns{display:flex;gap:10px}.game-btns .big-btn,.game-btns .ghost-btn{margin-top:10px}
+  .dpad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:16px auto 4px}
+  .dpad button{height:56px;border:1px solid var(--line);border-radius:16px;background:var(--card2);
+    color:var(--text);font-size:22px;cursor:pointer;touch-action:manipulation}
+  .dpad button:active{background:var(--accent);color:#04150a}
+  .dpad .sp{visibility:hidden}
+  #snakeCv{display:block;width:100%;aspect-ratio:1;border-radius:18px;background:#081a10;
+    border:1px solid var(--line);touch-action:none}
+  .board2048{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:var(--card2);
+    border:1px solid var(--line);padding:10px;border-radius:18px;touch-action:none}
+  .tile2048{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font-weight:900;
+    font-size:clamp(20px,7vw,32px);background:rgba(127,127,127,.14);color:#fff}
+  .ludo-board{position:relative;width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;
+    border:1px solid var(--line);background:#f4f7f4}
+  .ludo-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);
+    grid-template-rows:repeat(15,1fr)}
+  .ludo-cell{border:.5px solid rgba(0,0,0,.14);display:grid;place-items:center;
+    font-size:clamp(8px,2.6vw,13px);color:#666;background:#fff}
+  .ludo-pawn{position:absolute;width:5.6%;aspect-ratio:1;border-radius:50%;z-index:3;
+    border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:default;
+    transform:translate(-50%,-50%);transition:left .28s,top .28s;padding:0}
+  .ludo-pawn.movable{cursor:pointer;animation:pawnPulse .7s infinite alternate;z-index:4}
+  @keyframes pawnPulse{from{box-shadow:0 0 0 2px #fff,0 0 0 5px rgba(34,197,94,.9)}
+    to{box-shadow:0 0 0 2px #fff,0 0 0 10px rgba(34,197,94,.25)}}
+  .dice{width:64px;height:64px;border-radius:16px;background:#fff;color:#111;display:grid;
+    place-items:center;font-size:40px;margin:0 auto;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .dice.rolling{animation:diceShake .12s infinite}
+  @keyframes diceShake{0%{transform:rotate(-7deg)}50%{transform:rotate(7deg) scale(1.06)}100%{transform:rotate(-7deg)}}
+  .turn-dots{display:flex;justify-content:center;gap:8px;margin:10px 0 2px}
+  .turn-dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.7);opacity:.35}
+  .turn-dot.on{opacity:1;transform:scale(1.3)}
 </style>
 </head>
 <body>
@@ -257,7 +296,10 @@ const T=[
 ["prayer","Prayer Times","🕋","#10b981,#065f46","Life","prayer","generic","Prayer times with Hijri date and countdown.",["/prayer"]],
 ["reminders","Reminders","⏰","#fb923c,#c2410c","Life","reminders","generic","Voice or text reminders and tasks that ping you on time.",["/remind 8pm Call Rahim","/tasks"]],
 ["time","World Time","🕐","#7dd3fc,#075985","Life","time","generic","Time anywhere in the world, with a clock card.",["/time JP","/time US"]],
-["games","Free Games","🎮","#8b5cf6,#5b21b6","Fun","games","generic","Free Epic and popular games — alerts before they expire.",["/games","/dealswatch on"]],
+["games","Free Games","🎁","#8b5cf6,#5b21b6","Fun","games","generic","Free Epic and popular games — alerts before they expire.",["/games","/dealswatch on"]],
+["snake","Snake","🐍","#22c55e,#14532d","Fun","games","generic","Play Snake right here — swipe, eat, grow, beat your best score.",["/games"]],
+["ludo","Ludo-Chase","🎲","#dc2626,#7f1d1d","Fun","games","generic","Ludo vs 3 AI opponents. Capture, chase and race your pawns home.",["/games"]],
+["game2048","2048","🔢","#f59e0b,#92400e","Fun","games","generic","Swipe and merge tiles to reach 2048. Simple to start, hard to master.",["/games"]],
 ["fun","Fun","🎲","#f472b6,#be185d","Fun","fun","generic","Jokes, facts and the magic 8-ball.",["/fun","/8ball <question>"]],
 ["space","Space","🚀","#4338ca,#1e1b4b","Fun","space","generic","ISS tracker, people in space and NASA photo of the day.",["/space"]],
 ["style","Fancy Text","🔠","#fb7185,#9f1239","Fun","style","generic","40 Unicode text styles, tap to copy.",["/style <text>"]],
@@ -305,6 +347,7 @@ document.getElementById("motionSw").onclick=()=>{settings.motion=!settings.motio
 
 /* navigation */
 function showPage(name){
+  if(name!=="tool"&&window._gameCleanup){try{window._gameCleanup();}catch(e){}window._gameCleanup=null;}
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
   document.getElementById("page-"+name).classList.add("on");
   document.querySelectorAll(".nav button").forEach(b=>
@@ -408,6 +451,7 @@ function renderSaved(){
 /* tool page */
 function openToolById(id){const t=byId(id);if(t)openTool(t);}
 function openTool(t){
+  if(window._gameCleanup){try{window._gameCleanup();}catch(e){}window._gameCleanup=null;}
   haptic();
   let recent=store.get("recent",[]).filter(k=>k!==t[0]);
   recent.unshift(t[0]);store.set("recent",recent.slice(0,8));
@@ -778,6 +822,9 @@ management:t=>P("Group moderation",`<div class="suggest">
 };
 
 function wireTool(t){
+  if(t[0]==="snake"){initSnake();return;}
+  if(t[0]==="ludo"){initLudo();return;}
+  if(t[0]==="game2048"){init2048();return;}
   const $=id=>document.getElementById(id);
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
   if(t[0]==="mail"){
@@ -1738,8 +1785,518 @@ document.getElementById("groqKeySave").onclick=()=>{
 document.getElementById("backendSave").onclick=()=>{
   store.set("backendUrl",document.getElementById("backendInput").value.trim());
   haptic();showRes("backendRes","✅ Backend saved. Downloaders are live in the app.");};
+
+/* ===== Games: Snake, Ludo-Chase (vs 3 AI), 2048 — fully client-side ===== */
+/*PURE-BEGIN*/
+function mergeLine(line){
+  const a=line.filter(v=>v!==0);let gained=0;const out=[];
+  for(let i=0;i<a.length;i++){
+    if(i+1<a.length&&a[i]===a[i+1]){out.push(a[i]*2);gained+=a[i]*2;i++;}
+    else out.push(a[i]);
+  }
+  while(out.length<4)out.push(0);
+  return {line:out,gained};
+}
+const LUDO_TRACK=(()=>{const t=[];
+  for(let c=1;c<=5;c++)t.push([6,c]);
+  for(let r=5;r>=0;r--)t.push([r,6]);
+  t.push([0,7],[0,8]);
+  for(let r=1;r<=5;r++)t.push([r,8]);
+  for(let c=9;c<=14;c++)t.push([6,c]);
+  t.push([7,14],[8,14]);
+  for(let c=13;c>=9;c--)t.push([8,c]);
+  for(let r=9;r<=14;r++)t.push([r,8]);
+  t.push([14,7],[14,6]);
+  for(let r=13;r>=9;r--)t.push([r,6]);
+  for(let c=5;c>=0;c--)t.push([8,c]);
+  t.push([7,0],[6,0]);
+  return t;})();
+const LUDO_START=[0,13,26,39];
+const LUDO_SAFE=new Set([0,8,13,21,26,34,39,47]);
+const LUDO_HOME=[[[7,1],[7,2],[7,3],[7,4],[7,5]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7]]];
+function ludoCoord(player,prog,idx){
+  if(prog<0){const base=[[1.7,1.7],[1.7,10.7],[10.7,10.7],[10.7,1.7]][player];
+    return [base[0]+(idx>1?2:0),base[1]+(idx%2?2:0)];}
+  if(prog<=50)return LUDO_TRACK[(LUDO_START[player]+prog)%52];
+  if(prog<=55)return LUDO_HOME[player][prog-51];
+  return [7,7];
+}
+function ludoMovable(pawns,dice){
+  const out=[];
+  pawns.forEach((p,i)=>{
+    if(p<0){if(dice===6)out.push(i);}
+    else if(p+dice<=56)out.push(i);
+  });
+  return out;
+}
+function ludoApply(state,player,idx,dice){
+  /* state: 4x4 progress arrays. Returns {captured,finished,extra}. */
+  const from=state[player][idx];
+  const to=from<0?0:from+dice;
+  state[player][idx]=to;
+  let captured=0;
+  if(to<=50){
+    const cell=(LUDO_START[player]+to)%52;
+    if(!LUDO_SAFE.has(cell)){
+      state.forEach((ps,q)=>{
+        if(q===player)return;
+        ps.forEach((p,j)=>{
+          if(p>=0&&p<=50&&(LUDO_START[q]+p)%52===cell){
+            ps[j]=-1;captured++;
+          }});
+      });
+    }
+  }
+  const finished=(to===56);
+  return {captured,finished,extra:(dice===6||captured>0||finished)};
+}
+/*PURE-END*/
+
+const GAME_META={
+  snake:{title:"🐍 Snake",sub:"Swipe or tap the arrows. Eat, grow, survive."},
+  ludo:{title:"🎲 Ludo-Chase",sub:"You are 🔴 Red. Beat the 3 AI players home."},
+  game2048:{title:"🔢 2048",sub:"Swipe or use arrows. Merge tiles to reach 2048."}
+};
+function gameShell(id,inner){
+  return P(GAME_META[id].title,
+    `<div class="game-wrap"><p style="text-align:center;margin-bottom:12px">${GAME_META[id].sub}</p>${inner}</div>`);
+}
+function dpadHtml(prefix){
+  return `<div class="dpad">
+    <span class="sp"></span><button data-dir="up" aria-label="Up">⬆️</button><span class="sp"></span>
+    <button data-dir="left" aria-label="Left">⬅️</button><button data-dir="down" aria-label="Down">⬇️</button>
+    <button data-dir="right" aria-label="Right">➡️</button></div>`;
+}
+function swipe(el,fn){
+  let x0=0,y0=0;
+  el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+  el.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
+  el.addEventListener("touchend",e=>{
+    const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+    fn(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"));
+  },{passive:true});
+}
+function setGameCleanup(fn){
+  if(window._gameCleanup)try{window._gameCleanup();}catch(e){}
+  window._gameCleanup=fn||null;
+}
+
+/* ---- Snake ---- */
+function initSnake(){
+  const cv=document.getElementById("snakeCv");if(!cv)return;
+  const ctx=cv.getContext("2d"),N=20;
+  let snake,dir,queue,food,score,alive,paused,timer=null;
+  let best=store.get("snakeBest",0);
+  const $=id=>document.getElementById(id);
+  function placeFood(){
+    do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)};}
+    while(snake.some(s=>s.x===food.x&&s.y===food.y));
+  }
+  function draw(){
+    const W=cv.width,cell=W/N;
+    ctx.fillStyle="#081a10";ctx.fillRect(0,0,W,W);
+    ctx.fillStyle="rgba(255,255,255,.045)";
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++)
+      if((i+j)%2===0)ctx.fillRect(i*cell,j*cell,cell,cell);
+    ctx.font=(cell*0.95)+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("🍎",(food.x+.5)*cell,(food.y+.55)*cell);
+    snake.forEach((s,i)=>{
+      ctx.fillStyle=i===0?"#4ade80":"#22c55e";
+      const pad=i===0?1:2.5;
+      if(ctx.roundRect){ctx.beginPath();
+        ctx.roundRect(s.x*cell+pad,s.y*cell+pad,cell-pad*2,cell-pad*2,cell*.32);
+        ctx.fill();}
+      else ctx.fillRect(s.x*cell+pad,s.y*cell+pad,cell-pad*2,cell-pad*2);
+    });
+    if(snake.length){
+      const h=snake[0];
+      ctx.fillStyle="#04150a";
+      [[-.16,-.14],[.16,-.14]].forEach(o=>{
+        ctx.beginPath();
+        ctx.arc((h.x+.5+o[0])*cell,(h.y+.5+o[1])*cell,cell*.075,0,7);ctx.fill();});
+    }
+  }
+  function hud(){
+    $("snakeScore").textContent=score;
+    $("snakeBest").textContent=Math.max(best,score);
+  }
+  function step(){
+    if(!alive||paused)return;
+    while(queue.length){
+      const d=queue.shift();
+      if(d.x!==-dir.x||d.y!==-dir.y){dir=d;break;}
+    }
+    const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+    const eats=head.x===food.x&&head.y===food.y;
+    const body=eats?snake:snake.slice(0,-1);
+    if(head.x<0||head.y<0||head.x>=N||head.y>=N||
+       body.some(s=>s.x===head.x&&s.y===head.y)){
+      alive=false;draw();
+      if(score>best){best=score;store.set("snakeBest",best);}
+      hud();
+      $("snakeStatus").textContent="💀 Game over! Score "+score+" — tap Restart 🔥";
+      $("snakePause").textContent="▶️ Play";
+      if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred("error");
+      return;
+    }
+    snake.unshift(head);
+    if(eats){score+=10;placeFood();haptic();}
+    else snake.pop();
+    hud();draw();
+    timer=setTimeout(step,Math.max(65,175-score*0.9));
+  }
+  function reset(){
+    snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+    dir={x:1,y:0};queue=[];score=0;alive=true;paused=false;
+    placeFood();hud();draw();
+    $("snakeStatus").textContent="Swipe or tap arrows to steer 🐍";
+    $("snakePause").textContent="⏸️ Pause";
+    clearTimeout(timer);timer=setTimeout(step,320);
+  }
+  function turn(name){
+    const d={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[name];
+    if(d&&queue.length<3)queue.push(d);
+    if(alive&&paused)togglePause();
+  }
+  function togglePause(){
+    if(!alive){reset();return;}
+    paused=!paused;
+    $("snakePause").textContent=paused?"▶️ Resume":"⏸️ Pause";
+    $("snakeStatus").textContent=paused?"⏸️ Paused":"Go go go 🔥";
+    clearTimeout(timer);
+    if(!paused)timer=setTimeout(step,120);
+  }
+  document.querySelectorAll("#snakePad button").forEach(b=>
+    b.onclick=()=>{haptic();turn(b.dataset.dir);});
+  swipe(cv,turn);
+  $("snakePause").onclick=togglePause;
+  $("snakeRestart").onclick=()=>{haptic();reset();};
+  const keyFn=e=>{
+    const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};
+    if(m[e.key]){e.preventDefault();turn(m[e.key]);}
+    if(e.key===" "){e.preventDefault();togglePause();}
+  };
+  document.addEventListener("keydown",keyFn);
+  setGameCleanup(()=>{clearTimeout(timer);
+    document.removeEventListener("keydown",keyFn);alive=false;});
+  reset();
+}
+
+/* ---- 2048 ---- */
+function init2048(){
+  const boardEl=document.getElementById("board2048");if(!boardEl)return;
+  const $=id=>document.getElementById(id);
+  let grid,score,won,over;
+  let best=store.get("best2048",0);
+  const COLORS={2:"#3f6212",4:"#4d7c0f",8:"#b45309",16:"#c2410c",32:"#dc2626",
+    64:"#b91c1c",128:"#a16207",256:"#854d0e",512:"#713f12",1024:"#6d28d9",2048:"#22c55e"};
+  function emptyCells(){
+    const out=[];
+    grid.forEach((row,r)=>row.forEach((v,c)=>{if(!v)out.push([r,c]);}));
+    return out;
+  }
+  function spawn(){
+    const e=emptyCells();if(!e.length)return;
+    const[r,c]=e[Math.floor(Math.random()*e.length)];
+    grid[r][c]=Math.random()<0.9?2:4;
+  }
+  function render(){
+    boardEl.innerHTML=grid.flat().map(v=>
+      `<div class="tile2048" style="${v?`background:${COLORS[v]||"#14532d"}`:""}">${v||""}</div>`).join("");
+    $("score2048").textContent=score;
+    $("best2048").textContent=Math.max(best,score);
+  }
+  function reset(){
+    grid=Array.from({length:4},()=>[0,0,0,0]);
+    score=0;won=false;over=false;spawn();spawn();render();
+    $("status2048").textContent="Swipe, arrows or buttons — merge to 2048 🔥";
+  }
+  function move(dirName){
+    if(over)return;
+    const before=JSON.stringify(grid);
+    let gained=0;
+    const getLine=i=>{
+      if(dirName==="left")return grid[i].slice();
+      if(dirName==="right")return grid[i].slice().reverse();
+      if(dirName==="up")return grid.map(r=>r[i]);
+      return grid.map(r=>r[i]).reverse();
+    };
+    const setLine=(i,line)=>{
+      const L=(dirName==="right"||dirName==="down")?line.slice().reverse():line;
+      if(dirName==="left"||dirName==="right")grid[i]=L;
+      else L.forEach((v,r)=>grid[r][i]=v);
+    };
+    for(let i=0;i<4;i++){
+      const r=mergeLine(getLine(i));
+      gained+=r.gained;setLine(i,r.line);
+    }
+    if(JSON.stringify(grid)===before)return;
+    score+=gained;spawn();haptic();
+    if(score>best){best=score;store.set("best2048",best);}
+    render();
+    if(!won&&grid.flat().includes(2048)){
+      won=true;
+      $("status2048").textContent="🏆 2048! You win — keep going for a bigger score 🔥";
+      if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred("success");
+      return;
+    }
+    if(!emptyCells().length){
+      let any=false;
+      for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+        if(c<3&&grid[r][c]===grid[r][c+1])any=true;
+        if(r<3&&grid[r][c]===grid[r+1][c])any=true;
+      }
+      if(!any){over=true;
+        $("status2048").textContent="💀 No moves left. Score "+score+" — tap New game";}
+    }
+  }
+  document.querySelectorAll("#pad2048 button").forEach(b=>
+    b.onclick=()=>move(b.dataset.dir));
+  swipe(boardEl,move);
+  $("restart2048").onclick=()=>{haptic();reset();};
+  const keyFn=e=>{
+    const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};
+    if(m[e.key]){e.preventDefault();move(m[e.key]);}
+  };
+  document.addEventListener("keydown",keyFn);
+  setGameCleanup(()=>document.removeEventListener("keydown",keyFn));
+  reset();
+}
+
+/* ---- Ludo-Chase ---- */
+const LUDO_COLORS=["#dc2626","#16a34a","#eab308","#2563eb"];
+const LUDO_NAMES=["You 🔴","AI Green 🟢","AI Yellow 🟡","AI Blue 🔵"];
+const DICE_FACES=["","⚀","⚁","⚂","⚃","⚄","⚅"];
+function initLudo(){
+  const board=document.getElementById("ludoBoard");if(!board)return;
+  const $=id=>document.getElementById(id);
+  let state,turn,dice,movable,busy,over,timers=[];
+  const later=(fn,ms)=>{const t=setTimeout(fn,ms);timers.push(t);return t;};
+  /* static board cells */
+  (function buildBoard(){
+    const grid=document.createElement("div");grid.className="ludo-grid";
+    const trackSet=new Map(LUDO_TRACK.map((c,i)=>[c[0]+","+c[1],i]));
+    const homeSet=new Map();
+    LUDO_HOME.forEach((cells,p)=>cells.forEach(c=>homeSet.set(c[0]+","+c[1],p)));
+    for(let r=0;r<15;r++)for(let c=0;c<15;c++){
+      const cell=document.createElement("div");cell.className="ludo-cell";
+      const key=r+","+c;
+      const yard=(r<6&&c<6)?0:(r<6&&c>8)?1:(r>8&&c>8)?2:(r>8&&c<6)?3:-1;
+      if(yard>=0){
+        cell.style.background=LUDO_COLORS[yard]+"33";
+        cell.style.borderColor="transparent";
+        if(r>=1&&r<=4&&c>=1&&c<=4&&(r===1||r===4||c===1||c===4))
+          cell.style.background="#fff";
+      }else if(r>=6&&r<=8&&c>=6&&c<=8){
+        cell.style.background=["#dc2626","#16a34a","#eab308","#2563eb"]
+          [(r===6&&c===7)?1:(r===7&&c===8)?2:(r===8&&c===7)?3:0];
+        if(r===7&&c===7){cell.style.background="#111827";cell.textContent="🏠";
+          cell.style.color="#fff";}
+      }else if(homeSet.has(key)){
+        cell.style.background=LUDO_COLORS[homeSet.get(key)]+"aa";
+      }else if(trackSet.has(key)){
+        const i=trackSet.get(key);
+        const startOf=LUDO_START.indexOf(i);
+        if(startOf>=0)cell.style.background=LUDO_COLORS[startOf]+"aa";
+        if(LUDO_SAFE.has(i))cell.textContent="★";
+      }
+      grid.appendChild(cell);
+    }
+    board.appendChild(grid);
+  })();
+  function render(){
+    board.querySelectorAll(".ludo-pawn").forEach(e=>e.remove());
+    const groups={};
+    state.forEach((ps,p)=>ps.forEach((prog,i)=>{
+      const[r,c]=ludoCoord(p,prog,i);
+      const key=r.toFixed(1)+","+c.toFixed(1);
+      (groups[key]=groups[key]||[]).push([p,i,r,c]);
+    }));
+    Object.values(groups).forEach(list=>{
+      list.forEach(([p,i,r,c],k)=>{
+        const b=document.createElement("button");
+        b.className="ludo-pawn"+((p===0&&movable.includes(i))?" movable":"");
+        b.style.background=LUDO_COLORS[p];
+        const off=list.length>1?[[ -.28,-.28],[.28,-.28],[-.28,.28],[.28,.28],
+          [0,-.34],[0,.34],[-.34,0],[.34,0]][k%8]:[0,0];
+        b.style.left=((c+.5+off[1])/15*100)+"%";
+        b.style.top=((r+.5+off[0])/15*100)+"%";
+        if(list.length>1)b.style.width="4.4%";
+        b.setAttribute("aria-label",LUDO_NAMES[p]+" pawn "+(i+1));
+        if(p===0&&movable.includes(i))b.onclick=()=>humanMove(i);
+        board.appendChild(b);
+      });
+    });
+    document.querySelectorAll(".turn-dot").forEach((d,p)=>
+      d.classList.toggle("on",p===turn&&!over));
+    $("ludoRoll").disabled=busy||over||turn!==0||movable.length>0;
+    $("ludoRoll").style.opacity=$("ludoRoll").disabled?.45:1;
+  }
+  function status(msg){$("ludoStatus").textContent=msg;}
+  function reset(){
+    timers.forEach(clearTimeout);timers=[];
+    state=Array.from({length:4},()=>[-1,-1,-1,-1]);
+    turn=0;dice=0;movable=[];busy=false;over=false;
+    $("ludoDice").textContent="🎲";
+    status("Your turn — tap Roll dice 🎲  (need 6 to leave base)");
+    render();
+  }
+  function rollDice(cb){
+    const el=$("ludoDice");el.classList.add("rolling");busy=true;render();
+    let n=0;
+    const iv=setInterval(()=>{
+      el.textContent=DICE_FACES[1+Math.floor(Math.random()*6)];
+      if(++n>=7){clearInterval(iv);el.classList.remove("rolling");
+        dice=1+Math.floor(Math.random()*6);
+        el.textContent=DICE_FACES[dice];haptic();cb();}
+    },70);
+    timers.push(iv);
+  }
+  function dangerAt(player,prog){
+    if(prog<0||prog>50)return false;
+    const cell=(LUDO_START[player]+prog)%52;
+    if(LUDO_SAFE.has(cell))return false;
+    return state.some((ps,q)=>q!==player&&ps.some(p=>{
+      if(p<0||p>50)return false;
+      const behind=(cell-(LUDO_START[q]+p)%52+52)%52;
+      return behind>=1&&behind<=6;
+    }));
+  }
+  function aiPick(player,options){
+    let bestIdx=options[0],bestScore=-1e9;
+    options.forEach(i=>{
+      const from=state[player][i],to=from<0?0:from+dice;
+      let s=to*1.2+Math.random()*4;
+      if(from<0)s+=60;
+      if(to===56)s+=85;
+      if(to>50&&to<56)s+=42;
+      if(to<=50&&LUDO_SAFE.has((LUDO_START[player]+to)%52))s+=34;
+      if(dangerAt(player,from))s+=30;
+      if(dangerAt(player,to))s-=26;
+      if(to<=50){
+        const cell=(LUDO_START[player]+to)%52;
+        if(!LUDO_SAFE.has(cell))
+          state.forEach((ps,q)=>{if(q!==player)ps.forEach(p=>{
+            if(p>=0&&p<=50&&(LUDO_START[q]+p)%52===cell)s+=110;});});
+      }
+      if(s>bestScore){bestScore=s;bestIdx=i;}
+    });
+    return bestIdx;
+  }
+  function doMove(player,idx){
+    const res=ludoApply(state,player,idx,dice);
+    movable=[];busy=true;render();
+    if(state[player].every(p=>p===56)){
+      over=true;busy=false;render();
+      status(player===0?"🏆 You win! Ludo-Chase champion 🔥":
+        "🤖 "+LUDO_NAMES[player]+" wins this time. Rematch?");
+      if(tg&&tg.HapticFeedback)
+        tg.HapticFeedback.notificationOccurred(player===0?"success":"error");
+      return;
+    }
+    if(res.captured)status("💥 "+LUDO_NAMES[player]+" captured "+
+      res.captured+" pawn"+(res.captured>1?"s":"")+"! Extra turn");
+    else if(res.finished)status("🏠 "+LUDO_NAMES[player]+
+      " got a pawn home! Extra turn");
+    else if(dice===6)status("🎲 Six! "+LUDO_NAMES[player]+" rolls again");
+    later(()=>{
+      busy=false;
+      if(!res.extra)turn=(turn+1)%4;
+      nextTurn();
+    },res.captured||res.finished?900:480);
+  }
+  function nextTurn(){
+    if(over)return;
+    movable=[];busy=false;render();
+    if(turn===0){status("Your turn — tap Roll dice 🎲");render();return;}
+    status(LUDO_NAMES[turn]+" is thinking… 🤖");
+    busy=true;render();
+    later(()=>rollDice(()=>{
+      const options=ludoMovable(state[turn],dice);
+      if(!options.length){
+        status(LUDO_NAMES[turn]+" rolled "+dice+" — no move 😅");
+        busy=false;
+        later(()=>{turn=(turn+1)%4;nextTurn();},750);
+        return;
+      }
+      status(LUDO_NAMES[turn]+" rolled "+dice);
+      later(()=>doMove(turn,aiPick(turn,options)),620);
+    }),650);
+  }
+  function humanMove(idx){
+    if(busy&&movable.length===0)return;
+    if(!movable.includes(idx))return;
+    busy=true;haptic();doMove(0,idx);
+  }
+  $("ludoRoll").onclick=()=>{
+    if(busy||over||turn!==0||movable.length)return;
+    rollDice(()=>{
+      movable=ludoMovable(state[0],dice);
+      busy=false;
+      if(!movable.length){
+        status("You rolled "+dice+" — no move 😅");
+        render();
+        later(()=>{turn=1;nextTurn();},850);
+      }else{
+        status("You rolled "+dice+" — tap a glowing pawn 🔴");
+        render();
+      }
+    });
+  };
+  $("ludoRestart").onclick=()=>{haptic();reset();};
+  setGameCleanup(()=>{timers.forEach(t=>{clearTimeout(t);clearInterval(t);});over=true;});
+  reset();
+}
+
+/* game tool pages */
+BUILDERS.snake=t=>gameShell("snake",`
+  <div class="game-head">
+    <div class="score-box"><small>SCORE</small><b id="snakeScore">0</b></div>
+    <div class="score-box"><small>BEST</small><b id="snakeBest">0</b></div>
+  </div>
+  <canvas id="snakeCv" width="400" height="400"></canvas>
+  <div class="game-status" id="snakeStatus"></div>
+  <div id="snakePad">${dpadHtml()}</div>
+  <div class="game-btns">
+    <button class="big-btn" id="snakePause">⏸️ Pause</button>
+    <button class="ghost-btn" id="snakeRestart">🔄 Restart</button>
+  </div>`);
+BUILDERS.ludo=t=>gameShell("ludo",`
+  <div class="ludo-board" id="ludoBoard"></div>
+  <div class="turn-dots">${LUDO_COLORS.map(c=>
+    `<span class="turn-dot" style="background:${c}"></span>`).join("")}</div>
+  <div class="dice" id="ludoDice">🎲</div>
+  <div class="game-status" id="ludoStatus"></div>
+  <div class="game-btns">
+    <button class="big-btn" id="ludoRoll">🎲 Roll dice</button>
+    <button class="ghost-btn" id="ludoRestart">🔄 New game</button>
+  </div>
+  <p style="margin-top:12px;text-align:center">★ = safe cell · 6 / capture / home = extra turn ·
+  exact roll to finish 🏠</p>`);
+BUILDERS.game2048=t=>gameShell("game2048",`
+  <div class="game-head">
+    <div class="score-box"><small>SCORE</small><b id="score2048">0</b></div>
+    <div class="score-box"><small>BEST</small><b id="best2048">0</b></div>
+  </div>
+  <div class="board2048" id="board2048"></div>
+  <div class="game-status" id="status2048"></div>
+  <div id="pad2048">${dpadHtml()}</div>
+  <button class="big-btn" id="restart2048">🔄 New game</button>`);
+
 applySettings();
 renderHome();
+/* deep link: #games/snake | #games/ludo | #games/2048 (or ?game=snake) */
+(function(){
+  const m=(location.hash||"").match(/games\/(snake|ludo|2048)/);
+  const q=new URLSearchParams(location.search).get("game");
+  const g=m?m[1]:q;
+  const id={snake:"snake",ludo:"ludo","2048":"game2048"}[g];
+  if(id)openToolById(id);
+})();
 </script>
 </body>
 </html>
