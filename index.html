@@ -465,6 +465,17 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
     this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
     this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
 }
+/* fetch with timeout — a slow API must fail into the tool's error
+   message, never spin forever (12s default) */
+async function fetchT(url,ms){
+  ms=ms||12000;
+  if(typeof AbortController==="undefined")return fetch(url);
+  const c=new AbortController();
+  const t=setTimeout(()=>c.abort(),ms);
+  try{return await fetch(url,{signal:c.signal});}
+  finally{clearTimeout(t);}
+}
+
 /* escape untrusted text (API replies, user input) before innerHTML */
 function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;")
   .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
@@ -802,7 +813,7 @@ function renderToolBody(t){
       const res=document.getElementById("trResult");
       res.style.display="block";res.textContent="Translating…";
       try{
-        const r=await fetch("https://api.mymemory.translated.net/get?q="+
+        const r=await fetchT("https://api.mymemory.translated.net/get?q="+
           encodeURIComponent(q)+"&langpair="+from+"|"+to);
         const d=await r.json();
         res.textContent=(d.responseData&&d.responseData.translatedText)||"No translation found.";
@@ -1084,7 +1095,7 @@ function wireTool(t){
       const sym=$("coinSel").value+$("coinQuote").value;
       showRes("coinRes","Loading…");
       try{
-        const d=await (await fetch("https://data-api.binance.vision/api/v3/ticker/24hr?symbol="+sym)).json();
+        const d=await (await fetchT("https://data-api.binance.vision/api/v3/ticker/24hr?symbol="+sym)).json();
         const ch=parseFloat(d.priceChangePercent);
         showRes("coinRes",`<b style="font-size:22px">${parseFloat(d.lastPrice).toLocaleString()}</b> ${$("coinQuote").value}
           <br>${ch>=0?"🟢":"🔴"} ${ch.toFixed(2)}% (24h)<br>
@@ -1099,7 +1110,7 @@ function wireTool(t){
       showRes("swRes","Converting…");
       try{
         const price=async c=>c==="USDT"?1:parseFloat((await
-          (await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbol="+c+"USDT")).json()).price);
+          (await fetchT("https://data-api.binance.vision/api/v3/ticker/price?symbol="+c+"USDT")).json()).price);
         const [pf,pt]=await Promise.all([price($("swFrom").value),price($("swTo").value)]);
         const out=parseFloat($("swAmt").value||0)*pf/pt;
         showRes("swRes",`<b style="font-size:20px">${out.toLocaleString(undefined,{maximumFractionDigits:6})} ${$("swTo").value}</b>`);
@@ -1139,7 +1150,7 @@ function wireTool(t){
       const w=$("pronWord").value.trim();if(!w)return;
       showRes("pronRes","Looking up…");
       try{
-        const d=await (await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(w))).json();
+        const d=await (await fetchT("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(w))).json();
         const e=d[0],ph=(e.phonetics||[]).find(p=>p.text)||{};
         const audio=(e.phonetics||[]).find(p=>p.audio);
         const def=e.meanings[0].definitions[0].definition;
@@ -1153,7 +1164,7 @@ function wireTool(t){
     on("spGo",async()=>{
       showRes("spRes","Loading matches…");
       try{
-        const d=await (await fetch("https://site.web.api.espn.com/apis/site/v2/sports/soccer/"
+        const d=await (await fetchT("https://site.web.api.espn.com/apis/site/v2/sports/soccer/"
           +$("spLeague").value+"/scoreboard")).json();
         const lines=(d.events||[]).map(e=>{
           const c=e.competitions[0].competitors;
@@ -1173,11 +1184,11 @@ function wireTool(t){
       showRes("wxRes","Loading…");
       try{
         const city=$("wxCity").value.trim()||"Dhaka";
-        const g=await (await fetch("https://geocoding-api.open-meteo.com/v1/search?name="
+        const g=await (await fetchT("https://geocoding-api.open-meteo.com/v1/search?name="
           +encodeURIComponent(city)+"&count=1")).json();
         if(!g.results)throw 0;
         const p=g.results[0];
-        const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
+        const w=await (await fetchT(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
         showRes("wxRes",`<b style="font-size:22px">${Math.round(w.current.temperature_2m)}°C</b> ${esc(p.name)}
           <br>💧 Humidity ${w.current.relative_humidity_2m}% · 🌬️ Wind ${Math.round(w.current.wind_speed_10m)} km/h
           <br><small>Today ${Math.round(w.daily.temperature_2m_min[0])}° – ${Math.round(w.daily.temperature_2m_max[0])}°</small>`);
@@ -1188,7 +1199,7 @@ function wireTool(t){
     on("prGo",async()=>{
       showRes("prRes","Loading…");
       try{
-        const d=await (await fetch("https://api.aladhan.com/v1/timingsByCity?city=Dhaka&country=Bangladesh&method=1")).json();
+        const d=await (await fetchT("https://api.aladhan.com/v1/timingsByCity?city=Dhaka&country=Bangladesh&method=1")).json();
         const tm=d.data.timings,hj=d.data.date.hijri;
         const fmt=s=>{let[h,m]=s.split(":").map(Number);
           const ap=h>=12?"PM":"AM";h=h%12||12;return `${h}:${String(m).padStart(2,"0")} ${ap}`;};
@@ -1221,7 +1232,7 @@ function wireTool(t){
     on("gmGo",async()=>{
       showRes("gmRes","Loading deals…");
       try{
-        const d=await (await fetch("https://www.cheapshark.com/api/1.0/deals?upperPrice=0&pageSize=8&sortBy=DealRating")).json();
+        const d=await (await fetchT("https://www.cheapshark.com/api/1.0/deals?upperPrice=0&pageSize=8&sortBy=DealRating")).json();
         showRes("gmRes",d.length?d.map(g=>
           `🎮 <b>${esc(g.title)}</b><br><small>$${esc(g.normalPrice)} → FREE</small>`).join("<br><br>")
           :"No free deals right now — /dealswatch will alert you.");
@@ -1235,7 +1246,7 @@ function wireTool(t){
     on("jokeGo",async()=>{
       showRes("jokeRes","Loading…");
       try{
-        const d=await (await fetch("https://v2.jokeapi.dev/joke/Any?safe-mode&type=single")).json();
+        const d=await (await fetchT("https://v2.jokeapi.dev/joke/Any?safe-mode&type=single")).json();
         showRes("jokeRes","😂 "+esc(d.joke||"No joke right now."));
       }catch(e){showRes("jokeRes","Joke failed — /fun in the bot.");}
     });
@@ -1244,7 +1255,7 @@ function wireTool(t){
     on("issGo",async()=>{
       showRes("issRes","Tracking…");
       try{
-        const d=await (await fetch("https://api.wheretheiss.at/v1/satellites/25544")).json();
+        const d=await (await fetchT("https://api.wheretheiss.at/v1/satellites/25544")).json();
         showRes("issRes",`🛰️ Latitude <b>${d.latitude.toFixed(2)}°</b> · Longitude <b>${d.longitude.toFixed(2)}°</b>
           <br>Altitude ${Math.round(d.altitude)} km · Speed ${Math.round(d.velocity).toLocaleString()} km/h`);
       }catch(e){showRes("issRes","Tracking failed — /space in the bot.");}
@@ -1302,7 +1313,7 @@ function wireTool(t){
       showRes("ipRes","Looking up…");
       try{
         const q=$("ipAddr").value.trim();
-        const d=await (await fetch("https://ipapi.co/"+(q?encodeURIComponent(q)+"/":"")+"json/")).json();
+        const d=await (await fetchT("https://ipapi.co/"+(q?encodeURIComponent(q)+"/":"")+"json/")).json();
         if(d.error)throw 0;
         showRes("ipRes",`🌐 <b>${esc(d.ip)}</b><br>${esc(d.city)}, ${esc(d.region)}, ${esc(d.country_name)}
           <br><small>${esc(d.org||"")} · ${esc(d.timezone||"")}</small>`);
@@ -1315,7 +1326,7 @@ function wireTool(t){
       if(!name)return;
       showRes("dmnRes","Looking up…");
       try{
-        const d=await (await fetch("https://rdap.org/domain/"+encodeURIComponent(name))).json();
+        const d=await (await fetchT("https://rdap.org/domain/"+encodeURIComponent(name))).json();
         const ev=(d.events||[]).map(e=>`${esc(e.eventAction)}: ${esc(String(e.eventDate||"").slice(0,10))}`).join("<br>");
         showRes("dmnRes",`🗂️ <b>${esc(d.ldhName||name)}</b><br>Status: ${esc((d.status||[]).join(", "))}<br>${ev}`);
       }catch(e){showRes("dmnRes","Lookup failed — /dmn in the bot.");}
@@ -1558,7 +1569,7 @@ async function storySearch(q){
     const url="https://archive.org/advancedsearch.php?q="+
       encodeURIComponent(`(${q}) AND language:(ben) AND mediatype:(texts)`)+
       "&fl[]=identifier&fl[]=title&fl[]=creator&rows=12&output=json";
-    const d=await (await fetch(url)).json();
+    const d=await (await fetchT(url)).json();
     const docs=d.response.docs;
     res.innerHTML=docs.length?docs.map(b=>`
       <div class="cmd" style="cursor:pointer" data-story="${esc(b.identifier)}">
@@ -1572,7 +1583,7 @@ async function storyOpen(id){
   const res=document.getElementById("storyRes");
   res.innerHTML=`<div class="result" style="display:block">Loading book…</div>`;
   try{
-    const d=await (await fetch("https://archive.org/metadata/"+encodeURIComponent(id))).json();
+    const d=await (await fetchT("https://archive.org/metadata/"+encodeURIComponent(id))).json();
     const pdfs=(d.files||[]).filter(f=>f.name.toLowerCase().endsWith(".pdf"))
       .sort((a,b)=>(a.size||0)-(b.size||0));
     if(!pdfs.length)throw 0;
@@ -1594,7 +1605,7 @@ async function lawRead(alias,sec){
   res.innerHTML=`<div class="result" style="display:block">Loading official text…</div>`;
   const url=`https://bdlaws.minlaw.gov.bd/act-${aid}/section-${entry[1]}.html`;
   try{
-    const html=await (await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(url))).text();
+    const html=await (await fetchT("https://api.allorigins.win/raw?url="+encodeURIComponent(url))).text();
     const grab=re=>{const m=html.match(re);return m?m[1]:"";};
     const clean=f=>f.replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n\n")
       .replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<")
