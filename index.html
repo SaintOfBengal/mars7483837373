@@ -57,7 +57,7 @@
   .chip b{opacity:.75;margin-left:4px}
   .empty{color:var(--muted);text-align:center;padding:28px 0;display:none}
   .nav{position:fixed;left:14px;right:78px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
-    background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);
+    background:var(--card);background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);
     border:1px solid var(--line);border-radius:24px;display:flex;justify-content:space-around;
     padding:10px 6px;box-shadow:0 14px 34px rgba(0,0,0,.45);z-index:5}
   .nav button{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;font-weight:700;
@@ -184,7 +184,7 @@
     font-family:"Courier New",ui-monospace,monospace;font-weight:900;
     box-shadow:0 4px 0 #000;position:relative;touch-action:manipulation;padding:0}
   .mem-card:active{transform:translateY(2px);box-shadow:0 2px 0 #000}
-  .mem-face{position:absolute;inset:0;display:grid;place-items:center;
+  .mem-face{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;display:grid;place-items:center;
     transition:opacity .18s,transform .18s}
   .mem-back{font-size:30px}
   .mem-front{font-size:clamp(28px,9vw,40px);opacity:0;transform:rotateY(90deg);
@@ -214,7 +214,7 @@
     font-size:clamp(20px,7vw,32px);background:rgba(127,127,127,.14);color:#fff}
   .ludo-board{position:relative;width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;
     border:1px solid var(--line);background:#f4f7f4}
-  .ludo-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);
+  .ludo-grid{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;display:grid;grid-template-columns:repeat(15,1fr);
     grid-template-rows:repeat(15,1fr)}
   .ludo-cell{border:.5px solid rgba(0,0,0,.14);display:grid;place-items:center;
     font-size:clamp(8px,2.6vw,13px);color:#666;background:#fff}
@@ -465,6 +465,9 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
     this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
     this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
 }
+/* escape untrusted text (API replies, user input) before innerHTML */
+function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 
 /* id, name, icon, gradient, section, bot category, type, description, commands */
 const T=[
@@ -540,13 +543,21 @@ const byId=id=>T.find(t=>t[0]===id);
 
 /* settings */
 const store={
-  get(k,d){try{const v=localStorage.getItem("marsai_"+k);return v?JSON.parse(v):d}catch(e){return d}},
+  get(k,d){try{const v=localStorage.getItem("marsai_"+k);
+    if(!v)return d;const parsed=JSON.parse(v);
+    /* corrupted/wrong-type saves must never crash the app at load */
+    if(Array.isArray(d))return Array.isArray(parsed)?parsed:d;
+    if(typeof d==="number")return typeof parsed==="number"&&isFinite(parsed)?parsed:d;
+    if(d&&typeof d==="object")
+      return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:d;
+    return parsed;}catch(e){return d}},
   set(k,v){try{localStorage.setItem("marsai_"+k,JSON.stringify(v))}catch(e){}}
 };
 let settings=Object.assign({theme:"telegram",haptic:true,motion:true},store.get("settings",{}));
 function saveSettings(){store.set("settings",settings);
 applySettings();}
 function applySettings(){
+  if(["telegram","light","dark"].indexOf(settings.theme)<0)settings.theme="telegram";
   let light=settings.theme==="light";
   if(settings.theme==="telegram"&&tg&&tg.colorScheme)light=tg.colorScheme==="light";
   document.body.classList.toggle("light",light);
@@ -608,6 +619,8 @@ function tile(t,plus){
     <div class="tile" style="background:linear-gradient(145deg,${t[3]})">${t[2]}</div>
     <span>${t[1]}</span>`;
   b.onclick=()=>openTool(t);
+  if(plus){const p=b.querySelector(".plus");
+    if(p)p.onclick=e=>{e.stopPropagation();toggleSaved(t[0]);renderSaved();};}
   return b;
 }
 function grid(list,plus){
@@ -710,8 +723,6 @@ function openTool(t){
   showPage("tool");
 }
 
-function commandsHtml(t){return "";/* v4: in-app first */}
-
 function renderToolBody(t){
   const body=document.getElementById("toolBody");
   const type=t[6];
@@ -778,8 +789,7 @@ function renderToolBody(t){
         <button class="big-btn" id="trBtn">Translate</button>
         <div class="result" id="trResult"></div>
         <button class="ghost-btn" id="trCopy" style="display:none">📋 Copy translation</button>
-      </div>
-      ${commandsHtml(t)}`;
+      </div>`;
     const txt=document.getElementById("trText");
     txt.addEventListener("input",()=>document.getElementById("trCount").textContent=txt.value.length);
     document.getElementById("trSwap").onclick=()=>{
@@ -801,8 +811,7 @@ function renderToolBody(t){
     };
     document.getElementById("trCopy").onclick=()=>{
       const v=document.getElementById("trResult").textContent;
-      if(navigator.clipboard)navigator.clipboard.writeText(v);
-      haptic();};
+      copyText(v);};
     return;
   }
   if(type==="ocr"||type==="speech"){
@@ -819,8 +828,7 @@ function renderToolBody(t){
           ?"Works with photos, screenshots and scans, printed or handwritten. Send the photo in the bot chat and tap OCR — Bangla supported with /ocr ben."
           :"Voice notes, songs, calls and videos in 90+ languages, including Bangla. Just send a voice message in the bot chat."}</p>
         <button class="big-btn" onclick="openBot('${t[5]}')">Open in MarsAi Bot 🚀</button>
-      </div>
-      ${commandsHtml(t)}`;
+      </div>`;
     return;
   }
   if(type==="download"){
@@ -830,21 +838,31 @@ function renderToolBody(t){
         <button class="big-btn" id="dlBtn">Download in bot ⬇️</button>
         <p style="margin-top:12px">Tap the button — the link is copied and the bot opens.
           Paste it in the chat and the download starts automatically.</p>
-      </div>
-      ${commandsHtml(t)}`;
+      </div>`;
     document.getElementById("dlBtn").onclick=()=>{
       const link=document.getElementById("dlLink").value.trim();
-      if(link&&navigator.clipboard)navigator.clipboard.writeText(link);
+      if(link)copyText(link);
       haptic();openBot(t[5]);
     };
     return;
   }
-  body.innerHTML=commandsHtml(t);
+  body.innerHTML="";
 }
 
 /* ---- Dedicated page for EVERY tool (like Util Hub) ---- */
 function P(title,inner){return `<div class="panel"><h3>${title}</h3>${inner}</div>`;}
-function copyText(v){if(navigator.clipboard)navigator.clipboard.writeText(v);haptic();}
+function copyText(v){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    const r=navigator.clipboard.writeText(v);
+    if(r&&r.catch)r.catch(()=>copyFallback(v));
+  }else copyFallback(v);
+  haptic();
+}
+function copyFallback(v){
+  try{const ta=document.createElement("textarea");ta.value=v;
+    ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);
+    ta.select();document.execCommand("copy");ta.remove();}catch(e){}
+}
 function cmdOpen(cmd){
   const bytes=new TextEncoder().encode(cmd);
   if(bytes.length<=42){
@@ -859,7 +877,7 @@ function showRes(id,html){const r=document.getElementById(id);
 const BUILDERS={
 summary:t=>P("How it works",`<p>Add MarsAi to your group. When the chat gets busy, send
   <b>/summary</b> — key messages with links, cached so repeat taps cost nothing.</p>
-  <button class="big-btn" onclick="openBot('summary')">Open in bot 🚀</button>`)+commandsHtml(t),
+  <button class="big-btn" onclick="openBot('summary')">Open in bot 🚀</button>`),
 
 
 crypto:t=>P("Live price",`
@@ -867,7 +885,7 @@ crypto:t=>P("Live price",`
     ${["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","TRX","LTC","TON"].map(c=>`<option>${c}</option>`).join("")}
   </select></div><button class="swap" id="coinGo">↻</button>
   <div><label>Against</label><select id="coinQuote"><option>USDT</option><option>BTC</option></select></div></div>
-  ${resultBox("coinRes")}`)+commandsHtml(t),
+  ${resultBox("coinRes")}`),
 
 swap:t=>P("Convert",`
   <label style="font-size:13px;color:var(--muted)">Amount</label>
@@ -877,14 +895,14 @@ swap:t=>P("Convert",`
   <button class="swap" id="swSwap">⇄</button>
   <div><label>To</label><select id="swTo">
     ${["USDT","BTC","ETH","BNB","SOL","XRP","DOGE"].map(c=>`<option>${c}</option>`).join("")}</select></div></div>
-  <button class="big-btn" id="swGo">Convert</button>${resultBox("swRes")}`)+commandsHtml(t),
+  <button class="big-btn" id="swGo">Convert</button>${resultBox("swRes")}`),
 
 mfs:t=>P("Cash-out calculator",`
   <label style="font-size:13px;color:var(--muted)">Amount (৳)</label>
   <input class="txt" id="mfsAmt" type="number" value="10000" style="margin:6px 0 12px">
   <button class="big-btn" id="mfsGo">Calculate charges</button>
   ${resultBox("mfsRes")}
-  <p style="margin-top:10px">Rates per ৳1,000, VAT included. Confirm in your app before a big cash-out.</p>`)+commandsHtml(t),
+  <p style="margin-top:10px">Rates per ৳1,000, VAT included. Confirm in your app before a big cash-out.</p>`),
 
 zakat:t=>P("Zakat calculator",`
   <label style="font-size:13px;color:var(--muted)">Cash & bank (৳)</label>
@@ -896,34 +914,16 @@ zakat:t=>P("Zakat calculator",`
   <button class="big-btn" id="zkGo">Calculate Zakat</button>
   ${resultBox("zkRes")}
   <p style="margin-top:10px">Nisab: 7.5 vori gold / 52.5 vori silver. Zakat is 2.5% above Nisab.
-  Use /zakat in the bot for live gold rates.</p>`)+commandsHtml(t),
+  Use /zakat in the bot for live gold rates.</p>`),
 
-law:t=>P("Find a section",`
-  <div class="row2"><div><label>Act</label><select id="lawAct">
-    ${[["pc","Penal Code"],["crpc","CrPC"],["cpc","CPC"],["const","Constitution"],
-       ["evidence","Evidence Act"],["contract","Contract Act"],["labour","Labour Act"],
-       ["companies","Companies Act"],["nari","Nari O Shishu"],["cyber","Cyber Surokkha"]]
-       .map(a=>`<option value="${a[0]}">${a[1]}</option>`).join("")}</select></div>
-  <button class="swap">⚖️</button>
-  <div><label>Section</label><input class="txt" id="lawSec" placeholder="302"></div></div>
-  <button class="big-btn" id="lawGo">Read section in bot</button>
-  <p style="margin-top:10px">Official Laws of Bangladesh only — verified before sending,
-  with 🇧🇩 বাংলা button under every section.</p>`)
-  +P("Popular sections",`<div class="suggest">
-    ${[["pc 302","Murder"],["const 102","Writ petition"],["cpc 151","Inherent power"],
-       ["crpc 561a","High Court power"]].map(s=>
-      `<button onclick="cmdOpen('/law ${s[0]}')"><span class="ic" style="background:linear-gradient(145deg,#16a34a,#14532d)">⚖️</span>/law ${s[0]}<br><small>${s[1]}</small></button>`).join("")}
-  </div>`)+commandsHtml(t),
+
 
 education:t=>P("Look up a word",`
   <input class="txt" id="pronWord" placeholder="e.g. schedule">
   <button class="big-btn" id="pronGo">🔊 Pronunciation & meaning</button>
-  ${resultBox("pronRes")}`)+commandsHtml(t),
+  ${resultBox("pronRes")}`),
 
-story:t=>P("Browse authors",`<div class="suggest">
-  ${["রবীন্দ্রনাথ ঠাকুর","বঙ্কিমচন্দ্র চট্টোপাধ্যায়","শরৎচন্দ্র চট্টোপাধ্যায়","কাজী নজরুল ইসলাম"]
-    .map(a=>`<button onclick="cmdOpen('/story ${a}')"><span class="ic" style="background:linear-gradient(145deg,#a855f7,#6b21a8)">📖</span>${a}</button>`).join("")}
-  </div><button class="big-btn" onclick="openBot('story')">Open library in bot 🚀</button>`)+commandsHtml(t),
+
 
 sports:t=>P("Live football",`
   <label style="font-size:13px;color:var(--muted)">League</label>
@@ -934,16 +934,16 @@ sports:t=>P("Live football",`
   <button class="big-btn" id="spGo">⚽ Show matches</button>
   ${resultBox("spRes")}
   <p style="margin-top:10px">🔔 Turn on <b>/matchalerts</b> in the bot — big-match alerts in
-  Bangladesh time, live goals when you follow.</p>`)+commandsHtml(t),
+  Bangladesh time, live goals when you follow.</p>`),
 
 weather:t=>P("Weather now",`
   <input class="txt" id="wxCity" placeholder="City (default Dhaka)">
   <button class="big-btn" id="wxGo">🌦️ Get weather</button>
-  ${resultBox("wxRes")}`)+commandsHtml(t),
+  ${resultBox("wxRes")}`),
 
 prayer:t=>P("Today's prayer times",`
   <button class="big-btn" id="prGo">🕋 Dhaka prayer times</button>
-  ${resultBox("prRes")}`)+commandsHtml(t),
+  ${resultBox("prRes")}`),
 
 reminders:t=>P("Set a reminder",`
   <label style="font-size:13px;color:var(--muted)">When</label>
@@ -951,61 +951,46 @@ reminders:t=>P("Set a reminder",`
   <label style="font-size:13px;color:var(--muted)">What</label>
   <input class="txt" id="remWhat" placeholder="Call Rahim" style="margin:6px 0 12px">
   <button class="big-btn" id="remGo">⏰ Set in bot</button>
-  <p style="margin-top:10px">Or just send a voice message in the bot — it understands.</p>`)+commandsHtml(t),
+  <p style="margin-top:10px">Or just send a voice message in the bot — it understands.</p>`),
 
-time:t=>P("World clock",`<div id="clockList"></div>`)+commandsHtml(t),
+time:t=>P("World clock",`<div id="clockList"></div>`),
 
 games:t=>P("Best free & cheap deals",`
   <button class="big-btn" id="gmGo">🎮 Load deals</button>
   ${resultBox("gmRes")}
-  <p style="margin-top:10px">🔔 /dealswatch on in the bot — free Epic games alert you themselves.</p>`)+commandsHtml(t),
+  <p style="margin-top:10px">🔔 /dealswatch on in the bot — free Epic games alert you themselves.</p>`),
 
 fun:t=>P("Magic 8-ball",`
   <input class="txt" id="ballQ" placeholder="Ask a yes/no question">
   <button class="big-btn" id="ballGo">🎱 Shake</button>${resultBox("ballRes")}`)
   +P("Joke & fact",`<button class="big-btn" id="jokeGo">😂 Tell me a joke</button>
-  ${resultBox("jokeRes")}`)+commandsHtml(t),
+  ${resultBox("jokeRes")}`),
 
 space:t=>P("ISS tracker",`
   <button class="big-btn" id="issGo">🛰️ Where is the ISS now?</button>
-  ${resultBox("issRes")}`)+commandsHtml(t),
+  ${resultBox("issRes")}`),
 
 style:t=>P("Style your text",`
   <input class="txt" id="styText" placeholder="Type something">
   <button class="big-btn" id="styGo">🔠 Make styles</button>
   <div id="styRes"></div>
-  <p style="margin-top:10px">Tap any style to copy. 40 styles live in the bot with /style.</p>`)+commandsHtml(t),
+  <p style="margin-top:10px">Tap any style to copy. 40 styles live in the bot with /style.</p>`),
 
-pdf:t=>P("PDF tools",`<div class="suggest">
-  ${[["🖼️","Images to PDF"],["🔗","Merge PDFs"],["🗜️","Compress PDF"],["📄","PDF info"]]
-    .map(x=>`<button onclick="openBot('pdf')"><span class="ic" style="background:linear-gradient(145deg,#dc2626,#7f1d1d)">${x[0]}</span>${x[1]}</button>`).join("")}
-  </div><p style="margin-top:12px">Send photos or PDFs in the bot and tap /pdf.</p>`)+commandsHtml(t),
 
-scanner:t=>P("Scan a document",`<div class="two">
-  <button class="choice primary" onclick="openBot('scanner')"><span class="ic">📷</span>Take a photo</button>
-  <button class="choice" onclick="openBot('scanner')"><span class="ic">🖼️</span>Choose images</button></div>
-  <p style="margin-top:12px">Auto-crop, straighten and CamScanner filters — PDF or images out.</p>`)+commandsHtml(t),
 
-converter:t=>P("Convert media",`<div class="suggest">
-  ${[["🎵","Video to MP3"],["🎬","MP4 / MKV"],["🖼️","Image formats"],["🎙️","Voice to audio"]]
-    .map(x=>`<button onclick="openBot('converter')"><span class="ic" style="background:linear-gradient(145deg,#34d399,#047857)">${x[0]}</span>${x[1]}</button>`).join("")}
-  </div><p style="margin-top:12px">Send the file in the bot, then /con.</p>`)+commandsHtml(t),
 
-image:t=>P("Image tools",`<div class="suggest">
-  ${[["✂️","Remove BG"],["🔍","Upscale 2x / 4x"],["🎨","BG effects"],["📐","Resize"]]
-    .map(x=>`<button onclick="openBot('image')"><span class="ic" style="background:linear-gradient(145deg,#ec4899,#9d174d)">${x[0]}</span>${x[1]}</button>`).join("")}
-  </div><p style="margin-top:12px">Send a photo in the bot, then /img.</p>`)+commandsHtml(t),
 
-sticker:t=>P("Sticker tools",`<div class="suggest">
-  ${[["🌟","Kang sticker"],["🖼️","Photo to sticker"],["💬","Quote sticker"],["📦","My packs"]]
-    .map(x=>`<button onclick="openBot('sticker')"><span class="ic" style="background:linear-gradient(145deg,#facc15,#a16207)">${x[0]}</span>${x[1]}</button>`).join("")}
-  </div><p style="margin-top:12px">Reply to any sticker or photo with /kang.</p>`)+commandsHtml(t),
+
+
+
+
+
 
 qr:t=>P("Make a QR code",`
   <input class="txt" id="qrText" placeholder="Text, link or WiFi">
   <button class="big-btn" id="qrGo">🔳 Generate</button>
   <div id="qrRes" style="text-align:center;margin-top:14px"></div>
-  <p style="margin-top:10px">Logo, colours and labels live in the bot with /qr.</p>`)+commandsHtml(t),
+  <p style="margin-top:10px">Logo, colours and labels live in the bot with /qr.</p>`),
 
 rich:t=>P("Rich editor",`
   <textarea id="richText" placeholder="Write something…"></textarea>
@@ -1014,7 +999,7 @@ rich:t=>P("Rich editor",`
     <button class="choice" id="richItalic"><span class="ic">𝘐</span>Italic</button>
   </div>
   <button class="big-btn" id="richCopy">📋 Copy formatted text</button>
-  <p style="margin-top:10px">Full editor with spoiler, strike and links: /rich in the bot.</p>`)+commandsHtml(t),
+  <p style="margin-top:10px">Full editor with spoiler, strike and links: /rich in the bot.</p>`),
 
 decoder:t=>P("Encode / decode",`
   <textarea id="decText" placeholder="Type or paste text"></textarea>
@@ -1023,35 +1008,35 @@ decoder:t=>P("Encode / decode",`
     <button class="choice" id="decDec"><span class="ic">🔓</span>Base64 decode</button>
     <button class="choice" id="decUrlE"><span class="ic">🔗</span>URL encode</button>
     <button class="choice" id="decUrlD"><span class="ic">🌐</span>URL decode</button>
-  </div>${resultBox("decRes")}`)+commandsHtml(t),
+  </div>${resultBox("decRes")}`),
 
 ip:t=>P("IP lookup",`
   <input class="txt" id="ipAddr" placeholder="IP address (blank = yours)">
   <button class="big-btn" id="ipGo">🌐 Look up</button>
-  ${resultBox("ipRes")}`)+commandsHtml(t),
+  ${resultBox("ipRes")}`),
 
 domain:t=>P("Domain WHOIS",`
   <input class="txt" id="dmnName" placeholder="example.com">
   <button class="big-btn" id="dmnGo">🗂️ Look up</button>
-  ${resultBox("dmnRes")}`)+commandsHtml(t),
+  ${resultBox("dmnRes")}`),
 
 coupon:t=>P("Find coupons",`
   <input class="txt" id="cpStore" placeholder="Store name, e.g. Daraz">
-  <button class="big-btn" id="cpGo">🎟️ Search in bot</button>`)+commandsHtml(t),
+  <button class="big-btn" id="cpGo">🎟️ Search in bot</button>`),
 
 fake:t=>P("Generate identity",`
   <button class="big-btn" id="fakeGo">🪪 Generate</button>
   <div id="fakeRes"></div>
-  <p style="margin-top:10px">Tap any field to copy. Country ID cards live in the bot with /fake.</p>`)+commandsHtml(t),
+  <p style="margin-top:10px">Tap any field to copy. Country ID cards live in the bot with /fake.</p>`),
 
 info:t=>P("Look someone up",`
   <input class="txt" id="infoQ" placeholder="@username or ID">
-  <button class="big-btn" id="infoGo">ℹ️ Get info in bot</button>`)+commandsHtml(t),
+  <button class="big-btn" id="infoGo">ℹ️ Get info in bot</button>`),
 
 management:t=>P("Group moderation",`<div class="suggest">
   ${[["🔨","Ban / kick / mute"],["⚠️","Warn system"],["🧹","Purge & locks"],["👋","Welcome & captcha"]]
     .map(x=>`<button onclick="openBot('management')"><span class="ic" style="background:linear-gradient(145deg,#6366f1,#3730a3)">${x[0]}</span>${x[1]}</button>`).join("")}
-  </div><p style="margin-top:12px">Add MarsAi to your group, make it admin, send /settings.</p>`)+commandsHtml(t),
+  </div><p style="margin-top:12px">Add MarsAi to your group, make it admin, send /settings.</p>`),
 };
 
 function wireTool(t){
@@ -1158,8 +1143,9 @@ function wireTool(t){
         const e=d[0],ph=(e.phonetics||[]).find(p=>p.text)||{};
         const audio=(e.phonetics||[]).find(p=>p.audio);
         const def=e.meanings[0].definitions[0].definition;
-        showRes("pronRes",`<b style="font-size:20px">${e.word}</b> ${ph.text||""}<br>${def}
-          ${audio?`<br><button class="ghost-btn" onclick="new Audio('${audio.audio}').play()">🔊 Play pronunciation</button>`:""}`);
+        showRes("pronRes",`<b style="font-size:20px">${esc(e.word)}</b> ${esc(ph.text||"")}<br>${esc(def)}
+          ${audio?`<br><button class="ghost-btn" id="pronAudio">🔊 Play pronunciation</button>`:""}`);
+        if(audio)$("pronAudio").onclick=()=>{try{new Audio(audio.audio).play();}catch(_){}};
       }catch(err){showRes("pronRes","Word not found — try /pron in the bot.");}
     });
   }
@@ -1176,7 +1162,7 @@ function wireTool(t){
           const when=st.state==="pre"
             ?new Date(e.date).toLocaleString("en-GB",{timeZone:"Asia/Dhaka",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})
             :st.shortDetail;
-          return `${st.state==="in"?"🔴":"⚽"} <b>${h.team.shortDisplayName} ${h.score||""} - ${a.score||""} ${a.team.shortDisplayName}</b><br><small>${when} (BD)</small>`;
+          return `${st.state==="in"?"🔴":"⚽"} <b>${esc(h.team.shortDisplayName)} ${esc(h.score||"")} - ${esc(a.score||"")} ${esc(a.team.shortDisplayName)}</b><br><small>${esc(when)} (BD)</small>`;
         });
         showRes("spRes",lines.length?lines.join("<br><br>"):"No matches today.");
       }catch(e){showRes("spRes","Scores failed here — /sports in the bot has them live.");}
@@ -1192,7 +1178,7 @@ function wireTool(t){
         if(!g.results)throw 0;
         const p=g.results[0];
         const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
-        showRes("wxRes",`<b style="font-size:22px">${Math.round(w.current.temperature_2m)}°C</b> ${p.name}
+        showRes("wxRes",`<b style="font-size:22px">${Math.round(w.current.temperature_2m)}°C</b> ${esc(p.name)}
           <br>💧 Humidity ${w.current.relative_humidity_2m}% · 🌬️ Wind ${Math.round(w.current.wind_speed_10m)} km/h
           <br><small>Today ${Math.round(w.daily.temperature_2m_min[0])}° – ${Math.round(w.daily.temperature_2m_max[0])}°</small>`);
       }catch(e){showRes("wxRes","City not found — try /weather in the bot.");}
@@ -1228,7 +1214,8 @@ function wireTool(t){
         <span>${c[0]}</span><b>${new Date().toLocaleTimeString("en-US",
         {timeZone:c[1],hour:"numeric",minute:"2-digit"})}</b></div>`).join("");
     };
-    render();setInterval(render,30000);
+    render();const clockIv=setInterval(render,30000);
+    setGameCleanup(()=>clearInterval(clockIv));
   }
   if(t[0]==="games"){
     on("gmGo",async()=>{
@@ -1236,7 +1223,7 @@ function wireTool(t){
       try{
         const d=await (await fetch("https://www.cheapshark.com/api/1.0/deals?upperPrice=0&pageSize=8&sortBy=DealRating")).json();
         showRes("gmRes",d.length?d.map(g=>
-          `🎮 <b>${g.title}</b><br><small>$${g.normalPrice} → FREE</small>`).join("<br><br>")
+          `🎮 <b>${esc(g.title)}</b><br><small>$${esc(g.normalPrice)} → FREE</small>`).join("<br><br>")
           :"No free deals right now — /dealswatch will alert you.");
       }catch(e){showRes("gmRes","Deals failed — /deals in the bot has them.");}
     });
@@ -1249,7 +1236,7 @@ function wireTool(t){
       showRes("jokeRes","Loading…");
       try{
         const d=await (await fetch("https://v2.jokeapi.dev/joke/Any?safe-mode&type=single")).json();
-        showRes("jokeRes","😂 "+(d.joke||"No joke right now."));
+        showRes("jokeRes","😂 "+esc(d.joke||"No joke right now."));
       }catch(e){showRes("jokeRes","Joke failed — /fun in the bot.");}
     });
   }
@@ -1283,7 +1270,7 @@ function wireTool(t){
       const text=$("styText").value.trim();if(!text)return;
       $("styRes").innerHTML=Object.entries(maps).map(([name,fn])=>{
         const out=[...text].map(fn).join("");
-        return `<div class="cmd" style="cursor:pointer" onclick="copyText(this.dataset.v)" data-v="${out.replace(/"/g,"&quot;")}">${out}</div>`;
+        return `<div class="cmd" style="cursor:pointer" onclick="copyText(this.dataset.v)" data-v="${esc(out)}">${esc(out)}</div>`;
       }).join("");
     });
   }
@@ -1303,7 +1290,7 @@ function wireTool(t){
     on("richCopy",()=>copyText($("richText").value));
   }
   if(t[0]==="decoder"){
-    const run=fn=>{try{showRes("decRes",fn($("decText").value));}
+    const run=fn=>{try{showRes("decRes",esc(fn($("decText").value)));}
       catch(e){showRes("decRes","Could not process that text.");}};
     on("decEnc",()=>run(v=>btoa(unescape(encodeURIComponent(v)))));
     on("decDec",()=>run(v=>decodeURIComponent(escape(atob(v.trim())))));
@@ -1315,10 +1302,10 @@ function wireTool(t){
       showRes("ipRes","Looking up…");
       try{
         const q=$("ipAddr").value.trim();
-        const d=await (await fetch("https://ipapi.co/"+(q?q+"/":"")+"json/")).json();
+        const d=await (await fetch("https://ipapi.co/"+(q?encodeURIComponent(q)+"/":"")+"json/")).json();
         if(d.error)throw 0;
-        showRes("ipRes",`🌐 <b>${d.ip}</b><br>${d.city}, ${d.region}, ${d.country_name}
-          <br><small>${d.org||""} · ${d.timezone||""}</small>`);
+        showRes("ipRes",`🌐 <b>${esc(d.ip)}</b><br>${esc(d.city)}, ${esc(d.region)}, ${esc(d.country_name)}
+          <br><small>${esc(d.org||"")} · ${esc(d.timezone||"")}</small>`);
       }catch(e){showRes("ipRes","Lookup failed — /ip in the bot.");}
     });
   }
@@ -1329,8 +1316,8 @@ function wireTool(t){
       showRes("dmnRes","Looking up…");
       try{
         const d=await (await fetch("https://rdap.org/domain/"+encodeURIComponent(name))).json();
-        const ev=(d.events||[]).map(e=>`${e.eventAction}: ${e.eventDate.slice(0,10)}`).join("<br>");
-        showRes("dmnRes",`🗂️ <b>${d.ldhName||name}</b><br>Status: ${(d.status||[]).join(", ")}<br>${ev}`);
+        const ev=(d.events||[]).map(e=>`${esc(e.eventAction)}: ${esc(String(e.eventDate||"").slice(0,10))}`).join("<br>");
+        showRes("dmnRes",`🗂️ <b>${esc(d.ldhName||name)}</b><br>Status: ${esc((d.status||[]).join(", "))}<br>${ev}`);
       }catch(e){showRes("dmnRes","Lookup failed — /dmn in the bot.");}
     });
   }
@@ -1574,24 +1561,26 @@ async function storySearch(q){
     const d=await (await fetch(url)).json();
     const docs=d.response.docs;
     res.innerHTML=docs.length?docs.map(b=>`
-      <div class="cmd" style="cursor:pointer" onclick="storyOpen('${b.identifier}')">
-        📖 <b>${b.title||b.identifier}</b><br><small>${b.creator||""}</small></div>`).join("")
+      <div class="cmd" style="cursor:pointer" data-story="${esc(b.identifier)}">
+        📖 <b>${esc(b.title||b.identifier)}</b><br><small>${esc(b.creator||"")}</small></div>`).join("")
       :`<div class="result" style="display:block">No book found — try another name.</div>`;
+    res.querySelectorAll("[data-story]").forEach(el=>
+      el.onclick=()=>storyOpen(el.dataset.story));
   }catch(e){res.innerHTML=`<div class="result" style="display:block">Search failed — check connection.</div>`;}
 }
 async function storyOpen(id){
   const res=document.getElementById("storyRes");
   res.innerHTML=`<div class="result" style="display:block">Loading book…</div>`;
   try{
-    const d=await (await fetch("https://archive.org/metadata/"+id)).json();
+    const d=await (await fetch("https://archive.org/metadata/"+encodeURIComponent(id))).json();
     const pdfs=(d.files||[]).filter(f=>f.name.toLowerCase().endsWith(".pdf"))
       .sort((a,b)=>(a.size||0)-(b.size||0));
     if(!pdfs.length)throw 0;
     const f=pdfs[0];
     const mb=f.size?(f.size/1048576).toFixed(1)+" MB":"";
     res.innerHTML=`<div class="result" style="display:block">
-      📖 <b>${d.metadata.title||id}</b><br><small>${d.metadata.creator||""} · ${mb}</small>
-      <a href="https://archive.org/download/${id}/${encodeURIComponent(f.name)}"
+      📖 <b>${esc(d.metadata.title||id)}</b><br><small>${esc(d.metadata.creator||"")} · ${mb}</small>
+      <a href="https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(f.name)}"
         target="_blank" style="text-decoration:none">
         <button class="big-btn">⬇️ Download PDF</button></a></div>`;
   }catch(e){res.innerHTML=`<div class="result" style="display:block">No free PDF for this book.</div>`;}
@@ -1601,7 +1590,7 @@ async function lawRead(alias,sec){
   const res=document.getElementById("lawRes");
   const aid=LAW_MAJOR[alias];
   const entry=(LAW_MAPS[alias]||[]).find(s=>String(s[0]).toLowerCase()===String(sec).toLowerCase());
-  if(!entry){res.innerHTML=`<div class="result" style="display:block">Section ${sec} not found in this Act.</div>`;return;}
+  if(!entry){res.innerHTML=`<div class="result" style="display:block">Section ${esc(sec)} not found in this Act.</div>`;return;}
   res.innerHTML=`<div class="result" style="display:block">Loading official text…</div>`;
   const url=`https://bdlaws.minlaw.gov.bd/act-${aid}/section-${entry[1]}.html`;
   try{
@@ -1618,7 +1607,7 @@ async function lawRead(alias,sec){
     const lead=(text.match(/^\[?\s*([0-9]+[A-Za-z]?)\s*[.।]/)||[])[1];
     if(lead&&lead.toLowerCase()!==String(sec).toLowerCase())throw 0;
     res.innerHTML=`<div class="result" style="display:block">
-      ⚖️ <b>Section ${sec}${heading?" — "+heading:""}</b>\n\n${text}
+      ⚖️ <b>Section ${esc(sec)}${heading?" — "+esc(heading):""}</b>\n\n${esc(text)}
       \n\n<small>✅ Verified — official Laws of Bangladesh</small></div>`;
     res.scrollIntoView({behavior:"smooth"});
   }catch(e){
@@ -1659,7 +1648,7 @@ function wireV4(t){
       try{
         await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
         const {data}=await Tesseract.recognize(file,$("ocrLang").value);
-        showRes("ocrRes",data.text.trim()||"No text found in this image.");
+        showRes("ocrRes",esc(data.text.trim())||"No text found in this image.");
         $("ocrCopy").style.display="block";
         $("ocrCopy").onclick=()=>copyText(data.text.trim());
       }catch(e){showRes("ocrRes","OCR failed — try a clearer photo.");}
@@ -1691,6 +1680,9 @@ function wireV4(t){
     const pdfLib=async()=>{await loadScript(
       "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js");
       return window.PDFLib;};
+    const fileBytes=f=>f.arrayBuffer?f.arrayBuffer():new Promise((res,rej)=>{
+      const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;
+      r.readAsArrayBuffer(f);});
     $("pdfMerge").onchange=async e=>{
       const files=[...e.target.files];if(files.length<2){done("Pick at least 2 PDFs.");return;}
       done("Merging…");
@@ -1698,7 +1690,7 @@ function wireV4(t){
         const {PDFDocument}=await pdfLib();
         const out=await PDFDocument.create();
         for(const f of files){
-          const src=await PDFDocument.load(await f.arrayBuffer());
+          const src=await PDFDocument.load(await fileBytes(f));
           const pages=await out.copyPages(src,src.getPageIndices());
           pages.forEach(p=>out.addPage(p));
         }
@@ -1711,7 +1703,7 @@ function wireV4(t){
       done("Compressing…");
       try{
         const {PDFDocument}=await pdfLib();
-        const doc=await PDFDocument.load(await f.arrayBuffer());
+        const doc=await PDFDocument.load(await fileBytes(f));
         const bytes=await doc.save({useObjectStreams:true});
         downloadBlob(new Blob([bytes],{type:"application/pdf"}),"marsai-compressed.pdf");
         done(`✅ ${(f.size/1048576).toFixed(2)} MB → ${(bytes.length/1048576).toFixed(2)} MB`);
@@ -1721,10 +1713,10 @@ function wireV4(t){
       const f=e.target.files[0];if(!f)return;
       try{
         const {PDFDocument}=await pdfLib();
-        const doc=await PDFDocument.load(await f.arrayBuffer());
-        done(`📄 <b>${f.name}</b><br>Pages: ${doc.getPageCount()}<br>
+        const doc=await PDFDocument.load(await fileBytes(f));
+        done(`📄 <b>${esc(f.name)}</b><br>Pages: ${doc.getPageCount()}<br>
           Size: ${(f.size/1048576).toFixed(2)} MB<br>
-          Title: ${doc.getTitle()||"—"}<br>Author: ${doc.getAuthor()||"—"}`);
+          Title: ${esc(doc.getTitle()||"—")}<br>Author: ${esc(doc.getAuthor()||"—")}`);
       }catch(err){done("❌ Could not read that PDF.");}
     };
   }
@@ -1743,7 +1735,9 @@ function wireV4(t){
       t[0]==="sticker"?"stkFile":"scanFile");
     const preview=$(t[0]==="image"?"imgPreview":t[0]==="sticker"?"stkPreview":"scanPreview");
     const setImg=async f=>{
-      if(!f)return;img=await loadImg(f);imgName=f.name.replace(/\.[^.]+$/,"");
+      if(!f)return;
+      try{img=await loadImg(f);}catch(e){toast("❌ Could not read that image");return;}
+      imgName=f.name.replace(/\.[^.]+$/,"");
       if(preview)preview.innerHTML=`<img id="workImg" src="${img.src}"
         style="max-width:100%;border-radius:16px">
         <div style="color:var(--muted);font-size:13px;margin-top:6px">${img.width}×${img.height}</div>`;
@@ -1757,6 +1751,7 @@ function wireV4(t){
       const out=async(w,h,type,q,suffix)=>{
         if(!img){showRes("imgRes","Choose an image first.");return;}
         const blob=await canvasBlob(img,w,h,type,q);
+        if(!blob){showRes("imgRes","❌ Export failed — try a smaller image.");return;}
         downloadBlob(blob,imgName+suffix);
         showRes("imgRes",`✅ Downloaded ${w}×${h} (${(blob.size/1024).toFixed(0)} KB)`);
       };
@@ -1771,6 +1766,7 @@ function wireV4(t){
         const type=$("convTo").value;
         const ext=type.split("/")[1].replace("jpeg","jpg");
         const blob=await canvasBlob(img,img.width,img.height,type,.92);
+        if(!blob){showRes("convRes","❌ Convert failed — try JPG/PNG.");return;}
         downloadBlob(blob,imgName+"."+ext);
         showRes("convRes",`✅ Converted to ${ext.toUpperCase()} (${(blob.size/1024).toFixed(0)} KB)`);
       });
@@ -1781,7 +1777,8 @@ function wireV4(t){
         const scale=512/Math.max(img.width,img.height);
         const blob=await canvasBlob(img,Math.round(img.width*scale),
           Math.round(img.height*scale),"image/png",1);
-        downloadBlob(blob,"marsai-sticker.png");
+        if(blob)downloadBlob(blob,"marsai-sticker.png");
+        else toast("❌ Sticker export failed");
       });
     }
     if(t[0]==="scanner"){
@@ -1795,6 +1792,7 @@ function wireV4(t){
       });
       on("scanPdf",async()=>{
         if(!img)return;
+        try{
         await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
         const c=document.createElement("canvas");
         c.width=img.width;c.height=img.height;
@@ -1808,6 +1806,7 @@ function wireV4(t){
           unit:"px",format:[img.width,img.height]});
         doc.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,img.width,img.height);
         doc.save("marsai-scan.pdf");
+        }catch(e){toast("❌ Scan PDF failed — check connection");}
       });
     }
   }
@@ -1818,13 +1817,14 @@ function wireV4(t){
   if(t[0]==="law"){
     on("lawGo",()=>{const sec=$("lawSec").value.trim();
       if(sec)lawRead($("lawAct").value,sec);});
+    const lawLower=LAW_ACTS.map(a=>a[1].toLowerCase());
     $("lawSearch").addEventListener("input",e=>{
       const q=e.target.value.trim().toLowerCase();
       const box=$("lawSearchRes");
       if(q.length<3){box.innerHTML="";return;}
-      const hits=LAW_ACTS.filter(a=>a[1].toLowerCase().includes(q)).slice(0,12);
+      const hits=LAW_ACTS.filter((a,i)=>lawLower[i].includes(q)).slice(0,12);
       box.innerHTML=hits.length?hits.map(a=>`
-        <div class="cmd">${a[3]?"⚠️ ":"⚖️ "}<b>${a[1]}</b>${a[3]?" (repealed)":""}</div>`).join("")
+        <div class="cmd">${a[3]?"⚠️ ":"⚖️ "}<b>${esc(a[1])}</b>${a[3]?" (repealed)":""}</div>`).join("")
         :`<div class="result" style="display:block">No Act matches.</div>`;
     });
   }
@@ -1845,13 +1845,7 @@ function wireV4(t){
     });
   }
 }
-function mailRead(id,address){
-  sendToBot({action:"mail_read",address:address,message_id:id},()=>{
-    copyText("/mails "+address);
-    toast("📋 Copied — paste in bot chat");
-    setTimeout(()=>openBot("mail"),600);
-  });
-}
+
 
 function askAI(q){
   haptic();
@@ -1863,7 +1857,7 @@ function askAI(q){
     const payload="ask_"+btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
     openBot(payload);
   }else{
-    if(navigator.clipboard)navigator.clipboard.writeText(q);
+    copyText(q);
     openBot("ai");
   }
 }
@@ -2204,7 +2198,7 @@ function init2048(){
     grid[r][c]=Math.random()<0.9?2:4;
   }
   function render(){
-    boardEl.innerHTML=grid.flat().map(v=>
+    boardEl.innerHTML=[].concat.apply([],grid).map(v=>
       `<div class="tile2048" style="${v?`background:${COLORS[v]||"#14532d"}`:""}">${v||""}</div>`).join("");
     $("score2048").textContent=score;
     $("best2048").textContent=Math.max(best,score);
@@ -2237,7 +2231,7 @@ function init2048(){
     score+=gained;spawn();haptic();
     if(score>best){best=score;store.set("best2048",best);}
     render();
-    if(!won&&grid.flat().includes(2048)){
+    if(!won&&[].concat.apply([],grid).includes(2048)){
       won=true;
       $("status2048").textContent="🏆 2048! You win — keep going for a bigger score 🔥";
       if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred("success");
@@ -2928,9 +2922,15 @@ function arcadeChunky(ctx,text,x,y,size,color){
   ctx.fillStyle="#000";ctx.fillText(text,x+3,y+3);
   ctx.fillStyle=color;ctx.fillText(text,x,y);
 }
+const _scanCache={};
 function arcadeScan(ctx,W,H){
-  ctx.fillStyle="rgba(0,0,0,.14)";
-  for(let y=0;y<H;y+=4)ctx.fillRect(0,y,W,1);
+  const key=W+"x"+H;
+  let c=_scanCache[key];
+  if(!c){c=document.createElement("canvas");c.width=W;c.height=H;
+    const g=c.getContext("2d");g.fillStyle="rgba(0,0,0,.14)";
+    for(let y=0;y<H;y+=4)g.fillRect(0,y,W,1);
+    _scanCache[key]=c;}
+  ctx.drawImage(c,0,0);
 }
 
 /* ---- Brick Breaker ---- */
@@ -3271,6 +3271,7 @@ function initMemory(){
   let cards=[],first=null,lock=false,moves=0,matched=0;
   let startedAt=0,elapsed=0,timer=null,won=false;
   let best=store.get("memoryBest",null);
+  if(!best||typeof best.moves!=="number"||typeof best.secs!=="number")best=null;
   function fmt(s){return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");}
   function hud(){
     $("memMoves").textContent=moves;
@@ -3379,12 +3380,15 @@ function initUnicorn(){
   let chalDone=store.get("uniChallenge",0),chalIdx=Math.min(chalDone,UNI_CHALLENGES.length-1);
   let y=330,vy=0,grounded=true,jumps=0,coyote=0,holding=false,holdT=0;
   let legPh=0,squash=0,wingT=0,rot=0,shake=0,magnetT=0,mile=500,toast="",toastT=0,overAt=0,noteI=0;
-  let platforms=[],coinArr=[],obstacles=[],parts=[],orbs=[];
+  let platforms=[],coinArr=[],obstacles=[],parts=[],orbs=[],hudCache="";
   const clouds=Array.from({length:9},(_,i)=>({x:(i*83)%460,y:26+(i*37)%150,s:.6+(i%4)*.3,v:3+(i%3)*2}));
   const motes=Array.from({length:34},(_,i)=>({x:(i*47)%W,y:(i*61)%H,p:i*1.9}));
   function distM(){return Math.floor(distPx/50);}
   function chime(base){audio.beep(base,.14,"sine",.05);audio.beep(base*1.5,.18,"sine",.04,.06);}
   function hud(){
+    const key=[coins,distM(),best,score,state,mode,chalIdx,chalDone,
+      magnetT>0,audio.muted].join("|");
+    if(key===hudCache)return;hudCache=key;
     $("uniCoins").textContent="🪙 "+coins;
     $("uniDist").textContent=distM()+"m";
     $("uniBest").textContent=Math.max(best,score);
@@ -3946,7 +3950,7 @@ function initBrawl(){
   let state="title",raf=null,lastTs=0,t=0,shake=0,flash=0;
   let score=0,lives=3,timeLeft=99,section=0,camX=0,goT=0,clearT=0;
   let continueT=0,stageT=0,scan=true,musicT=0,musicI=0,lastEnemy=null;
-  let enemies=[],spawnQ=[],props=[],pickups=[],parts=[],popups=[];
+  let enemies=[],spawnQ=[],props=[],pickups=[],parts=[],popups=[],hudCache="";
   const keys=new Set();
   const hero={x:70,y:228,z:0,vz:0,face:1,hp:100,max:100,act:"idle",actT:0,
     combo:0,comboT:0,hurtT:0,downT:0,invuln:0,walkPh:0,moving:false,
@@ -3977,6 +3981,9 @@ function initBrawl(){
       audio.beep(147,.5,"sawtooth",.05,.12,98);}
   }
   function hud(){
+    const key=[score,best,lives,state,section,goT>0,audio.muted,
+      Math.ceil(continueT)].join("|");
+    if(key===hudCache)return;hudCache=key;
     $("brawlScore").textContent=score;
     $("brawlBest").textContent=Math.max(best,score);
     $("brawlLives").textContent="♥".repeat(Math.max(0,lives))+" x"+lives;
@@ -7423,7 +7430,7 @@ function initBlock(){
   }
   function load(){
     const s=store.get("blockSave",null);
-    if(!s)return false;
+    if(!s||typeof s!=="object")return false;
     const w=bcDecode(s.w);
     if(!w)return false;
     freshWorld(7);world=w;
@@ -8827,7 +8834,7 @@ applySettings();
 renderHome();
 /* deep link: #games/snake|ludo|2048|road-rush|brick-breaker|flappy|memory|unicorn-dash|street-brawl|geo-dash|hill-climb|hungry-shark|guitar-mars|falling-mars|monkey-boxing|doodle-army|blockcraft|road-trip */
 (function(){
-  const m=(location.hash||"").match(/games\/(snake|ludo|2048|road-rush|brick-breaker|flappy|memory|unicorn-dash|street-brawl|geo-dash|hill-climb|hungry-shark|guitar-mars|falling-mars|monkey-boxing|doodle-army|blockcraft|road-trip)/);
+  const m=(location.hash||"").match(/games\/([a-z0-9-]+)/);
   const q=new URLSearchParams(location.search).get("game");
   const g=m?m[1]:q;
   const id={snake:"snake",ludo:"ludo","2048":"game2048",
@@ -8835,7 +8842,8 @@ renderHome();
     flappy:"flappy",memory:"memory","unicorn-dash":"unicorn","street-brawl":"brawl",
     "geo-dash":"geodash","hill-climb":"hillclimb","hungry-shark":"shark",
     "guitar-mars":"guitarmars","falling-mars":"fallingmars","monkey-boxing":"monkeybox",
-    "doodle-army":"doodle","blockcraft":"blockcraft","road-trip":"roadtrip"}[g];
+    "doodle-army":"doodle","blockcraft":"blockcraft","road-trip":"roadtrip"}[g]
+    ||(g&&byId(g)?g:null);
   if(id)openToolById(id);
 })();
 </script>
