@@ -6,247 +6,555 @@
 <title>MarsAi — All your tools, one tap away</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{
-    --bg:#07130d; --card:#0d2016; --card2:#12291c;
-    --text:#f2f7f3; --muted:#9db8a8; --accent:#22c55e; --accent2:#16a34a;
+    --bg:#07130d;--card:#0d2016;--card2:#12291c;--text:#f2f7f3;--muted:#9db8a8;
+    --accent:#22c55e;--line:#1e3d2b;--hero1:#0b3d24;--hero2:#05170f;
   }
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    background:var(--bg); color:var(--text);
-    padding-bottom:96px; min-height:100vh;
+  body.light{
+    --bg:#eef6f0;--card:#ffffff;--card2:#e3f0e7;--text:#0c1f14;--muted:#5b7264;
+    --line:#cfe3d5;--hero1:#16a34a;--hero2:#0b5c2e;
   }
-  .hero{
-    position:relative; overflow:hidden;
-    background:
-      radial-gradient(600px 300px at 85% -60px, rgba(34,197,94,.45), transparent 60%),
-      radial-gradient(500px 260px at -10% 0%, rgba(20,184,166,.35), transparent 60%),
-      linear-gradient(160deg,#0b3d24 0%, #07231a 55%, #05170f 100%);
-    border-radius:0 0 28px 28px;
-    padding:calc(env(safe-area-inset-top,0px) + 18px) 20px 22px;
-  }
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;}
-  .brand .logo{
-    width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);padding-bottom:104px;min-height:100vh}
+  body.no-motion *{transition:none!important;animation:none!important}
+  .page{display:none}.page.on{display:block}
+  .hero{position:relative;overflow:hidden;border-radius:0 0 28px 28px;color:#fff;
+    background:radial-gradient(600px 300px at 85% -60px,rgba(34,197,94,.5),transparent 60%),
+      radial-gradient(500px 260px at -10% 0%,rgba(20,184,166,.35),transparent 60%),
+      linear-gradient(160deg,var(--hero1),var(--hero2));
+    padding:calc(env(safe-area-inset-top,0px) + 18px) 20px 22px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+  .brand .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
     background:linear-gradient(145deg,#22c55e,#0e7a3d);font-size:20px;
-    box-shadow:0 6px 18px rgba(34,197,94,.45);
-  }
-  .hero h1{font-size:32px;line-height:1.15;margin:22px 0 6px;font-weight:800;letter-spacing:-.5px;}
-  .hero p{color:#c9e7d4;font-size:15px;}
-  .hero .flame{position:absolute;right:14px;top:64px;font-size:74px;opacity:.9;
-    filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));}
-  .search{
-    margin-top:20px;display:flex;align-items:center;gap:10px;
-    background:#fff;border-radius:18px;padding:14px 16px;
-    box-shadow:0 10px 28px rgba(0,0,0,.35);
-  }
-  .search svg{flex:none}
-  .search input{border:0;outline:0;font-size:16px;width:100%;color:#111;background:transparent;}
-  .section{padding:22px 20px 4px;}
-  .section h2{font-size:19px;font-weight:800;margin-bottom:14px;}
-  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px;}
+    box-shadow:0 6px 18px rgba(34,197,94,.45)}
+  .hero h1{font-size:31px;line-height:1.16;margin:20px 0 6px;font-weight:800;letter-spacing:-.5px}
+  .hero p{color:#c9e7d4;font-size:15px}
+  .hero .flame{position:absolute;right:16px;top:66px;font-size:68px;
+    filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+  .search{margin-top:20px;display:flex;align-items:center;gap:10px;background:#fff;
+    border-radius:18px;padding:14px 16px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  .search input{border:0;outline:0;font-size:16px;width:100%;color:#111;background:transparent}
+  .section{padding:22px 20px 4px}
+  .sec-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .sec-head h2{font-size:19px;font-weight:800}
+  .sec-head span{color:var(--muted);font-size:13.5px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px}
   .tool{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;
-    background:none;border:0;color:var(--text);font:inherit;}
-  .tool:active .tile{transform:scale(.93);}
-  .tile{
-    width:62px;height:62px;border-radius:19px;display:grid;place-items:center;
-    font-size:29px;transition:transform .12s;
-    box-shadow:0 8px 20px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25);
-  }
-  .tool span{font-size:12.5px;line-height:1.25;text-align:center;color:#e6f0e9;max-width:84px;}
-  .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 20px 2px;scrollbar-width:none;}
+    background:none;border:0;color:var(--text);font:inherit;position:relative}
+  .tool:active .tile{transform:scale(.93)}
+  .tile{width:62px;height:62px;border-radius:19px;display:grid;place-items:center;font-size:29px;
+    transition:transform .12s;box-shadow:0 8px 20px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.25)}
+  .tool span{font-size:12.5px;line-height:1.25;text-align:center;max-width:86px}
+  .tool .plus{position:absolute;top:-6px;left:calc(50% - 40px);width:24px;height:24px;border-radius:50%;
+    background:var(--accent);color:#04150a;font-weight:900;display:grid;place-items:center;font-size:16px;
+    border:2px solid var(--bg)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:16px 20px 2px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
-  .chip{
-    flex:none;border:1px solid #1e3d2b;background:var(--card);color:var(--muted);
-    padding:9px 15px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;font:inherit;
-  }
-  .chip.active{background:var(--accent);border-color:var(--accent);color:#04150a;}
-  .chip b{opacity:.75;font-weight:700;margin-left:4px;}
-  .empty{color:var(--muted);text-align:center;padding:28px 0;font-size:15px;display:none;}
-  .nav{
-    position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
-    background:rgba(13,32,22,.92);backdrop-filter:blur(14px);
-    border:1px solid #1e3d2b;border-radius:24px;
-    display:flex;justify-content:space-around;padding:10px 6px;
-    box-shadow:0 14px 34px rgba(0,0,0,.5);
-  }
-  .nav button{
-    background:none;border:0;color:var(--muted);font:inherit;font-size:12px;font-weight:700;
-    display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 16px;border-radius:16px;
-  }
-  .nav button .ic{font-size:21px;}
-  .nav button.active{background:var(--accent);color:#04150a;}
-  .foot{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 20px 6px;}
+  .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);
+    padding:9px 15px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;font:inherit}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#04150a}
+  .chip b{opacity:.75;margin-left:4px}
+  .empty{color:var(--muted);text-align:center;padding:28px 0;display:none}
+  .nav{position:fixed;left:14px;right:78px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+    background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:24px;display:flex;justify-content:space-around;
+    padding:10px 6px;box-shadow:0 14px 34px rgba(0,0,0,.45);z-index:5}
+  .nav button{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;
+    padding:5px 18px;border-radius:16px}
+  .nav button .ic{font-size:20px}
+  .nav button.active{background:var(--accent);color:#04150a}
+  .fab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+    width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;font-size:27px;z-index:5;
+    background:linear-gradient(145deg,#22c55e,#0e7a3d);box-shadow:0 12px 28px rgba(34,197,94,.5)}
+  .foot{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 20px 6px}
+  /* tool page */
+  .tool-hero{border-radius:0 0 28px 28px;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 24px;
+    background:radial-gradient(520px 260px at 90% -40px,rgba(34,197,94,.55),transparent 60%),
+      linear-gradient(160deg,var(--hero1),var(--hero2))}
+  .back{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;
+    padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+  .save-btn{float:right;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;
+    padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}
+  .save-btn.saved{background:#fff;color:#0b5c2e}
+  .tool-hero .tile{width:72px;height:72px;font-size:36px;margin:22px 0 14px}
+  .tool-hero h1{font-size:30px;font-weight:800;margin-bottom:6px}
+  .tool-hero p{color:#c9e7d4;font-size:15px;line-height:1.45}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;
+    margin:18px 20px 0;padding:18px}
+  .panel h3{font-size:17px;margin-bottom:12px}
+  .panel p{color:var(--muted);font-size:14px;line-height:1.55}
+  .big-btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;cursor:pointer;
+    background:var(--accent);color:#04150a;font:inherit;font-size:16px;font-weight:800;margin-top:14px}
+  .ghost-btn{display:block;width:100%;border:1px solid var(--line);border-radius:16px;padding:15px;
+    cursor:pointer;background:var(--card2);color:var(--text);font:inherit;font-size:15px;font-weight:700;margin-top:10px}
+  textarea,input.txt,select{width:100%;background:var(--card2);border:1px solid var(--line);
+    border-radius:14px;color:var(--text);font:inherit;font-size:15px;padding:13px 14px;outline:0}
+  textarea{min-height:110px;resize:vertical}
+  .suggest{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .suggest button{background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:16px;text-align:left;color:var(--text);font:inherit;font-weight:700;font-size:15px;
+    cursor:pointer;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+  .suggest .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:21px}
+  .ask-row{display:flex;gap:10px;margin:18px 20px 0}
+  .ask-row input{flex:1;border-radius:999px;padding:15px 18px}
+  .ask-row button{width:52px;height:52px;flex:none;border-radius:50%;border:0;cursor:pointer;
+    background:var(--accent);color:#04150a;font-size:21px;font-weight:900}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .choice{border:0;border-radius:18px;padding:18px;text-align:left;cursor:pointer;font:inherit;
+    font-weight:800;font-size:16px;min-height:118px;display:flex;flex-direction:column;
+    justify-content:space-between;background:var(--card2);color:var(--text)}
+  .choice.primary{background:linear-gradient(145deg,#22c55e,#0e7a3d);color:#fff}
+  .choice .ic{font-size:26px}
+  .cmd{background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:11px 13px;font-family:ui-monospace,monospace;font-size:13.5px;margin-top:8px;
+    word-break:break-word}
+  .result{background:var(--card2);border:1px solid var(--line);border-radius:14px;
+    padding:14px;margin-top:12px;font-size:15px;line-height:1.55;display:none;white-space:pre-wrap}
+  .row2{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
+  .row2 label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  .swap{width:44px;height:48px;border-radius:14px;border:1px solid var(--line);
+    background:var(--card2);color:var(--text);font-size:18px;cursor:pointer}
+  /* settings */
+  .set-row{display:flex;align-items:center;gap:14px;background:var(--card);
+    border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 20px 0}
+  .set-row .ic{width:46px;height:46px;flex:none;border-radius:15px;display:grid;place-items:center;font-size:22px}
+  .set-row h3{font-size:16px}.set-row p{color:var(--muted);font-size:13.5px;margin-top:2px;line-height:1.4}
+  .switch{margin-left:auto;flex:none;width:54px;height:32px;border-radius:999px;border:0;
+    background:var(--card2);position:relative;cursor:pointer}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;
+    border-radius:50%;background:#fff;transition:left .15s}
+  .switch.on{background:var(--accent)}.switch.on::after{left:25px}
+  .seg{display:flex;background:var(--card2);border-radius:16px;padding:5px;margin:12px 20px 0;gap:5px}
+  .seg button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;
+    padding:12px 4px;border-radius:12px;cursor:pointer;font-size:14.5px}
+  .seg button.active{background:var(--accent);color:#04150a}
+  .center{text-align:center;padding:34px 30px 6px}
+  .center .big{font-size:76px}
+  .center h2{font-size:24px;margin:14px 0 8px}
+  .center p{color:var(--muted);line-height:1.55;font-size:14.5px}
 </style>
 </head>
 <body>
 
-<div class="hero">
-  <div class="brand"><div class="logo">🔥</div> Mars Ai Assistant</div>
-  <div class="flame">🤖</div>
-  <h1>Hi, I'm MarsAi.<br>All your tools,<br>one tap away.</h1>
-  <p>39 powerful tools in one bot 🇧🇩</p>
-  <div class="search">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="search" type="text" placeholder="Search tools" autocomplete="off">
+<!-- HOME -->
+<div class="page on" id="page-home">
+  <div class="hero">
+    <div class="brand"><div class="logo">🔥</div> Mars Ai Assistant</div>
+    <div class="flame">🤖</div>
+    <h1>Hi, I'm MarsAi.<br>All your tools,<br>one tap away.</h1>
+    <p id="toolCount">Powerful tools in one bot 🇧🇩</p>
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="text" placeholder="Search tools" autocomplete="off">
+    </div>
   </div>
-</div>
-
-<div class="section" id="recentWrap" style="display:none">
-  <h2>Jump back in</h2>
-  <div class="grid" id="recent"></div>
-</div>
-
-<div class="section">
-  <h2>Popular</h2>
-  <div class="grid" id="popular"></div>
-</div>
-
-<div class="section" style="padding-bottom:10px"><h2>All tools</h2></div>
-<div class="chips" id="chips"></div>
-<div class="section">
-  <div class="grid" id="all"></div>
+  <div class="chips" id="chips"></div>
+  <div id="homeBody"></div>
   <div class="empty" id="empty">No tool found 🥲<br>Try another search.</div>
+  <div class="foot">Mars Ai Assistant 🔥 · Powered by #MarsAI<br>Creator: 𝗠𝗮𝗿𝘀 ♥️ · Assistant: 𝗦𝘁𝗮𝗿𝗢𝘀 🌠</div>
 </div>
 
-<div class="foot">Mars Ai Assistant 🔥 · Powered by #MarsAI<br>Creator: 𝗠𝗮𝗿𝘀 ♥️ · Assistant: 𝗦𝘁𝗮𝗿𝗢𝘀 🌠</div>
+<!-- SAVED -->
+<div class="page" id="page-saved">
+  <div class="hero"><h1 style="margin-top:6px">Saved</h1>
+    <p>Keep your favourite tools one tap away.</p></div>
+  <div id="savedBody"></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div class="hero"><h1 style="margin-top:6px">Settings</h1>
+    <p>Make MarsAi feel like yours. Saved on this device.</p></div>
+  <div class="section"><div class="sec-head"><h2>Appearance</h2></div></div>
+  <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#a855f7,#6b21a8)">🎨</div>
+    <div><h3>Theme</h3><p>Matches the theme you use in Telegram, or pick your own.</p></div></div>
+  <div class="seg" id="themeSeg">
+    <button data-theme="telegram">📱 Telegram</button>
+    <button data-theme="light">☀️ Light</button>
+    <button data-theme="dark">🌙 Dark</button>
+  </div>
+  <div class="section"><div class="sec-head"><h2>Feel</h2></div></div>
+  <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#fb923c,#c2410c)">📳</div>
+    <div><h3>Haptic feedback</h3><p>Light taps when you switch and save.</p></div>
+    <button class="switch" id="hapticSw" aria-label="Haptic feedback"></button></div>
+  <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#2dd4bf,#0f766e)">✨</div>
+    <div><h3>Motion</h3><p>Calmer animations when your device asks for less motion.</p></div>
+    <button class="switch" id="motionSw" aria-label="Motion"></button></div>
+  <div class="section"><div class="sec-head"><h2>Bot</h2></div></div>
+  <div class="set-row" onclick="openBot('')" style="cursor:pointer">
+    <div class="ic" style="background:linear-gradient(145deg,#22c55e,#0e7a3d)">🤖</div>
+    <div><h3>Open Mars Ai Assistant</h3><p>All tools also work by command in the bot chat.</p></div></div>
+  <div class="set-row" onclick="openChannel()" style="cursor:pointer">
+    <div class="ic" style="background:linear-gradient(145deg,#38bdf8,#0369a1)">📢</div>
+    <div><h3>Join the channel</h3><p>Updates, help and news in N M B Universe.</p></div></div>
+  <div class="foot">Mars Ai Assistant 🔥 · Powered by #MarsAI</div>
+</div>
+
+<!-- TOOL -->
+<div class="page" id="page-tool"></div>
 
 <nav class="nav">
-  <button class="active" onclick="goHome(this)"><span class="ic">🏠</span>Home</button>
-  <button onclick="goTools(this)"><span class="ic">🧰</span>Tools</button>
-  <button onclick="openChannel()"><span class="ic">📢</span>Channel</button>
+  <button class="active" data-nav="home"><span class="ic">🏠</span>Home</button>
+  <button data-nav="saved"><span class="ic">🔖</span>Saved</button>
+  <button data-nav="settings"><span class="ic">⚙️</span>Settings</button>
 </nav>
+<button class="fab" onclick="openToolById('ai')" aria-label="AI Chat">🤖</button>
 
 <script>
-const BOT = "MarsAi_X_Bot";
-const CHANNEL = "https://t.me/nmb_xD";
+const BOT="MarsAi_X_Bot", CHANNEL="https://t.me/nmb_xD";
+const tg=window.Telegram&&window.Telegram.WebApp;
+if(tg){tg.ready();tg.expand();}
 
-// key = bot category (deep-link payload), name, icon, gradient, group
-const TOOLS = [
-  ["ai","AI Chat","🤖","#14b8a6,#0f766e","AI"],
-  ["law","BD Law","⚖️","#16a34a,#14532d","Study"],
-  ["downloaders","Downloaders","⬇️","#ef4444,#991b1b","Downloads"],
-  ["youtube","YouTube","▶️","#ff0033,#b91c1c","Downloads"],
-  ["sports","Live Sports","⚽","#22c55e,#15803d","Life"],
-  ["games","Free Games","🎮","#8b5cf6,#5b21b6","Fun"],
-  ["mail","Temp Email","✉️","#f59e0b,#b45309","Tools"],
-  ["crypto","Crypto","₿","#f7931a,#92400e","Money"],
-  ["mfs","bKash / Nagad","💸","#e2136e,#9d174d","Money"],
-  ["zakat","Zakat","🕌","#059669,#064e3b","Money"],
-  ["image","Image Tools","🖼️","#ec4899,#9d174d","Media"],
-  ["sticker","Stickers","🌟","#facc15,#a16207","Media"],
-  ["pdf","PDF Tools","📄","#dc2626,#7f1d1d","Tools"],
-  ["qrcode","QR Code","🔳","#334155,#0f172a","Tools"],
-  ["weather","Weather","🌦️","#38bdf8,#0369a1","Life"],
-  ["prayer","Prayer","🕋","#10b981,#065f46","Life"],
-  ["reminders","Reminders","⏰","#fb923c,#c2410c","Life"],
-  ["management","Group Mod","🛡️","#6366f1,#3730a3","Group"],
-  ["story","Bengali Story","📖","#a855f7,#6b21a8","Fun"],
-  ["fun","Fun","🎲","#f472b6,#be185d","Fun"],
-  ["summary","Summary","📝","#2dd4bf,#0f766e","AI"],
-  ["rich","Rich Editor","✨","#e879f9,#a21caf","Tools"],
-  ["address","Fake ID","🪪","#60a5fa,#1d4ed8","Tools"],
-  ["converter","Converter","🔄","#34d399,#047857","Tools"],
-  ["coupon","Coupons","🎟️","#fbbf24,#b45309","Money"],
-  ["decoder","Decoder","🔓","#94a3b8,#334155","Tools"],
-  ["domain","Domain","🌐","#22d3ee,#155e75","Tools"],
-  ["education","Education","🎓","#818cf8,#4338ca","Study"],
-  ["file","File Link","📁","#fbbf24,#92400e","Tools"],
-  ["github","GitHub","🐙","#475569,#111827","Tools"],
-  ["info","Info","ℹ️","#38bdf8,#1e40af","Tools"],
-  ["mediainfo","Media Info","🎞️","#c084fc,#7e22ce","Media"],
-  ["network","Network","📡","#4ade80,#166534","Tools"],
-  ["ocr","OCR","🔤","#fda4af,#be123c","Media"],
-  ["scanner","Scanner","🧾","#a3e635,#3f6212","Media"],
-  ["space","Space","🚀","#312e81,#1e1b4b","Fun"],
-  ["style","Text Style","🔠","#fb7185,#9f1239","Fun"],
-  ["time","World Time","🕐","#7dd3fc,#075985","Life"],
-  ["generators","Generators","🎰","#fde047,#ca8a04","Tools"],
+/* id, name, icon, gradient, section, bot category, type, description, commands */
+const T=[
+["ai","AI Chat","🤖","#14b8a6,#0f766e","AI tools","ai","ai","I search the web while I answer, so news and prices stay fresh. Bangladesh-first answers, in Bangla or English.",["/ai latest AI news","/aipro <question>"]],
+["ocr","Image to Text","🔤","#3b82f6,#1d4ed8","AI tools","ocr","ocr","Extract printed or handwritten text from a photo or screenshot using OCR. Bangla + English.",["/ocr","/ocr ben"]],
+["speech","Speech to Text","🎙️","#a855f7,#6b21a8","AI tools","ai","speech","Turn voice messages and audio into text. Send a voice note in the bot — Bangla works too.",["Send a voice message in the bot"]],
+["translator","Translator","🌍","#22c55e,#15803d","AI tools","ai","translator","Translate text into Bangla, English and 100+ languages — right here in the app.",["/tr bn Hello","/tr en <text>"]],
+["summary","Summary","📝","#2dd4bf,#0f766e","AI tools","summary","generic","Catch up on a busy group — key messages with links, no old history.",["/summary"]],
+["yt","YouTube Video","▶️","#ff0033,#b91c1c","Downloaders","youtube","download","Download YouTube videos and audio in the bot. Paste a link to start.",["/yt <link>","/audio <link>"]],
+["ytmusic","YouTube Music","🎵","#f97316,#c2410c","Downloaders","youtube","download","Songs from YouTube as audio — or /flac for high quality.",["/song <name>","/flac <name>"]],
+["x","X (Twitter)","𝕏","#334155,#0f172a","Downloaders","downloaders","download","Download X / Twitter videos and photos.",["/x <link>"]],
+["tiktok","TikTok","🎶","#334155,#111827","Downloaders","downloaders","download","TikTok videos without watermark.",["/tik <link>"]],
+["instagram","Instagram","📸","#ec4899,#9333ea","Downloaders","downloaders","download","Instagram reels, videos and photos.",["/ig <link>"]],
+["facebook","Facebook","👍","#2563eb,#1e40af","Downloaders","downloaders","download","Facebook videos and public posts.",["/fb <link>","/fbp <link>"]],
+["linkedin","LinkedIn","💼","#0284c7,#075985","Downloaders","downloaders","download","LinkedIn videos and posts.",["/li <link>"]],
+["pinterest","Pinterest","📌","#dc2626,#991b1b","Downloaders","downloaders","download","Pinterest videos and images.",["/pn <link>"]],
+["threads","Threads","🧵","#475569,#111827","Downloaders","downloaders","download","Threads videos and photos.",["/tdl <link>"]],
+["thumb","YT Thumbnail","🖼️","#f43f5e,#9f1239","Downloaders","youtube","download","Grab any YouTube thumbnail in full size.",["/thumb <link>"]],
+["gitrepo","GitHub Repository","🐙","#64748b,#1e293b","Downloaders","github","download","Download a whole GitHub repo as ZIP.",["/git <repo link>"]],
+["mail","Temporary Email","✉️","#f59e0b,#b45309","Temp mail","mail","generic","Disposable inbox for sign-ups and OTPs. Private chat only.",["/mail"]],
+["crypto","Price Ticker","📈","#22c55e,#166534","Crypto & money","crypto","generic","Live crypto prices with charts, market and P2P rates.",["/price btc","/mkt","/p2p"]],
+["swap","Crypto Converter","⇄","#3b82f6,#1d4ed8","Crypto & money","crypto","generic","Convert between coins and Taka instantly.",["/swap 1 btc usdt"]],
+["mfs","bKash / Nagad","💸","#e2136e,#9d174d","Crypto & money","mfs","generic","Cash-out charge calculator for bKash, Nagad and Rocket.",["/bkash 28000","/nagad 5000"]],
+["zakat","Zakat","🕌","#059669,#064e3b","Crypto & money","zakat","generic","Zakat calculator with live gold and silver rates.",["/zakat"]],
+["law","BD Law","⚖️","#16a34a,#14532d","Study & Law","law","generic","Every law of Bangladesh, section by section, from the official source — with বাংলা button.",["/law pc 302","/law const 102","/law search labour"]],
+["education","Pronunciation","🔊","#818cf8,#4338ca","Study & Law","education","generic","Word pronunciation and meanings for study.",["/pron <word>"]],
+["story","Bengali Story","📖","#a855f7,#6b21a8","Study & Law","story","generic","Classic Bengali গল্প / উপন্যাস as free PDFs — 113 authors.",["/story","/story Gora"]],
+["sports","Live Sports","⚽","#22c55e,#15803d","Life","sports","generic","Football, cricket and WWE scores. Big Match Alerts message you before big games.",["/sports","/live","/matchalerts on"]],
+["weather","Weather","🌦️","#38bdf8,#0369a1","Life","weather","generic","Dhaka-first weather cards, 7 and 15 day forecasts.",["/weather","/weather Chittagong"]],
+["prayer","Prayer Times","🕋","#10b981,#065f46","Life","prayer","generic","Prayer times with Hijri date and countdown.",["/prayer"]],
+["reminders","Reminders","⏰","#fb923c,#c2410c","Life","reminders","generic","Voice or text reminders and tasks that ping you on time.",["/remind 8pm Call Rahim","/tasks"]],
+["time","World Time","🕐","#7dd3fc,#075985","Life","time","generic","Time anywhere in the world, with a clock card.",["/time JP","/time US"]],
+["games","Free Games","🎮","#8b5cf6,#5b21b6","Fun","games","generic","Free Epic and popular games — alerts before they expire.",["/games","/dealswatch on"]],
+["fun","Fun","🎲","#f472b6,#be185d","Fun","fun","generic","Jokes, facts and the magic 8-ball.",["/fun","/8ball <question>"]],
+["space","Space","🚀","#4338ca,#1e1b4b","Fun","space","generic","ISS tracker, people in space and NASA photo of the day.",["/space"]],
+["style","Fancy Text","🔠","#fb7185,#9f1239","Fun","style","generic","40 Unicode text styles, tap to copy.",["/style <text>"]],
+["pdf","PDF Tools","📄","#dc2626,#7f1d1d","More utilities","pdf","generic","Images to PDF, merge and compress PDFs.",["/pdf"]],
+["scanner","Document Scanner","🧾","#a3e635,#3f6212","More utilities","scanner","generic","Scan paper documents into clean PDFs with CamScanner filters.",["/scan"]],
+["converter","File Converter","🔄","#34d399,#047857","More utilities","converter","generic","Convert media files between formats.",["/con"]],
+["image","Image Toolkit","🪄","#ec4899,#9d174d","More utilities","image","generic","Upscale, remove background, effects and resize images.",["/img","/res"]],
+["sticker","Stickers","🌟","#facc15,#a16207","More utilities","sticker","generic","Kang stickers and photos into your own packs.",["/kang","/q"]],
+["qr","QR Code Generator","🔳","#334155,#0f172a","More utilities","qrcode","generic","QR codes for text, links and WiFi — with logo and styles.",["/qr <text>"]],
+["rich","Rich Text Editor","✨","#e879f9,#a21caf","More utilities","rich","generic","Compose richly formatted messages and send them.",["/rich"]],
+["decoder","Encode and Decode","🔓","#94a3b8,#334155","More utilities","decoder","generic","Decode and encode text in common formats.",["/de <text>","/b64e <text>"]],
+["ip","IP Lookup","🌐","#4ade80,#166534","More utilities","network","generic","IP address details and proxy checker.",["/ip <address>","/px <proxy>"]],
+["domain","Domain WHOIS","🗂️","#22d3ee,#155e75","More utilities","domain","generic","Domain registration and WHOIS lookup.",["/dmn <domain>"]],
+["coupon","Coupon Finder","🎟️","#fbbf24,#b45309","More utilities","coupon","generic","Working coupon codes for popular stores.",["/coupon"]],
+["fake","Fake Identity","🪪","#60a5fa,#1d4ed8","More utilities","address","generic","Realistic sample identities for testing, tap to copy.",["/fake us"]],
+["info","Info","ℹ️","#38bdf8,#1e40af","More utilities","info","generic","Detailed info about any user, bot, group or channel.",["/info @username"]],
+["management","Group Management","🛡️","#6366f1,#3730a3","More utilities","management","generic","Rose-style group moderation — ban, mute, warn, filters and more.",["/settings (in group)"]],
 ];
-const POPULAR = ["ai","law","downloaders","youtube","sports","games","mail","crypto"];
+const SECTIONS=[...new Set(T.map(t=>t[4]))];
+const POPULAR=["yt","instagram","mail","ai","crypto","pdf","qr","law"];
+const byId=id=>T.find(t=>t[0]===id);
 
-const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
-
-function tile(t){
-  const b = document.createElement("button");
-  b.className = "tool";
-  b.innerHTML = `<div class="tile" style="background:linear-gradient(145deg,${t[3]})">${t[2]}</div><span>${t[1]}</span>`;
-  b.onclick = () => openTool(t);
-  return b;
+/* settings */
+const store={
+  get(k,d){try{const v=localStorage.getItem("marsai_"+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem("marsai_"+k,JSON.stringify(v))}catch(e){}}
+};
+let settings=Object.assign({theme:"telegram",haptic:true,motion:true},store.get("settings",{}));
+function saveSettings(){store.set("settings",settings);applySettings();}
+function applySettings(){
+  let light=settings.theme==="light";
+  if(settings.theme==="telegram"&&tg&&tg.colorScheme)light=tg.colorScheme==="light";
+  document.body.classList.toggle("light",light);
+  document.body.classList.toggle("no-motion",!settings.motion);
+  document.querySelectorAll("#themeSeg button").forEach(b=>
+    b.classList.toggle("active",b.dataset.theme===settings.theme));
+  document.getElementById("hapticSw").classList.toggle("on",settings.haptic);
+  document.getElementById("motionSw").classList.toggle("on",settings.motion);
 }
-function render(el, list){ el.innerHTML=""; list.forEach(t=>el.appendChild(tile(t))); }
+function haptic(){if(settings.haptic&&tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred("light");}
+document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{
+  settings.theme=b.dataset.theme;haptic();saveSettings();});
+document.getElementById("hapticSw").onclick=()=>{settings.haptic=!settings.haptic;saveSettings();haptic();};
+document.getElementById("motionSw").onclick=()=>{settings.motion=!settings.motion;haptic();saveSettings();};
 
-function openTool(t){
-  try{
-    const recent = JSON.parse(localStorage.getItem("marsai_recent")||"[]")
-      .filter(k=>k!==t[0]);
-    recent.unshift(t[0]);
-    localStorage.setItem("marsai_recent", JSON.stringify(recent.slice(0,4)));
-  }catch(e){}
-  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-  const url = `https://t.me/${BOT}?start=${t[0]}`;
-  if (tg && tg.openTelegramLink) { tg.openTelegramLink(url); setTimeout(()=>tg.close(), 350); }
-  else location.href = url;
+/* navigation */
+function showPage(name){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
+  document.getElementById("page-"+name).classList.add("on");
+  document.querySelectorAll(".nav button").forEach(b=>
+    b.classList.toggle("active",b.dataset.nav===name));
+  window.scrollTo(0,0);
+  if(tg&&tg.BackButton){name==="tool"?tg.BackButton.show():tg.BackButton.hide();}
+}
+document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{
+  haptic();showPage(b.dataset.nav);
+  if(b.dataset.nav==="saved")renderSaved();
+});
+if(tg&&tg.BackButton)tg.BackButton.onClick(()=>showPage("home"));
+
+function openBot(payload){
+  const url=`https://t.me/${BOT}`+(payload?`?start=${payload}`:"");
+  if(tg&&tg.openTelegramLink){tg.openTelegramLink(url);setTimeout(()=>tg.close(),350);}
+  else location.href=url;
 }
 function openChannel(){
-  if (tg && tg.openTelegramLink) tg.openTelegramLink(CHANNEL);
-  else location.href = CHANNEL;
+  if(tg&&tg.openTelegramLink)tg.openTelegramLink(CHANNEL);else location.href=CHANNEL;
 }
 
-// Recent
-try{
-  const keys = JSON.parse(localStorage.getItem("marsai_recent")||"[]");
-  const list = keys.map(k=>TOOLS.find(t=>t[0]===k)).filter(Boolean);
-  if (list.length){
-    document.getElementById("recentWrap").style.display = "block";
-    render(document.getElementById("recent"), list);
-  }
-}catch(e){}
+/* tiles */
+function tile(t,plus){
+  const b=document.createElement("button");b.className="tool";
+  b.innerHTML=`${plus?'<span class="plus">+</span>':""}
+    <div class="tile" style="background:linear-gradient(145deg,${t[3]})">${t[2]}</div>
+    <span>${t[1]}</span>`;
+  b.onclick=()=>openTool(t);
+  return b;
+}
+function grid(list,plus){
+  const g=document.createElement("div");g.className="grid";
+  list.forEach(t=>g.appendChild(tile(t,plus)));return g;
+}
+function sectionEl(title,list,plus){
+  const s=document.createElement("div");s.className="section";
+  s.innerHTML=`<div class="sec-head"><h2>${title}</h2><span>${list.length} tools</span></div>`;
+  s.appendChild(grid(list,plus));return s;
+}
 
-render(document.getElementById("popular"),
-       POPULAR.map(k=>TOOLS.find(t=>t[0]===k)));
-
-// Chips + filter
-const groups = ["All", ...new Set(TOOLS.map(t=>t[4]))];
-let activeGroup = "All", query = "";
-const chipsEl = document.getElementById("chips");
-groups.forEach(g=>{
-  const count = g==="All" ? TOOLS.length : TOOLS.filter(t=>t[4]===g).length;
-  const c = document.createElement("button");
-  c.className = "chip" + (g==="All" ? " active" : "");
-  c.innerHTML = `${g}<b>${count}</b>`;
-  c.onclick = ()=>{
-    activeGroup = g;
+/* home */
+let activeChip="All",query="";
+const chipsEl=document.getElementById("chips");
+["All",...SECTIONS].forEach(name=>{
+  const count=name==="All"?T.length:T.filter(t=>t[4]===name).length;
+  const c=document.createElement("button");
+  c.className="chip"+(name==="All"?" active":"");
+  c.innerHTML=`${name}<b>${count}</b>`;
+  c.onclick=()=>{activeChip=name;haptic();
     chipsEl.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));
-    c.classList.add("active");
-    applyFilter();
-  };
+    c.classList.add("active");renderHome();};
   chipsEl.appendChild(c);
 });
-function applyFilter(){
-  const list = TOOLS.filter(t =>
-    (activeGroup==="All" || t[4]===activeGroup) &&
-    (t[1].toLowerCase().includes(query) || t[0].includes(query)));
-  render(document.getElementById("all"), list);
-  document.getElementById("empty").style.display = list.length ? "none" : "block";
-}
-document.getElementById("search").addEventListener("input", e=>{
-  query = e.target.value.trim().toLowerCase();
-  applyFilter();
-  if (query) document.getElementById("all").scrollIntoView({behavior:"smooth", block:"start"});
-});
-applyFilter();
+document.getElementById("search").addEventListener("input",e=>{
+  query=e.target.value.trim().toLowerCase();renderHome();});
+document.getElementById("toolCount").textContent=`${T.length} powerful tools in one bot 🇧🇩`;
 
-function setNav(btn){
-  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
-  btn.classList.add("active");
+function renderHome(){
+  const body=document.getElementById("homeBody");body.innerHTML="";
+  const match=t=>(activeChip==="All"||t[4]===activeChip)&&
+    (!query||t[1].toLowerCase().includes(query)||t[0].includes(query));
+  let shown=0;
+  if(activeChip==="All"&&!query){
+    const recent=store.get("recent",[]).map(byId).filter(Boolean);
+    if(recent.length)body.appendChild(sectionEl("Jump back in",recent));
+    body.appendChild(sectionEl("Popular",POPULAR.map(byId)));
+    shown=T.length;
+  }
+  SECTIONS.forEach(sec=>{
+    const list=T.filter(t=>t[4]===sec&&match(t));
+    if(list.length){body.appendChild(sectionEl(sec,list));shown+=list.length;}
+  });
+  document.getElementById("empty").style.display=shown?"none":"block";
 }
-function goHome(btn){ setNav(btn); window.scrollTo({top:0,behavior:"smooth"}); }
-function goTools(btn){
-  setNav(btn);
-  document.getElementById("chips").scrollIntoView({behavior:"smooth"});
+
+/* saved */
+function savedList(){return store.get("saved",[]);}
+function isSaved(id){return savedList().includes(id);}
+function toggleSaved(id){
+  let s=savedList();
+  s=s.includes(id)?s.filter(x=>x!==id):[id,...s];
+  store.set("saved",s);haptic();
 }
+function renderSaved(){
+  const body=document.getElementById("savedBody");body.innerHTML="";
+  const saved=savedList().map(byId).filter(Boolean);
+  if(!saved.length){
+    const c=document.createElement("div");c.className="center";
+    c.innerHTML=`<div class="big">🤖</div><h2>Nothing saved yet</h2>
+      <p>Tap + on a tool below, or Save on any tool page.<br>It will wait for you here.</p>`;
+    body.appendChild(c);
+    body.appendChild(sectionEl("Popular to save",POPULAR.map(byId),true));
+  }else{
+    body.appendChild(sectionEl("Your tools",saved));
+  }
+  const recent=store.get("recent",[]).map(byId).filter(Boolean);
+  if(recent.length)body.appendChild(sectionEl("Recently opened",recent));
+}
+
+/* tool page */
+function openToolById(id){const t=byId(id);if(t)openTool(t);}
+function openTool(t){
+  haptic();
+  let recent=store.get("recent",[]).filter(k=>k!==t[0]);
+  recent.unshift(t[0]);store.set("recent",recent.slice(0,8));
+  const page=document.getElementById("page-tool");
+  const saved=isSaved(t[0]);
+  page.innerHTML=`
+    <div class="tool-hero">
+      <button class="back" onclick="showPage('home')">← Back</button>
+      <button class="save-btn ${saved?"saved":""}" id="saveBtn">${saved?"🔖 Saved":"🔖 Save"}</button>
+      <div class="tile" style="background:linear-gradient(145deg,${t[3]})">${t[2]}</div>
+      <h1>${t[1]}</h1><p>${t[7]}</p>
+    </div>
+    <div id="toolBody"></div>
+    <div class="section"><div class="sec-head"><h2>More in ${t[4].toLowerCase()}</h2></div></div>
+    <div class="section" id="moreTools" style="padding-top:0"></div>`;
+  document.getElementById("saveBtn").onclick=e=>{
+    toggleSaved(t[0]);
+    const now=isSaved(t[0]);
+    e.target.textContent=now?"🔖 Saved":"🔖 Save";
+    e.target.classList.toggle("saved",now);
+  };
+  const more=T.filter(x=>x[4]===t[4]&&x[0]!==t[0]).slice(0,4);
+  document.getElementById("moreTools").appendChild(grid(more));
+  renderToolBody(t);
+  showPage("tool");
+}
+
+function commandsHtml(t){
+  return `<div class="panel"><h3>Commands in the bot</h3>
+    ${t[8].map(c=>`<div class="cmd">${c}</div>`).join("")}
+    <button class="big-btn" onclick="openBot('${t[5]}')">Open in MarsAi Bot 🚀</button></div>`;
+}
+
+function renderToolBody(t){
+  const body=document.getElementById("toolBody");
+  const type=t[6];
+  if(type==="ai"){
+    body.innerHTML=`
+      <div class="center" style="padding-top:26px">
+        <div class="big">🤖</div><h2>Ask me anything</h2>
+        <p>I search the web while I answer, so news and prices stay fresh.</p>
+      </div>
+      <div class="section"><div class="suggest" id="suggest"></div></div>
+      <div class="ask-row">
+        <input class="txt" id="askInput" placeholder="Ask anything">
+        <button id="askBtn" aria-label="Ask">↑</button>
+      </div>
+      <p style="text-align:center;color:var(--muted);font-size:13px;padding:14px 30px">
+        Answers use live web search and can be wrong. Check what matters.</p>`;
+    const sugg=[["📰","#6366f1,#4338ca","Latest AI news"],
+      ["🪙","#f59e0b,#b45309","Gold price in Dhaka today"],
+      ["✍️","#14b8a6,#0f766e","Write a polite leave request"],
+      ["⚖️","#16a34a,#14532d","What is section 302 of Penal Code?"]];
+    const sg=document.getElementById("suggest");
+    sugg.forEach(s=>{
+      const b=document.createElement("button");
+      b.innerHTML=`<span class="ic" style="background:linear-gradient(145deg,${s[1]})">${s[0]}</span>${s[2]}`;
+      b.onclick=()=>askAI(s[2]);sg.appendChild(b);
+    });
+    const send=()=>{const q=document.getElementById("askInput").value.trim();
+      if(q)askAI(q);};
+    document.getElementById("askBtn").onclick=send;
+    document.getElementById("askInput").addEventListener("keydown",e=>{
+      if(e.key==="Enter")send();});
+    return;
+  }
+  if(type==="translator"){
+    const langs=[["bn","Bangla"],["en","English"],["hi","Hindi"],["ar","Arabic"],
+      ["ur","Urdu"],["es","Spanish"],["fr","French"],["de","German"],["ja","Japanese"],["ko","Korean"]];
+    const opts=sel=>langs.map(l=>`<option value="${l[0]}" ${l[0]===sel?"selected":""}>${l[1]}</option>`).join("");
+    body.innerHTML=`
+      <div class="panel">
+        <div class="row2">
+          <div><label>From</label><select id="trFrom">
+            <option value="autodetect">Detect</option>${opts("en")}</select></div>
+          <button class="swap" id="trSwap">⇄</button>
+          <div><label>To</label><select id="trTo">${opts("bn")}</select></div>
+        </div>
+        <textarea id="trText" placeholder="Type or paste text" maxlength="4500"
+          style="margin-top:14px"></textarea>
+        <div style="text-align:right;color:var(--muted);font-size:12.5px;margin-top:6px">
+          <span id="trCount">0</span> / 4,500</div>
+        <button class="big-btn" id="trBtn">Translate</button>
+        <div class="result" id="trResult"></div>
+        <button class="ghost-btn" id="trCopy" style="display:none">📋 Copy translation</button>
+      </div>
+      ${commandsHtml(t)}`;
+    const txt=document.getElementById("trText");
+    txt.addEventListener("input",()=>document.getElementById("trCount").textContent=txt.value.length);
+    document.getElementById("trSwap").onclick=()=>{
+      const f=document.getElementById("trFrom"),to=document.getElementById("trTo");
+      if(f.value!=="autodetect"){const v=f.value;f.value=to.value;to.value=v;}};
+    document.getElementById("trBtn").onclick=async()=>{
+      const q=txt.value.trim();if(!q)return;
+      const from=document.getElementById("trFrom").value;
+      const to=document.getElementById("trTo").value;
+      const res=document.getElementById("trResult");
+      res.style.display="block";res.textContent="Translating…";
+      try{
+        const r=await fetch("https://api.mymemory.translated.net/get?q="+
+          encodeURIComponent(q)+"&langpair="+from+"|"+to);
+        const d=await r.json();
+        res.textContent=(d.responseData&&d.responseData.translatedText)||"No translation found.";
+        document.getElementById("trCopy").style.display="block";
+      }catch(e){res.textContent="Translation failed — check your connection, or use /tr in the bot.";}
+    };
+    document.getElementById("trCopy").onclick=()=>{
+      const v=document.getElementById("trResult").textContent;
+      if(navigator.clipboard)navigator.clipboard.writeText(v);
+      haptic();};
+    return;
+  }
+  if(type==="ocr"||type==="speech"){
+    const isOcr=type==="ocr";
+    body.innerHTML=`
+      <div class="panel"><h3>${isOcr?"Add an image":"Add audio"}</h3>
+        <div class="two">
+          <button class="choice primary" onclick="openBot('${t[5]}')">
+            <span class="ic">${isOcr?"📷":"🎙️"}</span>${isOcr?"Take a photo":"Record in bot"}</button>
+          <button class="choice" onclick="openBot('${t[5]}')">
+            <span class="ic">${isOcr?"🖼️":"📁"}</span>${isOcr?"Choose images":"Choose a file"}</button>
+        </div>
+        <p style="margin-top:14px">${isOcr
+          ?"Works with photos, screenshots and scans, printed or handwritten. Send the photo in the bot chat and tap OCR — Bangla supported with /ocr ben."
+          :"Voice notes, songs, calls and videos in 90+ languages, including Bangla. Just send a voice message in the bot chat."}</p>
+        <button class="big-btn" onclick="openBot('${t[5]}')">Open in MarsAi Bot 🚀</button>
+      </div>
+      ${commandsHtml(t)}`;
+    return;
+  }
+  if(type==="download"){
+    body.innerHTML=`
+      <div class="panel"><h3>Paste your link</h3>
+        <input class="txt" id="dlLink" placeholder="https://…" inputmode="url">
+        <button class="big-btn" id="dlBtn">Download in bot ⬇️</button>
+        <p style="margin-top:12px">Tap the button — the link is copied and the bot opens.
+          Paste it in the chat and the download starts automatically.</p>
+      </div>
+      ${commandsHtml(t)}`;
+    document.getElementById("dlBtn").onclick=()=>{
+      const link=document.getElementById("dlLink").value.trim();
+      if(link&&navigator.clipboard)navigator.clipboard.writeText(link);
+      haptic();openBot(t[5]);
+    };
+    return;
+  }
+  body.innerHTML=commandsHtml(t);
+}
+
+function askAI(q){
+  haptic();
+  // Short questions ride the deep-link payload; the bot answers
+  // directly. Longer ones are copied for pasting in the chat.
+  const bytes=new TextEncoder().encode(q);
+  if(bytes.length<=42){
+    let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
+    const payload="ask_"+btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+    openBot(payload);
+  }else{
+    if(navigator.clipboard)navigator.clipboard.writeText(q);
+    openBot("ai");
+  }
+}
+
+applySettings();
+renderHome();
 </script>
 </body>
 </html>
