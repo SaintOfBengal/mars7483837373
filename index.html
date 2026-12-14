@@ -231,6 +231,29 @@
   .turn-dots{display:flex;justify-content:center;gap:8px;margin:10px 0 2px}
   .turn-dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.7);opacity:.35}
   .turn-dot.on{opacity:1;transform:scale(1.3)}
+  /* Street Brawl — 16-bit beat-'em-up */
+  #brawlCv{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;
+    background:#12081f;border:3px solid #000;
+    box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 2px #7c2d12;
+    touch-action:none;user-select:none;-webkit-user-select:none}
+  .brawl-controls{display:flex;justify-content:space-between;align-items:center;
+    gap:10px;margin-top:14px}
+  .brawl-dpad{display:grid;grid-template-columns:repeat(3,44px);
+    grid-template-rows:repeat(3,44px);gap:4px}
+  .brawl-actions{display:grid;grid-template-columns:repeat(2,64px);
+    grid-template-rows:repeat(2,52px);gap:7px}
+  .brawl-btn{border:2px solid #000;border-radius:12px;cursor:pointer;
+    font-family:"Courier New",monospace;font-weight:900;color:#fff;
+    box-shadow:0 4px 0 #000;touch-action:none;padding:0;
+    user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  .brawl-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+  .brawl-dpad .brawl-btn{background:linear-gradient(180deg,#334155,#0f172a);font-size:19px}
+  .brawl-dpad .sp{visibility:hidden}
+  .brawl-actions .brawl-btn{font-size:13px;line-height:1.15}
+  .brawl-punch{background:linear-gradient(180deg,#ef4444,#991b1b)}
+  .brawl-kick{background:linear-gradient(180deg,#3b82f6,#1e3a8a)}
+  .brawl-jump{background:linear-gradient(180deg,#22c55e,#14532d)}
+  .brawl-special{background:linear-gradient(180deg,#f59e0b,#9a3412)}
 </style>
 </head>
 <body>
@@ -352,6 +375,7 @@ const T=[
 ["flappy","Flappy Mars","🐦","#f97316,#7c2d12","Fun","games","generic","Tap to flap through the pipes. One hit and it's GAME OVER.",["/games"]],
 ["memory","Memory Match","🧠","#a855f7,#581c87","Fun","games","generic","Flip the cards and find all 8 pairs in as few moves as you can.",["/games"]],
 ["unicorn","Unicorn Dash","🦄","#ec4899,#7c3aed","Fun","games","generic","Leap floating islands, grab coin arcs, double-jump with wings — Infinity + Challenges!",["/games"]],
+["brawl","Street Brawl","🥊","#ef4444,#7f1d1d","Fun","games","generic","16-bit belt-scrolling beat-'em-up — punch combos, jump kicks, waves of punks and a boss fight!",["/games"]],
 ["fun","Fun","🎲","#f472b6,#be185d","Fun","fun","generic","Jokes, facts and the magic 8-ball.",["/fun","/8ball <question>"]],
 ["space","Space","🚀","#4338ca,#1e1b4b","Fun","space","generic","ISS tracker, people in space and NASA photo of the day.",["/space"]],
 ["style","Fancy Text","🔠","#fb7185,#9f1239","Fun","style","generic","40 Unicode text styles, tap to copy.",["/style <text>"]],
@@ -890,6 +914,7 @@ function wireTool(t){
   if(t[0]==="flappy"){initFlappy();return;}
   if(t[0]==="memory"){initMemory();return;}
   if(t[0]==="unicorn"){initUnicorn();return;}
+  if(t[0]==="brawl"){initBrawl();return;}
   const $=id=>document.getElementById(id);
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
   if(t[0]==="mail"){
@@ -1762,7 +1787,8 @@ const GAME_META={
   brick:{title:"🧱 Brick Breaker",sub:"INSERT COIN · Drag the paddle · Smash every brick!"},
   flappy:{title:"🐦 Flappy Mars",sub:"INSERT COIN · Tap to flap · Dodge the pipes!"},
   memory:{title:"🧠 Memory Match",sub:"INSERT COIN · Flip cards · Find all 8 pairs!"},
-  unicorn:{title:"🦄 Unicorn Dash",sub:"Leap the floating islands · grab coin arcs · don't fall! 🪙"}
+  unicorn:{title:"🦄 Unicorn Dash",sub:"Leap the floating islands · grab coin arcs · don't fall! 🪙"},
+  brawl:{title:"🥊 Street Brawl",sub:"INSERT COIN · Clean up the street, Mars! 👊"}
 };
 function gameShell(id,inner){
   return P(GAME_META[id].title,
@@ -3522,6 +3548,867 @@ function initUnicorn(){
 }
 
 
+/* ---- Street Brawl — original 16-bit belt-scrolling beat-'em-up ---- */
+/*BRAWL-PURE*/
+const BRAWL_W=400,BRAWL_H=300,BRAWL_BELT_TOP=176,BRAWL_BELT_BOT=264;
+const BRAWL_SECTIONS=4,BRAWL_WORLD=BRAWL_W*BRAWL_SECTIONS;
+function brawlClamp(v,a,b){return v<a?a:v>b?b:v;}
+function brawlHitTest(ax,ay,face,range,tx,ty,depthTol){
+  const dx=(tx-ax)*face;
+  return dx>=-6&&dx<=range&&Math.abs(ty-ay)<=(depthTol||18);
+}
+function brawlComboDmg(stage){return [8,8,15][brawlClamp(stage,0,2)];}
+function brawlDepthSort(list){return list.slice().sort((a,b)=>a.y-b.y);}
+const BRAWL_WAVES=[
+  [{type:"punk",side:1,delay:.2},{type:"punk",side:-1,delay:1.1},
+   {type:"punk",side:1,delay:2.4}],
+  [{type:"punk",side:1,delay:.2},{type:"fast",side:-1,delay:1.0},
+   {type:"female",side:1,delay:2.2},{type:"punk",side:-1,delay:3.6}],
+  [{type:"bruiser",side:1,delay:.3},{type:"female",side:-1,delay:1.2},
+   {type:"fast",side:1,delay:2.4},{type:"punk",side:-1,delay:3.8}],
+  [{type:"boss",side:1,delay:.4},{type:"punk",side:-1,delay:6},
+   {type:"fast",side:1,delay:11}]
+];
+const BRAWL_TYPES={
+  punk:  {name:"R. VIPER", hp:42, speed:62, dmg:7,  range:42, scale:1.0, score:300},
+  fast:  {name:"CHAINZ",   hp:34, speed:96, dmg:6,  range:56, scale:.96, score:400},
+  female:{name:"NOVA",     hp:38, speed:84, dmg:8,  range:54, scale:.97, score:500},
+  bruiser:{name:"BIG MO",  hp:95, speed:44, dmg:14, range:46, scale:1.18,score:800},
+  boss:  {name:"KINGPIN",  hp:260,speed:58, dmg:16, range:52, scale:1.26,score:5000}
+};
+/*BRAWL-PURE-END*/
+function initBrawl(){
+  const cv=document.getElementById("brawlCv");if(!cv)return;
+  const $=id=>document.getElementById(id);
+  const W=BRAWL_W,H=BRAWL_H;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=W*dpr;cv.height=H*dpr;
+  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.imageSmoothingEnabled=false;
+  const audio=arcadeAudio("brawlMuted");
+  let best=store.get("brawlBest",0);
+  let state="title",raf=null,lastTs=0,t=0,shake=0,flash=0;
+  let score=0,lives=3,timeLeft=99,section=0,camX=0,goT=0,clearT=0;
+  let continueT=0,stageT=0,scan=true,musicT=0,musicI=0,lastEnemy=null;
+  let enemies=[],spawnQ=[],props=[],pickups=[],parts=[],popups=[];
+  const keys=new Set();
+  const hero={x:70,y:228,z:0,vz:0,face:1,hp:100,max:100,act:"idle",actT:0,
+    combo:0,comboT:0,hurtT:0,downT:0,invuln:0,walkPh:0,moving:false,
+    meter:0,weapon:0,hitDone:false,dead:false};
+  /* original chiptune bassline (A minor street groove) */
+  const BASS=[110,0,110,131,0,110,0,98,110,0,110,131,147,0,131,0,
+              87,0,87,110,0,87,0,82,98,0,98,110,131,0,0,0];
+  const LEAD=[440,0,0,523,0,0,659,0,587,0,523,0,440,0,0,0,
+              392,0,0,440,0,0,523,0,494,0,0,0,0,0,0,0];
+  function sfx(kind){
+    if(kind==="punch")audio.beep(180,.07,"square",.05,0,70);
+    else if(kind==="kick")audio.beep(140,.1,"square",.055,0,55);
+    else if(kind==="hit"){audio.beep(320,.06,"sawtooth",.045,0,120);
+      audio.beep(90,.09,"square",.05,0,45);}
+    else if(kind==="hurt")audio.beep(240,.14,"sawtooth",.05,0,90);
+    else if(kind==="down"){audio.beep(120,.25,"square",.06,0,40);
+      audio.beep(60,.3,"triangle",.06,.03,32);}
+    else if(kind==="jump")audio.beep(300,.14,"square",.035,0,620);
+    else if(kind==="special"){audio.beep(200,.35,"sawtooth",.05,0,900);
+      audio.beep(600,.3,"square",.04,.05,1400);}
+    else if(kind==="pickup"){[660,880,1320].forEach((f,i)=>
+      audio.beep(f,.09,"square",.04,i*.06));}
+    else if(kind==="break"){audio.beep(90,.18,"sawtooth",.06,0,35);
+      audio.beep(500,.08,"square",.03,0,150);}
+    else if(kind==="go"){[784,784,1047].forEach((f,i)=>
+      audio.beep(f,.12,"square",.045,i*.13));}
+    else if(kind==="boss"){audio.beep(98,.5,"sawtooth",.06,0,65);
+      audio.beep(147,.5,"sawtooth",.05,.12,98);}
+  }
+  function hud(){
+    $("brawlScore").textContent=score;
+    $("brawlBest").textContent=Math.max(best,score);
+    $("brawlLives").textContent="♥".repeat(Math.max(0,lives))+" x"+lives;
+    $("brawlMute").textContent=audio.muted?"🔇 Sound OFF":"🔊 Sound ON";
+    $("brawlPause").textContent=state==="pause"?"▶️ Resume":"⏸️ Pause";
+    const st=$("brawlStatus");
+    if(state==="title")st.textContent="🥊 PRESS START — clean up the street, Mars!";
+    else if(state==="play")st.textContent=goT>0?"➡️ GO! GO! GO!":
+      "Section "+(section+1)+"/4 · 👊👊👊 combo · 🔥 special when meter is full";
+    else if(state==="clear")st.textContent="🏆 STAGE CLEAR! Score "+score;
+    else if(state==="over")st.textContent="💀 GAME OVER — CONTINUE? "+Math.ceil(continueT);
+    else if(state==="pause")st.textContent="⏸️ Paused";
+  }
+  function addScore(n,x,y,label){
+    score+=n;
+    popups.push({x:x,y:y-96,text:(label||("+"+n)),t:1.1,c:"#fde047"});
+    if(score>best){best=score;store.set("brawlBest",best);}
+  }
+  function burst(x,y,cols,n,pow){
+    for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(pow||110)*(.35+Math.random());
+      parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-50,
+        life:.35+Math.random()*.35,c:cols[i%cols.length],s:2+Math.random()*3});}
+  }
+  function makeEnemy(type,side){
+    const d=BRAWL_TYPES[type];
+    return {type:type,name:d.name,x:camX+(side>0?W+34:-34),
+      y:196+Math.random()*56,z:0,vz:0,face:side>0?-1:1,
+      hp:d.hp,max:d.hp,speed:d.speed*(0.9+Math.random()*.2),dmg:d.dmg,
+      range:d.range,scale:d.scale,score:d.score,act:"enter",actT:0,
+      atkCd:1+Math.random(),aiT:Math.random()*.5,strafe:0,hurtT:0,
+      downT:0,invuln:0,walkPh:Math.random()*6,moving:true,kx:0,
+      hitDone:false,dead:false,blink:0,chargeT:0,comboLeft:0};
+  }
+  function setupSection(i){
+    section=i;timeLeft=99;goT=0;
+    spawnQ=BRAWL_WAVES[i].map(w=>({type:w.type,side:w.side,delay:w.delay}));
+    props=[{x:i*W+92,y:196,kind:i%2?"crate":"can",hp:10,dead:false,
+            drop:["apple","pipe","chicken","money"][i]},
+           {x:i*W+318,y:252,kind:i%2?"can":"crate",hp:10,dead:false,
+            drop:["money","chicken","apple","pipe"][i]}];
+    if(i===3){sfx("boss");
+      popups.push({x:camX+W/2,y:120,text:"⚠️ KINGPIN ⚠️",t:2,c:"#f87171"});}
+  }
+  function resetGame(){
+    score=0;lives=3;camX=0;enemies=[];pickups=[];parts=[];popups=[];
+    Object.assign(hero,{x:70,y:228,z:0,vz:0,face:1,hp:100,act:"idle",
+      combo:0,hurtT:0,downT:0,invuln:0,meter:30,weapon:0,dead:false});
+    lastEnemy=null;state="play";setupSection(0);
+    audio.jingle();hud();
+  }
+  function heroBusy(){
+    return hero.hurtT>0||hero.downT>0||hero.dead||
+      (hero.act!=="idle"&&hero.act!=="walk");
+  }
+  function doAction(a){
+    if(state==="title"){if(a==="start"||a==="punch")resetGame();return;}
+    if(state==="over"){if(a==="start"||a==="punch")continueGame();return;}
+    if(state==="clear"){if(a==="start"||a==="punch"){state="title";hud();}return;}
+    if(state!=="play"||hero.dead)return;
+    if(a==="jump"){
+      if(hero.z===0&&hero.downT<=0&&hero.hurtT<=0&&
+         (hero.act==="idle"||hero.act==="walk")){
+        hero.vz=430;hero.z=.01;hero.act="jump";sfx("jump");}
+      return;
+    }
+    if(a==="special"){
+      if(hero.z===0&&!heroBusy()&&hero.meter>=50){
+        hero.meter-=50;hero.act="special";hero.actT=0;hero.hitDone=false;
+        hero.invuln=Math.max(hero.invuln,.55);sfx("special");shake=4;}
+      return;
+    }
+    if(a!=="punch"&&a!=="kick")return;
+    if(hero.z>0){ /* jump attack */
+      if(hero.act==="jump"||hero.act==="jumpkick"){
+        hero.act="jumpkick";hero.actT=0;hero.hitDone=false;sfx("kick");}
+      return;
+    }
+    if(hero.hurtT>0||hero.downT>0)return;
+    if(a==="punch"){
+      if(hero.act==="punch"&&hero.actT>.14){ /* chain combo */
+        hero.combo=(hero.combo+1)%3;hero.actT=0;hero.hitDone=false;
+        hero.x+=hero.face*7; /* step-in so the combo connects */
+        sfx(hero.combo===2?"kick":"punch");return;}
+      if(hero.act!=="idle"&&hero.act!=="walk")return;
+      hero.combo=hero.comboT>0?hero.combo:0;
+      hero.act="punch";hero.actT=0;hero.hitDone=false;sfx("punch");
+    }else{
+      if(hero.act!=="idle"&&hero.act!=="walk")return;
+      hero.act="kick";hero.actT=0;hero.hitDone=false;sfx("kick");
+    }
+  }
+  function heroAttackHit(){
+    let range,dmg,knock,down=false;
+    if(hero.act==="punch"){range=hero.combo===2?58:48;dmg=brawlComboDmg(hero.combo);
+      knock=hero.combo===2?190:70;down=hero.combo===2;}
+    else if(hero.act==="kick"){range=58;dmg=12;knock=150;}
+    else if(hero.act==="jumpkick"){range=56;dmg=16;knock=220;down=true;}
+    else if(hero.act==="special"){range=76;dmg=18;knock=240;down=true;}
+    else return;
+    if(hero.weapon>0&&(hero.act==="punch"||hero.act==="kick")){
+      range+=18;dmg+=7;}
+    let hitAny=false;
+    enemies.forEach(e=>{
+      if(e.dead||e.downT>0||e.invuln>0)return;
+      const inRange=hero.act==="special"
+        ?(Math.abs(e.x-hero.x)<=range&&Math.abs(e.y-hero.y)<=30)
+        :brawlHitTest(hero.x,hero.y,hero.face,range,e.x,e.y,20);
+      if(inRange){hitAny=true;damageEnemy(e,dmg,knock,down);}
+    });
+    props.forEach(p=>{
+      if(p.dead)return;
+      if(brawlHitTest(hero.x,hero.y,hero.face,range+8,p.x,p.y,24)){
+        p.hp-=dmg;hitAny=true;burst(p.x,p.y-34,["#fbbf24","#a3a3a3"],6,90);
+        if(p.hp<=0)breakProp(p);
+      }
+    });
+    if(hitAny){
+      hero.meter=brawlClamp(hero.meter+9,0,100);
+      if(hero.weapon>0&&(hero.act==="punch"||hero.act==="kick")){
+        hero.weapon--;
+        if(hero.weapon===0)popups.push({x:hero.x,y:hero.y-110,
+          text:"PIPE BROKE!",t:1,c:"#fca5a5"});}
+      shake=Math.max(shake,down?4:2);haptic();
+    }
+  }
+  function damageEnemy(e,dmg,knock,down){
+    e.hp-=dmg;e.hurtT=.42;e.act="hurt";e.actT=0;lastEnemy=e;
+    e.kx=hero.face*knock;sfx("hit");
+    burst(e.x,e.y-62*e.scale,["#fde047","#fff","#f87171"],8,130);
+    addScore(50,e.x,e.y);
+    if(e.hp<=0&&!e.dead){
+      e.dead=true;e.downT=1.15;e.blink=0;sfx("down");
+      addScore(e.score,e.x,e.y,e.name+" +"+e.score);
+      hero.meter=brawlClamp(hero.meter+14,0,100);
+    }else if(down){e.downT=.95;e.invuln=1.15;sfx("down");}
+  }
+  function breakProp(p){
+    p.dead=true;sfx("break");
+    burst(p.x,p.y-20,p.kind==="can"?["#9ca3af","#6b7280","#d1d5db"]
+      :["#b45309","#92400e","#f59e0b"],16,150);
+    pickups.push({x:p.x,y:p.y,kind:p.drop,t:0,dead:false});
+    addScore(100,p.x,p.y);
+  }
+  function damageHero(dmg,fromX,down){
+    if(hero.invuln>0||hero.dead||hero.downT>0||state!=="play")return;
+    hero.hp-=dmg;hero.hurtT=.35;hero.act="hurt";hero.actT=0;
+    hero.meter=brawlClamp(hero.meter+12,0,100);
+    hero.x+= (hero.x<fromX?-1:1)*(down?26:12);
+    burst(hero.x,hero.y-62,["#f87171","#fde047","#fff"],8,120);
+    sfx("hurt");shake=Math.max(shake,3);haptic();
+    if(hero.hp<=0||down){hero.downT=1.0;hero.invuln=1.5;sfx("down");}
+    if(hero.hp<=0)heroDie();
+  }
+  function heroDie(){
+    lives--;hud();
+    if(lives<0){state="over";continueT=9.9;hero.dead=true;
+      audio.beep(392,.4,"square",.05,0,196);
+      audio.beep(262,.7,"square",.05,.35,131);}
+    else{
+      hero.hp=100;hero.x=camX+70;hero.y=228;hero.z=0;hero.vz=0;
+      hero.act="idle";hero.downT=0;hero.hurtT=0;hero.invuln=2.2;
+      hero.weapon=0;timeLeft=Math.max(timeLeft,45);
+      popups.push({x:hero.x,y:hero.y-110,text:"MARS x"+lives,t:1.6,c:"#fde047"});
+    }
+    hud();
+  }
+  function continueGame(){
+    lives=3;hero.dead=false;hero.hp=100;hero.invuln=2;
+    hero.x=section*W+70;hero.y=228;camX=section*W;
+    enemies=[];state="play";setupSection(section);
+    score=Math.max(0,score-1000);hud();
+  }
+  function enemyAttack(e){
+    e.act=e.type==="female"?"kick":e.type==="fast"?"slash":
+      e.type==="bruiser"||e.type==="boss"?"smash":"punch";
+    e.actT=0;e.hitDone=false;
+    e.atkCd=(e.type==="boss"?.75:e.type==="fast"?.9:1.25)+Math.random()*.8;
+    sfx(e.act==="kick"?"kick":"punch");
+  }
+  function updateEnemy(e,dt){
+    if(e.invuln>0)e.invuln-=dt;
+    if(e.atkCd>0)e.atkCd-=dt;
+    if(e.dead){e.downT-=dt;e.blink+=dt;e.x+=e.kx*dt;e.kx*=Math.pow(.02,dt);return;}
+    if(e.downT>0){e.downT-=dt;e.x+=e.kx*dt;e.kx*=Math.pow(.02,dt);
+      if(e.downT<=0){e.act="getup";e.actT=0;}return;}
+    if(e.act==="getup"){e.actT+=dt;if(e.actT>.35)e.act="idle";return;}
+    if(e.hurtT>0){e.hurtT-=dt;e.x+=e.kx*dt;e.kx*=Math.pow(.001,dt);
+      if(e.hurtT<=0)e.act="idle";return;}
+    const dx=hero.x-e.x,dy=hero.y-e.y,adx=Math.abs(dx);
+    e.face=dx>=0?1:-1;
+    /* attack in progress */
+    if(["punch","kick","slash","smash","charge"].includes(e.act)){
+      e.actT+=dt;
+      const dur=e.act==="smash"?.5:e.act==="charge"?.62:.36;
+      if(e.act==="charge")e.x+=e.face*265*dt;
+      if(!e.hitDone&&e.actT>dur*.42){
+        e.hitDone=true;
+        const rng=e.act==="charge"?44:e.range;
+        if(hero.z<26&&brawlHitTest(e.x,e.y,e.face,rng,hero.x,hero.y,19))
+          damageHero(e.dmg,e.x,e.act==="smash"||e.act==="charge");
+      }
+      if(e.actT>=dur){e.act="idle";e.actT=0;
+        if(e.type==="boss"&&e.comboLeft>0){e.comboLeft--;enemyAttack(e);}}
+      e.moving=false;return;
+    }
+    e.aiT-=dt;
+    if(e.aiT<=0){e.aiT=.5+Math.random()*.7;
+      e.strafe=Math.random()<.34?(Math.random()<.5?-1:1):0;}
+    let mx=0,my=0;
+    const wantX=e.range-8;
+    if(adx>wantX)mx=Math.sign(dx);
+    else if(adx<24)mx=-Math.sign(dx)*.6;
+    if(Math.abs(dy)>9)my=Math.sign(dy);
+    else if(e.strafe&&adx<130)my=e.strafe*.8;
+    if(e.act==="enter"){
+      mx=e.face;my=Math.sign(dy)*.5;
+      if(e.x>camX+26&&e.x<camX+W-26)e.act="idle";
+    }
+    e.moving=!!(mx||my);
+    if(e.moving){e.walkPh+=dt*9;
+      e.x+=mx*e.speed*dt;e.y+=my*e.speed*.62*dt;e.act="walk";}
+    else e.act="idle";
+    e.y=brawlClamp(e.y,BRAWL_BELT_TOP,BRAWL_BELT_BOT);
+    e.x=brawlClamp(e.x,camX-44,camX+W+44);
+    /* decide to attack */
+    if(e.act!=="enter"&&e.atkCd<=0&&Math.abs(dy)<16&&adx<e.range+6&&
+       hero.downT<=0&&!hero.dead){
+      if(e.type==="boss"&&adx>110&&Math.random()<.5){
+        e.act="charge";e.actT=0;e.hitDone=false;e.atkCd=1.6;sfx("special");}
+      else{
+        if(e.type==="boss"&&Math.random()<.45)e.comboLeft=1;
+        enemyAttack(e);}
+    }else if(e.type==="boss"&&e.atkCd<=0&&adx>130&&adx<300&&
+             Math.abs(dy)<20&&hero.downT<=0){
+      e.act="charge";e.actT=0;e.hitDone=false;e.atkCd=1.8;sfx("special");
+    }
+  }
+  function updateHero(dt){
+    if(hero.invuln>0)hero.invuln-=dt;
+    if(hero.comboT>0)hero.comboT-=dt;else if(hero.act!=="punch")hero.combo=0;
+    if(hero.downT>0){hero.downT-=dt;
+      if(hero.downT<=0&&hero.hp>0){hero.act="idle";hero.invuln=Math.max(hero.invuln,.7);}
+      hero.moving=false;return;}
+    if(hero.hurtT>0){hero.hurtT-=dt;hero.moving=false;
+      if(hero.hurtT<=0)hero.act="idle";return;}
+    /* jump physics */
+    if(hero.z>0||hero.vz!==0){
+      hero.z+=hero.vz*dt;hero.vz-=1150*dt;
+      const dir=(keys.has("right")?1:0)-(keys.has("left")?1:0);
+      if(dir)hero.face=dir;
+      hero.x+=dir*118*dt;
+      if(hero.act==="jumpkick")hero.x+=hero.face*150*dt;
+      if(hero.z<=0){hero.z=0;hero.vz=0;hero.act="idle";
+        burst(hero.x,hero.y,["#d6d3d1","#a8a29e"],6,60);}
+      hero.moving=false;
+    }else if(["punch","kick","special"].includes(hero.act)){
+      hero.actT+=dt;hero.moving=false;
+      const dur=hero.act==="special"?.5:hero.act==="kick"?.38:.3;
+      if(hero.act==="punch"&&hero.combo===2)hero.z=Math.sin(
+        Math.min(1,hero.actT/dur)*Math.PI)*16;
+      if(!hero.hitDone&&hero.actT>dur*.4){hero.hitDone=true;heroAttackHit();}
+      if(hero.actT>=dur){
+        if(hero.act==="punch")hero.comboT=.55;
+        hero.act="idle";hero.actT=0;hero.z=0;}
+    }else{
+      let mx=(keys.has("right")?1:0)-(keys.has("left")?1:0);
+      let my=(keys.has("down")?1:0)-(keys.has("up")?1:0);
+      hero.moving=!!(mx||my);
+      if(mx)hero.face=mx;
+      if(hero.moving){hero.walkPh+=dt*10;hero.act="walk";
+        hero.x+=mx*132*dt;hero.y+=my*82*dt;}
+      else hero.act="idle";
+    }
+    hero.y=brawlClamp(hero.y,BRAWL_BELT_TOP,BRAWL_BELT_BOT);
+    const lockRight=section*W+W-22,lockLeft=section*W+18;
+    const cleared=!spawnQ.length&&enemies.every(e=>e.dead);
+    if(cleared&&section<BRAWL_SECTIONS-1){
+      hero.x=brawlClamp(hero.x,lockLeft,BRAWL_WORLD-22);
+    }else{
+      hero.x=brawlClamp(hero.x,lockLeft,lockRight);
+    }
+    /* pickups */
+    pickups.forEach(p=>{
+      if(p.dead)return;p.t+=dt;
+      if(Math.abs(p.x-hero.x)<26&&Math.abs(p.y-hero.y)<20&&hero.z===0){
+        p.dead=true;sfx("pickup");
+        if(p.kind==="apple"){hero.hp=brawlClamp(hero.hp+30,0,100);
+          popups.push({x:hero.x,y:hero.y-104,text:"+30 HP 🍎",t:1.2,c:"#86efac"});}
+        else if(p.kind==="chicken"){hero.hp=100;
+          popups.push({x:hero.x,y:hero.y-104,text:"FULL HP 🍗",t:1.2,c:"#86efac"});}
+        else if(p.kind==="money")addScore(1000,p.x,p.y,"💰 +1000");
+        else if(p.kind==="pipe"){hero.weapon=8;
+          popups.push({x:hero.x,y:hero.y-104,text:"PIPE! x8",t:1.2,c:"#fde047"});}
+        hud();
+      }
+    });
+    pickups=pickups.filter(p=>!p.dead);
+  }
+  function update(dt){
+    t+=dt;
+    parts=parts.filter(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+      p.vy+=420*dt;return p.life>0;});
+    popups=popups.filter(p=>{p.t-=dt;p.y-=26*dt;return p.t>0;});
+    if(shake>0)shake=Math.max(0,shake-dt*22);
+    if(state==="over"){continueT-=dt;
+      if(continueT<=0){state="title";hero.dead=false;hero.hp=100;}
+      hud();return;}
+    if(state!=="play")return;
+    /* music */
+    musicT-=dt;
+    if(musicT<=0){musicT=.21;
+      const b=BASS[musicI%BASS.length],l=LEAD[musicI%LEAD.length];
+      if(b)audio.beep(b,.19,"triangle",.05);
+      if(l&&musicI%2===0)audio.beep(l,.16,"square",.018);
+      if(musicI%4===2)audio.beep(6000,.03,"square",.008);
+      musicI++;}
+    timeLeft-=dt;
+    if(timeLeft<=0){timeLeft=99;damageHero(999,hero.x+1,true);
+      popups.push({x:hero.x,y:hero.y-116,text:"TIME UP!",t:1.5,c:"#f87171"});}
+    /* spawns */
+    spawnQ.forEach(s=>s.delay-=dt);
+    spawnQ=spawnQ.filter(s=>{
+      if(s.delay<=0){enemies.push(makeEnemy(s.type,s.side));return false;}
+      return true;});
+    updateHero(dt);
+    enemies.forEach(e=>updateEnemy(e,dt));
+    enemies=enemies.filter(e=>!(e.dead&&e.downT<=-.2));
+    /* camera + section flow */
+    const cleared=!spawnQ.length&&enemies.every(e=>e.dead);
+    if(cleared&&section<BRAWL_SECTIONS-1){
+      if(goT<=0){goT=999;sfx("go");hud();}
+      camX=brawlClamp(hero.x-120,section*W,(section+1)*W);
+      if(hero.x>=(section+1)*W+40){
+        camX=(section+1)*W;enemies=[];setupSection(section+1);hud();}
+    }else if(cleared&&section===BRAWL_SECTIONS-1){
+      state="clear";clearT=0;addScore(Math.ceil(timeLeft)*20,hero.x,hero.y,
+        "TIME BONUS");audio.jingle();hud();
+    }else{
+      camX=section*W;
+    }
+    if(goT>0&&goT<900)goT-=dt;
+    hud();
+  }
+  /* ---------- pixel drawing ---------- */
+  function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),
+    Math.round(w),Math.round(h));}
+  function pxText(txt,x,y,size,c,align){
+    ctx.font="900 "+size+"px 'Courier New',monospace";
+    ctx.textAlign=align||"left";ctx.textBaseline="top";
+    ctx.fillStyle="#000";ctx.fillText(txt,x+2,y+2);
+    ctx.fillStyle=c;ctx.fillText(txt,x,y);
+  }
+  function drawBrick(x0,y0,w,h,base,mortar){
+    R(x0,y0,w,h,base);
+    ctx.fillStyle=mortar;
+    for(let y=y0;y<y0+h;y+=10)ctx.fillRect(x0,y,w,2);
+    for(let row=0;row<h/10;row++){
+      const off=(row%2)*14;
+      for(let x=x0+off;x<x0+w;x+=28)ctx.fillRect(x,y0+row*10,2,10);}
+  }
+  function drawWindow(x,y,w,h,lit){
+    R(x-3,y-3,w+6,h+6,"#1c0f14");
+    R(x,y,w,h,lit?"#f59e0b":"#312e4a");
+    if(lit){R(x,y,w,h*.45,"#fbbf24");R(x+4,y+h*.55,w-8,5,"#d97706");}
+    R(x+w/2-2,y,4,h,"#1c0f14");R(x,y+h/2-2,w,4,"#1c0f14");
+    R(x-5,y+h+3,w+10,4,"#0f0a12");
+  }
+  function drawBackground(){
+    /* night sky strip */
+    R(0,0,W,54,"#12081f");R(0,40,W,16,"#241033");
+    for(let i=0;i<26;i++){const sx=((i*67-camX*.12)%(W+20)+W+20)%(W+20)-10;
+      R(sx,4+(i*29)%34,2,2,i%3?"#e9d5ff":"#fde047");}
+    R(344-((camX*.08)%60),8,20,20,"#fef3c7");R(350-((camX*.08)%60),5,16,16,"#12081f");
+    /* far skyline parallax */
+    for(let i=-1;i<7;i++){
+      const bx=i*78-((camX*.32)%78),bh=44+((i*37)%30);
+      R(bx,96-bh,64,bh,"#1e1230");
+      for(let wy=0;wy<3;wy++)for(let wx=0;wx<3;wx++)
+        if((i+wx*2+wy*3)%3)R(bx+8+wx*18,104-bh+wy*14,7,8,"#b45309");
+    }
+    /* main brick buildings, world-locked segments */
+    for(let seg=0;seg<BRAWL_SECTIONS;seg++){
+      const sx=seg*W-camX;
+      if(sx<-W||sx>W)continue;
+      drawBrick(sx,44,W,124,seg%2?"#3b1d24":"#42202a","#200f16");
+      /* cornice + checker awning band */
+      R(sx,44,W,8,"#160a10");
+      for(let i=0;i<W;i+=16){
+        R(sx+i,58,8,10,(i/16)%2?"#f59e0b":"#7c2d12");
+        R(sx+i+8,58,8,10,(i/16)%2?"#7c2d12":"#f59e0b");}
+      R(sx,68,W,3,"#a855f7");R(sx,73,W,3,"#581c87");
+      /* bar doorway left with neon */
+      R(sx+14,84,86,84,"#0d0510");
+      R(sx+18,88,78,76,"#2a0a1e");
+      R(sx+24,96,66,44,"#451a2e");
+      for(let i=0;i<5;i++){R(sx+30+i*13,100,4,4,"#fbbf24");
+        R(sx+31+i*13,104,2,10,"#92400e");}
+      R(sx+28,146,58,18,"#170812");
+      for(let i=0;i<4;i++)R(sx+34+i*14,150,8,10,"#0ea5e9");
+      pxText(seg===3?"KINGPIN CLUB":"MARS BAR",sx+22,78,11,
+        seg===3?"#f87171":"#f472b6");
+      /* lit windows center */
+      drawWindow(sx+126,88,52,58,true);
+      drawWindow(sx+196,88,40,58,seg%2===0);
+      /* door right */
+      R(sx+268,84,56,84,"#170a10");R(sx+274,90,44,78,"#4a1626");
+      R(sx+280,96,32,30,"#6d2138");R(sx+310,128,5,5,"#fbbf24");
+      pxText("92",sx+286,74,12,"#4ade80");
+      /* green street plaques */
+      R(sx+108,128,34,22,"#14532d");R(sx+110,130,30,18,"#16a34a");
+      pxText("ST·92",sx+112,134,9,"#dcfce7");
+      R(sx+338,116,40,24,"#14532d");R(sx+340,118,36,20,"#16a34a");
+      pxText("DHAKA",sx+343,123,9,"#dcfce7");
+      /* graffiti tags */
+      pxText(seg===0?"BRAWL!":seg===1?"NO FEAR":seg===2?"MARS★":"FINAL",
+        sx+150,150,13,seg===3?"#ef4444":"#22d3ee");
+    }
+    /* pavement: teal perspective checker */
+    R(0,168,W,H-168,"#065f46");
+    for(let row=0;row<7;row++){
+      const y=168+row*19,rh=19;
+      for(let col=-1;col<14;col++){
+        const wx=col*34-((camX+row*7)%34);
+        if((col+row)%2===0)R(wx,y,34,rh,row%2?"#047857":"#059669");
+        else R(wx,y,34,rh,row%2?"#064e3b":"#065f46");
+      }
+      R(0,y,W,2,"rgba(0,0,0,.35)");
+    }
+    /* sparkle grit */
+    for(let i=0;i<40;i++){
+      const gx=((i*53-camX)%(W+10)+W+10)%(W+10)-5;
+      R(gx,176+(i*37)%104,3,2,i%4?"#34d399":"#a7f3d0");}
+    /* curb line */
+    R(0,166,W,4,"#111827");R(0,166,W,2,"#f59e0b");
+  }
+  function drawForeground(){
+    /* sign pole, fast parallax */
+    const px=((120-camX*1.25)%(W+160)+(W+160))%(W+160)-80;
+    R(px,214,6,86,"#312e81");R(px-2,214,10,6,"#f59e0b");
+    R(px-34,222,36,10,"#7c2d12");pxText("BAR→",px-32,223,8,"#fde68a");
+    R(px+6,238,38,10,"#14532d");pxText("←GYM",px+8,239,8,"#bbf7d0");
+    /* bushes + chain fence bottom */
+    R(0,284,W,16,"#052e16");
+    for(let i=0;i<22;i++){const bx=((i*41-camX*1.1)%(W+30)+(W+30))%(W+30)-15;
+      ctx.fillStyle=i%2?"#166534":"#15803d";
+      ctx.beginPath();ctx.arc(bx,286,13,Math.PI,0);ctx.fill();
+      R(bx-2,272+(i%3)*3,4,4,i%3?"#22c55e":"#f472b6");}
+    ctx.strokeStyle="rgba(148,163,184,.55)";ctx.lineWidth=1;
+    for(let x=-10;x<W+10;x+=12){
+      ctx.beginPath();ctx.moveTo(x,300);ctx.lineTo(x+10,286);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x+10,300);ctx.lineTo(x,286);ctx.stroke();}
+    R(0,284,W,3,"#475569");
+  }
+  const PAL={
+    hero:{skin:"#f2b183",skinD:"#d98a5b",hair:"#facc15",top:"#f8fafc",
+      topD:"#cbd5e1",pants:"#2563eb",pantsD:"#1e40af",shoe:"#f8fafc",
+      glove:"#dc2626"},
+    punk:{skin:"#e8a06c",skinD:"#c47a48",hair:"#dc2626",top:"#1d4ed8",
+      topD:"#1e3a8a",pants:"#1e40af",pantsD:"#172554",shoe:"#92400e",
+      glove:"#e8a06c"},
+    fast:{skin:"#c68642",skinD:"#9c652e",hair:"#111827",top:"#065f46",
+      topD:"#064e3b",pants:"#374151",pantsD:"#1f2937",shoe:"#111827",
+      glove:"#c68642"},
+    female:{skin:"#f2b183",skinD:"#d98a5b",hair:"#7c2d12",top:"#db2777",
+      topD:"#9d174d",pants:"#111827",pantsD:"#000",shoe:"#dc2626",
+      glove:"#f2b183"},
+    bruiser:{skin:"#d98a5b",skinD:"#b96f42",hair:"#111827",top:"#7f1d1d",
+      topD:"#450a0a",pants:"#14532d",pantsD:"#052e16",shoe:"#111827",
+      glove:"#d98a5b"},
+    boss:{skin:"#e8a06c",skinD:"#c47a48",hair:"#e5e7eb",top:"#581c87",
+      topD:"#3b0764",pants:"#111827",pantsD:"#000",shoe:"#000",
+      glove:"#e8a06c"}
+  };
+  function drawFighter(f,isHero){
+    const type=isHero?"hero":f.type,p=PAL[type];
+    const s=isHero?1:f.scale;
+    const sx=f.x-camX,sy=f.y;
+    /* shadow */
+    ctx.fillStyle="rgba(0,0,0,.4)";
+    ctx.beginPath();ctx.ellipse(sx,sy+3,24*s*(1-f.z/220),6,0,0,6.29);ctx.fill();
+    if(f.invuln>0&&Math.floor(t*14)%2===0&&!f.dead&&state==="play")return;
+    if(f.dead&&f.downT<.55&&Math.floor(t*12)%2===0)return;
+    ctx.save();ctx.translate(Math.round(sx),Math.round(sy-f.z));
+    ctx.scale(f.face*s,s);
+    const down=f.downT>0||f.dead;
+    const hurt=f.hurtT>0;
+    const bob=f.moving&&!down?Math.abs(Math.sin(f.walkPh))*3:
+      Math.sin(t*4+(isHero?0:f.x))*1.2;
+    if(down){
+      /* lying flat, stars circling */
+      R(-34,-14,30,12,p.pants);R(-38,-12,10,8,p.shoe);
+      R(-6,-16,26,14,p.top);R(18,-15,16,13,p.skin);
+      R(18,-17,16,6,p.hair);R(-2,-6,20,7,p.skin);
+      R(14,-6,9,8,p.glove);
+      for(let i=0;i<3;i++){const a=t*5+i*2.1;
+        R(24+Math.cos(a)*13,-26+Math.sin(a)*4,4,4,"#fde047");}
+      ctx.restore();return;
+    }
+    const lean=hurt?-7:f.act==="charge"?9:f.act==="kick"||f.act==="jumpkick"?-4:0;
+    ctx.translate(lean,-bob);
+    const legSwing=f.moving?Math.sin(f.walkPh)*11:0;
+    const kicking=f.act==="kick"||f.act==="jumpkick";
+    const punching=["punch","slash","smash"].includes(f.act);
+    /* back leg */
+    if(kicking){R(-8,-46,11,40,p.pantsD);R(-11,-8,15,7,p.shoe);}
+    else{
+      R(-11-legSwing*.6,-46,11,38,p.pantsD);
+      R(-14-legSwing*.6,-9,16,8,p.shoe);R(-14-legSwing*.6,-3,16,3,"#dc2626");}
+    /* torso */
+    R(-14,-82,28,38,p.top);R(-14,-82,8,38,p.topD);
+    R(-14,-50,28,7,"#111827");R(-3,-50,7,7,"#fbbf24");
+    if(type==="punk"||type==="boss"){R(-6,-80,12,26,p.skin);
+      R(-14,-82,6,38,p.topD);R(8,-82,6,38,p.topD);}
+    if(type==="female"){R(-14,-82,28,20,p.top);R(-12,-64,24,16,p.skin);}
+    if(type==="boss"){R(-18,-84,7,52,p.topD);R(12,-84,7,52,p.topD);
+      R(-4,-78,9,9,"#fbbf24");}
+    /* back arm */
+    if(f.act==="special"){
+      R(-34,-84,22,10,p.skin);R(-40,-88,11,12,p.glove);
+      R(13,-84,22,10,p.skin);R(31,-88,11,12,p.glove);
+    }else if(punching&&f.combo!==2){
+      R(-22,-76,12,26,p.skinD);R(-24,-54,11,11,p.glove);
+    }else{
+      const sw=f.moving?Math.sin(f.walkPh)*6:0;
+      R(-21+sw,-78,10,27,p.skinD);R(-22+sw,-55,11,11,p.glove);}
+    /* head */
+    R(-9,-104,19,22,p.skin);R(4,-104,6,22,p.skinD);
+    R(5,-94,4,4,"#111827");R(6,-86,6,3,"#9a3412");
+    if(type==="hero"){R(-10,-108,21,9,p.hair);R(-10,-100,6,10,p.hair);
+      R(7,-108,5,6,p.hair);}
+    else if(type==="punk"){R(-3,-116,8,14,p.hair);R(-8,-106,18,5,p.hair);}
+    else if(type==="fast"){R(-10,-108,21,8,p.hair);R(8,-103,12,4,p.hair);}
+    else if(type==="female"){R(-11,-108,22,10,p.hair);
+      R(-16,-104,8,30,p.hair);R(-13,-76,6,8,"#db2777");}
+    else if(type==="bruiser"){R(-10,-107,20,5,p.hair);
+      R(-4,-88,13,7,"#374151");}
+    else if(type==="boss"){R(-11,-109,22,8,p.hair);R(-11,-102,5,14,p.hair);
+      R(3,-95,8,4,"#111827");} /* shades */
+    /* front leg / kick */
+    if(kicking){
+      R(2,-52,34,12,p.pants);R(33,-54,15,9,p.shoe);R(33,-47,15,3,"#dc2626");
+      R(16,-58,14,4,"rgba(255,255,255,.65)");
+    }else if(f.z>0){
+      R(0,-46,11,30,p.pants);R(-2,-18,16,8,p.shoe);
+    }else{
+      R(2+legSwing*.6,-46,11,38,p.pants);
+      R(0+legSwing*.6,-9,16,8,p.shoe);R(0+legSwing*.6,-3,16,3,"#dc2626");}
+    /* front arm: punch / uppercut / guard */
+    if(f.act==="punch"&&f.combo===2){
+      R(8,-112,11,34,p.skin);R(6,-124,14,14,p.glove);
+      R(2,-128,4,10,"rgba(255,255,255,.7)");
+    }else if(punching){
+      const ext=f.act==="slash"?40:32;
+      R(10,-80,ext,11,p.skin);R(10+ext,-83,13,13,p.glove);
+      if(f.act==="slash"){ctx.strokeStyle="#d1d5db";ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(16,-66);
+        ctx.quadraticCurveTo(44,-92,58,-70);ctx.stroke();}
+      if(isHero&&hero.weapon>0){R(38,-86,30,6,"#9ca3af");
+        R(64,-88,7,10,"#6b7280");}
+    }else if(f.act!=="special"){
+      const sw=f.moving?-Math.sin(f.walkPh)*6:0;
+      R(11+sw,-78,10,27,p.skin);R(10+sw,-55,11,11,p.glove);
+      if(isHero&&hero.weapon>0){R(16+sw,-58,26,6,"#9ca3af");
+        R(39+sw,-60,7,10,"#6b7280");}
+    }
+    if(hurt){ctx.globalAlpha=.45;R(-16,-110,34,104,"#fff");ctx.globalAlpha=1;}
+    ctx.restore();
+    /* special aura */
+    if(isHero&&hero.act==="special"){
+      ctx.strokeStyle="rgba(251,191,36,.85)";ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(sx,sy-56,52+Math.sin(t*30)*6,0,6.29);ctx.stroke();
+      ctx.strokeStyle="rgba(248,113,113,.7)";
+      ctx.beginPath();ctx.arc(sx,sy-56,40,t*9,t*9+4.4);ctx.stroke();}
+  }
+  function drawProp(p){
+    const x=p.x-camX,y=p.y;
+    ctx.fillStyle="rgba(0,0,0,.4)";
+    ctx.beginPath();ctx.ellipse(x,y+3,20,5,0,0,6.29);ctx.fill();
+    if(p.kind==="can"){
+      R(x-15,y-42,30,42,"#6b7280");R(x-15,y-42,9,42,"#9ca3af");
+      R(x-17,y-47,34,7,"#4b5563");R(x-17,y-47,34,3,"#d1d5db");
+      R(x-15,y-28,30,4,"#4b5563");R(x-15,y-14,30,4,"#4b5563");
+      if(p.hp<10)R(x-4,y-38,3,20,"#1f2937");
+    }else{
+      R(x-19,y-38,38,38,"#92400e");R(x-19,y-38,38,8,"#b45309");
+      R(x-19,y-38,7,38,"#78350f");R(x+12,y-38,7,38,"#78350f");
+      ctx.strokeStyle="#451a03";ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(x-17,y-36);ctx.lineTo(x+17,y-2);
+      ctx.moveTo(x+17,y-36);ctx.lineTo(x-17,y-2);ctx.stroke();
+      if(p.hp<10)R(x-2,y-34,4,26,"#1c0a00");
+    }
+  }
+  function drawPickup(p){
+    const x=p.x-camX,y=p.y-8+Math.sin(t*5+p.x)*3;
+    ctx.fillStyle="rgba(253,224,71,.28)";
+    ctx.beginPath();ctx.arc(x,y-8,17,0,6.29);ctx.fill();
+    if(p.kind==="apple"){R(x-8,y-16,16,15,"#dc2626");R(x-8,y-16,6,15,"#ef4444");
+      R(x-1,y-22,3,7,"#78350f");R(x+2,y-22,9,5,"#22c55e");}
+    else if(p.kind==="chicken"){R(x-13,y-18,24,16,"#d97706");
+      R(x-13,y-18,24,6,"#f59e0b");R(x+8,y-12,10,5,"#fef3c7");
+      R(x+16,y-15,6,10,"#fff");}
+    else if(p.kind==="money"){R(x-11,y-20,22,20,"#166534");
+      R(x-6,y-25,12,7,"#14532d");pxText("$",x-4,y-18,15,"#fde047");}
+    else{R(x-18,y-10,34,6,"#9ca3af");R(x+13,y-12,8,10,"#6b7280");
+      R(x-18,y-10,8,6,"#d1d5db");}
+  }
+  function portrait(x,y,type){
+    R(x,y,30,30,"#000");R(x+2,y+2,26,26,"#312e4a");
+    const p=PAL[type];
+    R(x+8,y+9,15,16,p.skin);
+    if(type==="hero")R(x+7,y+5,17,7,p.hair);
+    else if(type==="punk")R(x+13,y+1,6,9,p.hair);
+    else if(type==="female"){R(x+7,y+5,17,7,p.hair);R(x+5,y+8,5,15,p.hair);}
+    else if(type==="boss"){R(x+7,y+5,17,6,p.hair);R(x+14,y+14,11,4,"#000");}
+    else R(x+7,y+5,17,5,p.hair);
+    R(x+17,y+15,3,3,"#111827");R(x+16,y+21,6,2,"#9a3412");
+    R(x+6,y+25,19,5,p.top);
+  }
+  function bar(x,y,w,frac,c){
+    R(x-2,y-2,w+4,11,"#000");R(x,y,w,7,"#450a0a");
+    R(x,y,Math.max(0,w*brawlClamp(frac,0,1)),7,c);
+    R(x,y,Math.max(0,w*brawlClamp(frac,0,1)),3,"rgba(255,255,255,.55)");
+  }
+  function drawHUD(){
+    portrait(8,6,"hero");
+    pxText("MARS",42,4,15,"#fff");
+    pxText(String(score).padStart(6,"0"),104,4,15,"#fbbf24");
+    bar(42,24,128,hero.hp/100,"#facc15");
+    pxText("x"+Math.max(0,lives),176,18,16,"#f87171");
+    /* special meter */
+    bar(42,37,128,hero.meter/100,hero.meter>=50?"#fb923c":"#7c2d12");
+    pxText("🔥",172,33,11,"#fff");
+    if(lastEnemy&&!lastEnemy.dead){
+      portrait(8,50,lastEnemy.type);
+      pxText(lastEnemy.name,42,48,13,"#fff");
+      bar(42,66,128,lastEnemy.hp/lastEnemy.max,"#ef4444");
+    }
+    /* TIME box */
+    R(182,4,44,42,"#000");R(185,7,38,36,"#713f12");
+    pxText("TIME",188,8,11,"#fde047");
+    pxText(String(Math.max(0,Math.ceil(timeLeft))).padStart(2,"0"),
+      190,20,22,timeLeft<11?"#f87171":"#fff");
+    pxText("HI "+String(Math.max(best,score)).padStart(6,"0"),292,4,12,"#e9d5ff");
+    if(state==="title"&&Math.floor(t*1.6)%2===0)
+      pxText("PRESS START",252,24,14,"#fde047");
+    if(goT>0&&state==="play"&&Math.floor(t*3)%2===0)
+      pxText("GO →→→",296,120,26,"#4ade80");
+  }
+  function drawTitle(){
+    /* posed fighters */
+    const keep={x:hero.x,y:hero.y,face:hero.face,act:hero.act};
+    Object.assign(hero,{x:camX+150,y:238,face:1,act:"punch",combo:2,z:0,
+      moving:false,downT:0,hurtT:0,invuln:0});
+    drawFighter(hero,true);
+    Object.assign(hero,keep);
+    const demo=[makeEnemy("punk",1),makeEnemy("female",1),makeEnemy("bruiser",1)];
+    demo[0].x=camX+268;demo[0].y=232;demo[0].act="idle";demo[0].moving=false;
+    demo[1].x=camX+322;demo[1].y=252;demo[1].act="kick";demo[1].moving=false;
+    demo[2].x=camX+72;demo[2].y=252;demo[2].face=1;demo[2].act="idle";
+    demo[2].moving=false;
+    demo.forEach(e=>{e.invuln=0;e.downT=0;e.hurtT=0;drawFighter(e,false);});
+    /* title block */
+    R(52,52,296,86,"rgba(10,4,20,.78)");
+    ctx.strokeStyle="#f59e0b";ctx.lineWidth=3;ctx.strokeRect(52,52,296,86);
+    pxText("STREET",200,58,38,"#fbbf24","center");
+    pxText("BRAWL",200,96,38,"#ef4444","center");
+    pxText("🥊 MARS vs THE STREET 🥊",200,146,13,"#fff","center");
+    if(Math.floor(t*1.8)%2===0)
+      pxText("▶ PRESS START ◀",200,196,19,"#4ade80","center");
+    R(62,262,276,30,"rgba(0,0,0,.72)");
+    pxText("◀▶▲▼ MOVE · 👊 PUNCH x3 · 🦵 KICK",200,265,11,"#e5e7eb","center");
+    pxText("⬆ JUMP+👊 AIR KICK · 🔥 SPECIAL (METER)",200,278,11,"#e5e7eb","center");
+  }
+  function draw(){
+    ctx.save();
+    if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+    drawBackground();
+    if(state==="title"){drawTitle();}
+    else{
+      props.filter(p=>!p.dead).forEach(drawProp);
+      pickups.forEach(drawPickup);
+      const all=brawlDepthSort([{f:hero,hero:true,y:hero.y}]
+        .concat(enemies.map(e=>({f:e,hero:false,y:e.y}))));
+      all.forEach(o=>drawFighter(o.f,o.hero));
+    }
+    parts.forEach(p=>R(p.x-camX,p.y,p.s,p.s,p.c));
+    popups.forEach(p=>pxText(p.text,p.x-camX,p.y,13,p.c,"center"));
+    drawForeground();
+    ctx.restore();
+    drawHUD();
+    if(state==="pause"){R(0,0,W,H,"rgba(0,0,0,.55)");
+      pxText("⏸ PAUSED",200,128,30,"#fff","center");}
+    if(state==="clear"){
+      R(42,78,316,128,"rgba(10,4,20,.88)");
+      ctx.strokeStyle="#fbbf24";ctx.lineWidth=3;ctx.strokeRect(42,78,316,128);
+      pxText("🏆 STAGE CLEAR!",200,92,27,"#fde047","center");
+      pxText("KINGPIN IS DOWN!",200,128,15,"#fff","center");
+      pxText("SCORE "+score+" · HI "+best,200,152,16,"#4ade80","center");
+      if(Math.floor(t*1.8)%2===0)
+        pxText("PRESS START",200,180,15,"#fbbf24","center");}
+    if(state==="over"){
+      R(0,0,W,H,"rgba(20,0,0,.62)");
+      pxText("GAME OVER",200,92,36,"#ef4444","center");
+      pxText("CONTINUE?",200,140,20,"#fff","center");
+      pxText(String(Math.max(0,Math.ceil(continueT))),200,168,44,"#fde047","center");
+      pxText("TAP START / 👊",200,224,14,"#e5e7eb","center");}
+    if(scan)arcadeScan(ctx,W,H);
+    /* vignette */
+    const g=ctx.createRadialGradient(200,150,150,200,150,290);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.42)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  }
+  function loop(ts){
+    raf=requestAnimationFrame(loop);
+    const dt=Math.min(.033,(ts-lastTs)/1000||.016);lastTs=ts;
+    if(state!=="pause")update(dt);
+    draw();
+  }
+  /* controls: multi-touch hold buttons */
+  document.querySelectorAll(".brawl-btn").forEach(b=>{
+    const k=b.dataset.k;
+    const dn=e=>{e.preventDefault();haptic();
+      if(["left","right","up","down"].includes(k))keys.add(k);
+      else doAction(k);};
+    const up=e=>{e.preventDefault();keys.delete(k);};
+    b.addEventListener("pointerdown",dn);
+    b.addEventListener("pointerup",up);
+    b.addEventListener("pointerleave",up);
+    b.addEventListener("pointercancel",up);
+    b.addEventListener("contextmenu",e=>e.preventDefault());
+  });
+  cv.addEventListener("pointerdown",e=>{e.preventDefault();
+    if(state!=="play")doAction("start");});
+  $("brawlStart").onclick=()=>{haptic();doAction("start");};
+  $("brawlPause").onclick=()=>{
+    if(state==="play")state="pause";else if(state==="pause")state="play";hud();};
+  $("brawlRestart").onclick=()=>{haptic();resetGame();};
+  $("brawlMute").onclick=()=>{audio.toggle();hud();};
+  $("brawlScan").onclick=()=>{scan=!scan;
+    $("brawlScan").textContent=scan?"📺 Scanlines ON":"📺 Scanlines OFF";};
+  const keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",
+    ArrowDown:"down",KeyA:"left",KeyD:"right",KeyW:"up",KeyS:"down"};
+  const keyDn=e=>{
+    if(keyMap[e.code]){e.preventDefault();keys.add(keyMap[e.code]);}
+    else if(e.code==="KeyJ"&&!e.repeat)doAction("punch");
+    else if(e.code==="KeyK"&&!e.repeat)doAction("kick");
+    else if(e.code==="KeyL"&&!e.repeat)doAction("special");
+    else if(e.code==="Space"&&!e.repeat){e.preventDefault();
+      if(state==="play")doAction("jump");else doAction("start");}
+    else if(e.code==="Enter")doAction("start");
+    else if(e.code==="KeyP"||e.code==="Escape")$("brawlPause").click();
+  };
+  const keyUp=e=>{if(keyMap[e.code])keys.delete(keyMap[e.code]);};
+  const vis=()=>{if(document.hidden&&state==="play"){state="pause";hud();}};
+  document.addEventListener("keydown",keyDn);
+  document.addEventListener("keyup",keyUp);
+  document.addEventListener("visibilitychange",vis);
+  setGameCleanup(()=>{
+    if(raf)cancelAnimationFrame(raf);raf=null;keys.clear();
+    document.removeEventListener("keydown",keyDn);
+    document.removeEventListener("keyup",keyUp);
+    document.removeEventListener("visibilitychange",vis);
+    audio.close();
+    if(window._brawlDebug)window._brawlDebug=null;
+  });
+  window._brawlDebug={
+    snap:()=>({state:state,score:score,lives:lives,section:section,
+      camX:camX,goT:goT,timeLeft:timeLeft,
+      hero:{x:hero.x,y:hero.y,z:hero.z,hp:hero.hp,act:hero.act,
+        combo:hero.combo,meter:hero.meter,weapon:hero.weapon,
+        downT:hero.downT,dead:hero.dead},
+      enemies:enemies.map(e=>({type:e.type,x:e.x,y:e.y,hp:e.hp,
+        act:e.act,dead:e.dead,downT:e.downT})),
+      spawnQ:spawnQ.length,pickups:pickups.map(p=>p.kind),
+      props:props.map(p=>({kind:p.kind,hp:p.hp,dead:p.dead,drop:p.drop}))}),
+    start:resetGame,action:doAction,keys:keys,
+    step:dt=>{update(dt);draw();},
+    hurt:(d,down)=>damageHero(d,hero.x+10,down),
+    setHero:(x,y,hp)=>{hero.x=x;if(y)hero.y=y;if(hp)hero.hp=hp;
+      hero.act="idle";hero.hurtT=0;hero.downT=0;hero.z=0;hero.vz=0;hero.face=1;},
+    killAll:()=>{enemies.forEach(e=>{if(!e.dead)damageEnemy(e,9999,120,true);});
+      spawnQ=[];}
+  };
+  hud();
+  raf=requestAnimationFrame(loop);
+}
+/*BRAWL-END*/
+
 BUILDERS.snake=t=>gameShell("snake",`
   <div class="game-head">
     <div class="score-box"><small>SCORE</small><b id="snakeScore">0</b></div>
@@ -3643,16 +4530,46 @@ BUILDERS.unicorn=t=>gameShell("unicorn",`
   </div>
   <p style="margin-top:12px;text-align:center">Hold for a higher jump · coins +10 score · 🧲 magnet pulls coins 🌈</p>`);
 
+BUILDERS.brawl=t=>gameShell("brawl",`
+  <div class="game-head">
+    <div class="score-box rr-score"><small>SCORE</small><b id="brawlScore">0</b></div>
+    <div class="score-box rr-score"><small>LIVES</small><b id="brawlLives">♥♥♥ x3</b></div>
+    <div class="score-box rr-score"><small>HI-SCORE</small><b id="brawlBest">0</b></div>
+  </div>
+  <canvas id="brawlCv" width="400" height="300"></canvas>
+  <div class="game-status rr-status" id="brawlStatus"></div>
+  <div class="brawl-controls">
+    <div class="brawl-dpad">
+      <span class="sp"></span><button class="brawl-btn" data-k="up" aria-label="Move up">▲</button><span class="sp"></span>
+      <button class="brawl-btn" data-k="left" aria-label="Move left">◀</button><button class="brawl-btn" data-k="down" aria-label="Move down">▼</button><button class="brawl-btn" data-k="right" aria-label="Move right">▶</button>
+      <span class="sp"></span><span class="sp"></span><span class="sp"></span>
+    </div>
+    <div class="brawl-actions">
+      <button class="brawl-btn brawl-punch" data-k="punch">👊<br>PUNCH</button>
+      <button class="brawl-btn brawl-kick" data-k="kick">🦵<br>KICK</button>
+      <button class="brawl-btn brawl-jump" data-k="jump">⬆<br>JUMP</button>
+      <button class="brawl-btn brawl-special" data-k="special">🔥<br>SPECIAL</button>
+    </div>
+  </div>
+  <div class="game-btns">
+    <button class="big-btn" id="brawlStart">▶️ PRESS START</button>
+    <button class="ghost-btn" id="brawlPause">⏸️ Pause</button>
+    <button class="ghost-btn" id="brawlRestart">🔄 Restart</button>
+    <button class="ghost-btn" id="brawlMute">🔊 Sound ON</button>
+    <button class="ghost-btn" id="brawlScan">📺 Scanlines ON</button>
+  </div>
+  <p style="margin-top:12px;text-align:center">👊👊👊 = combo uppercut · ⬆+👊 = air kick · break cans/crates for 🍗💰 pipe · keyboard WASD + J/K/L/Space 🥊</p>`);
+
 applySettings();
 renderHome();
-/* deep link: #games/snake|ludo|2048|road-rush|brick-breaker|flappy|memory|unicorn-dash */
+/* deep link: #games/snake|ludo|2048|road-rush|brick-breaker|flappy|memory|unicorn-dash|street-brawl */
 (function(){
-  const m=(location.hash||"").match(/games\/(snake|ludo|2048|road-rush|brick-breaker|flappy|memory|unicorn-dash)/);
+  const m=(location.hash||"").match(/games\/(snake|ludo|2048|road-rush|brick-breaker|flappy|memory|unicorn-dash|street-brawl)/);
   const q=new URLSearchParams(location.search).get("game");
   const g=m?m[1]:q;
   const id={snake:"snake",ludo:"ludo","2048":"game2048",
     "road-rush":"roadrush","brick-breaker":"brick",
-    flappy:"flappy",memory:"memory","unicorn-dash":"unicorn"}[g];
+    flappy:"flappy",memory:"memory","unicorn-dash":"unicorn","street-brawl":"brawl"}[g];
   if(id)openToolById(id);
 })();
 </script>
