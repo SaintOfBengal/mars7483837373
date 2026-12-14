@@ -458,6 +458,13 @@
 const BOT="MarsAi_X_Bot", CHANNEL="https://t.me/nmb_xD";
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){tg.ready();tg.expand();}
+/* old WebView polyfill: CanvasRenderingContext2D.roundRect */
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=Math.min(r||0,Math.abs(w)/2,Math.abs(h)/2);
+    this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
+}
 
 /* id, name, icon, gradient, section, bot category, type, description, commands */
 const T=[
@@ -538,152 +545,6 @@ const store={
 };
 let settings=Object.assign({theme:"telegram",haptic:true,motion:true},store.get("settings",{}));
 function saveSettings(){store.set("settings",settings);
-BUILDERS.guitarmars=t=>gameShell("guitarmars",`
-  <div class="game-head">
-    <div class="score-box"><small>SCORE</small><b id="guitarScore">0</b></div>
-    <div class="score-box"><small>COMBO</small><b id="guitarCombo">—</b></div>
-    <div class="score-box"><small>ROCK</small><b id="guitarRock">🎸 50%</b></div>
-    <div class="score-box"><small>🏆 BEST</small><b id="guitarBest">0</b></div>
-  </div>
-  <canvas id="guitarCv" width="400" height="420"></canvas>
-  <div class="game-status" id="guitarStatus"></div>
-  <div class="guitar-lanes">
-    <button class="guitar-lane gl0" aria-label="Green lane D">🟢</button>
-    <button class="guitar-lane gl1" aria-label="Red lane F">🔴</button>
-    <button class="guitar-lane gl2" aria-label="Yellow lane J">🟡</button>
-    <button class="guitar-lane gl3" aria-label="Blue lane K">🔵</button>
-  </div>
-  <div class="game-btns">
-    <button class="big-btn" id="guitarStart">▶️ START SONG</button>
-    <button class="ghost-btn" id="guitarDiff">🟢 Easy</button>
-    <button class="ghost-btn" id="guitarPause">⏸️ Pause</button>
-    <button class="ghost-btn" id="guitarRestart">🔄 Restart</button>
-    <button class="ghost-btn" id="guitarMute">🔊 Sound ON</button>
-  </div>
-  <p style="margin-top:12px;text-align:center">Hold the lane for long sustain tails · keyboard D F J K 🎸</p>`);
-
-BUILDERS.fallingmars=t=>gameShell("fallingmars",`
-  <div class="game-head">
-    <div class="score-box"><small>DEPTH</small><b id="fallDepth">0m</b></div>
-    <div class="score-box"><small>SCORE</small><b id="fallScore">0</b></div>
-    <div class="score-box"><small>HEARTS</small><b id="fallHearts">❤️❤️❤️</b></div>
-    <div class="score-box"><small>🏆 BEST</small><b id="fallBest">0m</b></div>
-  </div>
-  <canvas id="fallCv" width="400" height="460"></canvas>
-  <div class="game-status" id="fallStatus"></div>
-  <div class="fall-controls">
-    <button id="fallLeft">◀ LEFT</button>
-    <button id="fallRight">RIGHT ▶</button>
-  </div>
-  <div class="game-btns">
-    <button class="big-btn" id="fallStart">▶️ START FALLING</button>
-    <button class="ghost-btn" id="fallPause">⏸️ Pause</button>
-    <button class="ghost-btn" id="fallRestart">🔄 Restart</button>
-    <button class="ghost-btn" id="fallMute">🔊 Sound ON</button>
-  </div>
-  <p style="margin-top:12px;text-align:center">Drag on the shaft or hold ◀ ▶ · near-miss = +25 · ⭐ = +100</p>`);
-
-BUILDERS.monkeybox=t=>gameShell("monkeybox",`
-  <div class="game-head">
-    <div class="score-box"><small>SCORE</small><b id="boxScore">0</b></div>
-    <div class="score-box"><small>WIN STREAK</small><b id="boxStreak">🔥 0</b></div>
-    <div class="score-box"><small>🏆 BEST</small><b id="boxBest">0</b></div>
-  </div>
-  <canvas id="boxCv" width="400" height="340"></canvas>
-  <div class="game-status" id="boxStatus"></div>
-  <div class="box-controls">
-    <button id="boxJab">👊<br>JAB</button>
-    <button id="boxHook">🥊<br>HOOK</button>
-    <button id="boxBlock">🛡️<br>BLOCK</button>
-    <button id="boxDodge">💨<br>DODGE</button>
-  </div>
-  <div class="game-btns">
-    <button class="big-btn" id="boxStart">▶️ FIGHT!</button>
-    <button class="ghost-btn" id="boxPause">⏸️ Pause</button>
-    <button class="ghost-btn" id="boxRestart">🔄 Restart</button>
-    <button class="ghost-btn" id="boxMute">🔊 Sound ON</button>
-  </div>
-  <p style="margin-top:12px;text-align:center">Watch stamina — tired punches are weak · keyboard J/K/L/Space 🍌</p>`);
-
-BUILDERS.doodle=t=>gameShell("doodle",`
-  <div class="game-head">
-    <div class="score-box"><small>HEALTH</small><b id="doodleHp">❤️ 100</b></div>
-    <div class="score-box"><small>WAVE</small><b id="doodleWave">🌊 1</b></div>
-    <div class="score-box"><small>SCORE</small><b id="doodleScore">0</b></div>
-    <div class="score-box"><small>🏆 BEST</small><b id="doodleBest">0</b></div>
-  </div>
-  <canvas id="doodleCv" width="400" height="320"></canvas>
-  <div class="game-status" id="doodleStatus"></div>
-  <div class="doodle-controls">
-    <button id="doodleLeft">◀<br>LEFT</button>
-    <button id="doodleRight">▶<br>RIGHT</button>
-    <button id="doodleJump">⬆<br>JUMP</button>
-    <button id="doodleFire">🔫<br>FIRE</button>
-    <button id="doodleGrenade">💣<br>BOOM</button>
-  </div>
-  <div class="game-btns">
-    <button class="big-btn" id="doodleStart">▶️ START MISSION</button>
-    <button class="ghost-btn" id="doodlePause">⏸️ Pause</button>
-    <button class="ghost-btn" id="doodleRestart">🔄 Restart</button>
-    <button class="ghost-btn" id="doodleMute">🔊 Sound ON</button>
-  </div>
-  <p style="margin-top:12px;text-align:center">Red barrels explode 💥 · crates block bullets · keyboard A/D/W + J/K</p>`);
-
-BUILDERS.blockcraft=t=>gameShell("blockcraft",`
-  <div class="game-head">
-    <div class="score-box"><small>HEALTH</small><b id="blockHp">❤️ 10/10</b></div>
-    <div class="score-box"><small>HUNGER</small><b id="blockFood">🍗 100%</b></div>
-    <div class="score-box"><small>DAY</small><b id="blockDay">☀️ Day 1</b></div>
-    <div class="score-box"><small>🏆 BEST</small><b id="blockBest">0</b></div>
-  </div>
-  <canvas id="blockCv" width="400" height="360"></canvas>
-  <div class="game-status" id="blockStatus"></div>
-  <div class="hotbar">
-    <button aria-label="Dirt"></button><button aria-label="Stone"></button>
-    <button aria-label="Wood"></button><button aria-label="Plank"></button>
-    <button aria-label="Leaves"></button><button aria-label="Sand"></button>
-    <button aria-label="Grass"></button>
-  </div>
-  <div class="block-controls">
-    <button id="blockLeft">◀</button>
-    <button id="blockRight">▶</button>
-    <button id="blockJump">⬆</button>
-    <button id="blockDown">⬇</button>
-  </div>
-  <div class="game-btns">
-    <button class="big-btn" id="blockStart">▶️ START</button>
-    <button class="ghost-btn" id="blockEat">🍎 Eat (2)</button>
-    <button class="ghost-btn" id="blockCreative">⛏️ Survival</button>
-    <button class="ghost-btn" id="blockPause">⏸️ Pause</button>
-    <button class="ghost-btn" id="blockRestart">🔄 Restart</button>
-    <button class="ghost-btn" id="blockReset">🌍 New World</button>
-    <button class="ghost-btn" id="blockMute">🔊 Sound ON</button>
-  </div>
-  <p style="margin-top:12px;text-align:center">Hold block = mine ⛏️ · tap air = place · tap mob = attack ⚔️ · world auto-saves 💾</p>`);
-
-BUILDERS.roadtrip=t=>gameShell("roadtrip",`
-  <div class="game-head">
-    <div class="score-box"><small>SPEED</small><b id="tripSpeed">0 km/h</b></div>
-    <div class="score-box"><small>DISTANCE</small><b id="tripDist">0m</b></div>
-    <div class="score-box"><small>TIME</small><b id="tripTime">⏱️ 42</b></div>
-    <div class="score-box"><small>🏆 BEST</small><b id="tripBest">0m</b></div>
-  </div>
-  <canvas id="tripCv" width="400" height="360"></canvas>
-  <div class="game-status" id="tripStatus"></div>
-  <div class="trip-controls">
-    <button id="tripLeft">◀</button>
-    <button id="tripRight">▶</button>
-    <button id="tripBrake">🛑<br>BRAKE</button>
-    <button id="tripNitro">🔥<br>NITRO</button>
-  </div>
-  <div class="game-btns">
-    <button class="big-btn" id="tripStart">▶️ START ENGINE</button>
-    <button class="ghost-btn" id="tripPause">⏸️ Pause</button>
-    <button class="ghost-btn" id="tripRestart">🔄 Restart</button>
-    <button class="ghost-btn" id="tripMute">🔊 Sound ON</button>
-  </div>
-  <p style="margin-top:12px;text-align:center">Drag on road to steer · near-miss refills nitro 🔥 · checkpoints +17s</p>`);
-
 applySettings();}
 function applySettings(){
   let light=settings.theme==="light";
@@ -855,9 +716,17 @@ function renderToolBody(t){
   const body=document.getElementById("toolBody");
   const type=t[6];
   if(BUILDERS[t[0]]){
-    body.innerHTML=BUILDERS[t[0]](t);
-    wireTool(t);
-    if(typeof wireV4==="function")wireV4(t);
+    try{
+      body.innerHTML=BUILDERS[t[0]](t);
+      wireTool(t);
+      if(typeof wireV4==="function")wireV4(t);
+    }catch(e){
+      body.innerHTML=`<div class="panel" style="text-align:center">
+        <p style="font-size:34px">⚠️</p>
+        <p><b>This tool hit a snag loading.</b></p>
+        <p style="color:var(--muted)">Close and reopen the Mini App, or tap below to retry.</p>
+        <button class="big-btn" onclick="openToolById('${t[0]}')">🔄 Retry</button></div>`;
+    }
     return;
   }
   if(type==="ai"){
@@ -8600,6 +8469,152 @@ function initTrip(){
   };
   hud();raf=requestAnimationFrame(loop);
 }
+
+BUILDERS.guitarmars=t=>gameShell("guitarmars",`
+  <div class="game-head">
+    <div class="score-box"><small>SCORE</small><b id="guitarScore">0</b></div>
+    <div class="score-box"><small>COMBO</small><b id="guitarCombo">—</b></div>
+    <div class="score-box"><small>ROCK</small><b id="guitarRock">🎸 50%</b></div>
+    <div class="score-box"><small>🏆 BEST</small><b id="guitarBest">0</b></div>
+  </div>
+  <canvas id="guitarCv" width="400" height="420"></canvas>
+  <div class="game-status" id="guitarStatus"></div>
+  <div class="guitar-lanes">
+    <button class="guitar-lane gl0" aria-label="Green lane D">🟢</button>
+    <button class="guitar-lane gl1" aria-label="Red lane F">🔴</button>
+    <button class="guitar-lane gl2" aria-label="Yellow lane J">🟡</button>
+    <button class="guitar-lane gl3" aria-label="Blue lane K">🔵</button>
+  </div>
+  <div class="game-btns">
+    <button class="big-btn" id="guitarStart">▶️ START SONG</button>
+    <button class="ghost-btn" id="guitarDiff">🟢 Easy</button>
+    <button class="ghost-btn" id="guitarPause">⏸️ Pause</button>
+    <button class="ghost-btn" id="guitarRestart">🔄 Restart</button>
+    <button class="ghost-btn" id="guitarMute">🔊 Sound ON</button>
+  </div>
+  <p style="margin-top:12px;text-align:center">Hold the lane for long sustain tails · keyboard D F J K 🎸</p>`);
+
+BUILDERS.fallingmars=t=>gameShell("fallingmars",`
+  <div class="game-head">
+    <div class="score-box"><small>DEPTH</small><b id="fallDepth">0m</b></div>
+    <div class="score-box"><small>SCORE</small><b id="fallScore">0</b></div>
+    <div class="score-box"><small>HEARTS</small><b id="fallHearts">❤️❤️❤️</b></div>
+    <div class="score-box"><small>🏆 BEST</small><b id="fallBest">0m</b></div>
+  </div>
+  <canvas id="fallCv" width="400" height="460"></canvas>
+  <div class="game-status" id="fallStatus"></div>
+  <div class="fall-controls">
+    <button id="fallLeft">◀ LEFT</button>
+    <button id="fallRight">RIGHT ▶</button>
+  </div>
+  <div class="game-btns">
+    <button class="big-btn" id="fallStart">▶️ START FALLING</button>
+    <button class="ghost-btn" id="fallPause">⏸️ Pause</button>
+    <button class="ghost-btn" id="fallRestart">🔄 Restart</button>
+    <button class="ghost-btn" id="fallMute">🔊 Sound ON</button>
+  </div>
+  <p style="margin-top:12px;text-align:center">Drag on the shaft or hold ◀ ▶ · near-miss = +25 · ⭐ = +100</p>`);
+
+BUILDERS.monkeybox=t=>gameShell("monkeybox",`
+  <div class="game-head">
+    <div class="score-box"><small>SCORE</small><b id="boxScore">0</b></div>
+    <div class="score-box"><small>WIN STREAK</small><b id="boxStreak">🔥 0</b></div>
+    <div class="score-box"><small>🏆 BEST</small><b id="boxBest">0</b></div>
+  </div>
+  <canvas id="boxCv" width="400" height="340"></canvas>
+  <div class="game-status" id="boxStatus"></div>
+  <div class="box-controls">
+    <button id="boxJab">👊<br>JAB</button>
+    <button id="boxHook">🥊<br>HOOK</button>
+    <button id="boxBlock">🛡️<br>BLOCK</button>
+    <button id="boxDodge">💨<br>DODGE</button>
+  </div>
+  <div class="game-btns">
+    <button class="big-btn" id="boxStart">▶️ FIGHT!</button>
+    <button class="ghost-btn" id="boxPause">⏸️ Pause</button>
+    <button class="ghost-btn" id="boxRestart">🔄 Restart</button>
+    <button class="ghost-btn" id="boxMute">🔊 Sound ON</button>
+  </div>
+  <p style="margin-top:12px;text-align:center">Watch stamina — tired punches are weak · keyboard J/K/L/Space 🍌</p>`);
+
+BUILDERS.doodle=t=>gameShell("doodle",`
+  <div class="game-head">
+    <div class="score-box"><small>HEALTH</small><b id="doodleHp">❤️ 100</b></div>
+    <div class="score-box"><small>WAVE</small><b id="doodleWave">🌊 1</b></div>
+    <div class="score-box"><small>SCORE</small><b id="doodleScore">0</b></div>
+    <div class="score-box"><small>🏆 BEST</small><b id="doodleBest">0</b></div>
+  </div>
+  <canvas id="doodleCv" width="400" height="320"></canvas>
+  <div class="game-status" id="doodleStatus"></div>
+  <div class="doodle-controls">
+    <button id="doodleLeft">◀<br>LEFT</button>
+    <button id="doodleRight">▶<br>RIGHT</button>
+    <button id="doodleJump">⬆<br>JUMP</button>
+    <button id="doodleFire">🔫<br>FIRE</button>
+    <button id="doodleGrenade">💣<br>BOOM</button>
+  </div>
+  <div class="game-btns">
+    <button class="big-btn" id="doodleStart">▶️ START MISSION</button>
+    <button class="ghost-btn" id="doodlePause">⏸️ Pause</button>
+    <button class="ghost-btn" id="doodleRestart">🔄 Restart</button>
+    <button class="ghost-btn" id="doodleMute">🔊 Sound ON</button>
+  </div>
+  <p style="margin-top:12px;text-align:center">Red barrels explode 💥 · crates block bullets · keyboard A/D/W + J/K</p>`);
+
+BUILDERS.blockcraft=t=>gameShell("blockcraft",`
+  <div class="game-head">
+    <div class="score-box"><small>HEALTH</small><b id="blockHp">❤️ 10/10</b></div>
+    <div class="score-box"><small>HUNGER</small><b id="blockFood">🍗 100%</b></div>
+    <div class="score-box"><small>DAY</small><b id="blockDay">☀️ Day 1</b></div>
+    <div class="score-box"><small>🏆 BEST</small><b id="blockBest">0</b></div>
+  </div>
+  <canvas id="blockCv" width="400" height="360"></canvas>
+  <div class="game-status" id="blockStatus"></div>
+  <div class="hotbar">
+    <button aria-label="Dirt"></button><button aria-label="Stone"></button>
+    <button aria-label="Wood"></button><button aria-label="Plank"></button>
+    <button aria-label="Leaves"></button><button aria-label="Sand"></button>
+    <button aria-label="Grass"></button>
+  </div>
+  <div class="block-controls">
+    <button id="blockLeft">◀</button>
+    <button id="blockRight">▶</button>
+    <button id="blockJump">⬆</button>
+    <button id="blockDown">⬇</button>
+  </div>
+  <div class="game-btns">
+    <button class="big-btn" id="blockStart">▶️ START</button>
+    <button class="ghost-btn" id="blockEat">🍎 Eat (2)</button>
+    <button class="ghost-btn" id="blockCreative">⛏️ Survival</button>
+    <button class="ghost-btn" id="blockPause">⏸️ Pause</button>
+    <button class="ghost-btn" id="blockRestart">🔄 Restart</button>
+    <button class="ghost-btn" id="blockReset">🌍 New World</button>
+    <button class="ghost-btn" id="blockMute">🔊 Sound ON</button>
+  </div>
+  <p style="margin-top:12px;text-align:center">Hold block = mine ⛏️ · tap air = place · tap mob = attack ⚔️ · world auto-saves 💾</p>`);
+
+BUILDERS.roadtrip=t=>gameShell("roadtrip",`
+  <div class="game-head">
+    <div class="score-box"><small>SPEED</small><b id="tripSpeed">0 km/h</b></div>
+    <div class="score-box"><small>DISTANCE</small><b id="tripDist">0m</b></div>
+    <div class="score-box"><small>TIME</small><b id="tripTime">⏱️ 42</b></div>
+    <div class="score-box"><small>🏆 BEST</small><b id="tripBest">0m</b></div>
+  </div>
+  <canvas id="tripCv" width="400" height="360"></canvas>
+  <div class="game-status" id="tripStatus"></div>
+  <div class="trip-controls">
+    <button id="tripLeft">◀</button>
+    <button id="tripRight">▶</button>
+    <button id="tripBrake">🛑<br>BRAKE</button>
+    <button id="tripNitro">🔥<br>NITRO</button>
+  </div>
+  <div class="game-btns">
+    <button class="big-btn" id="tripStart">▶️ START ENGINE</button>
+    <button class="ghost-btn" id="tripPause">⏸️ Pause</button>
+    <button class="ghost-btn" id="tripRestart">🔄 Restart</button>
+    <button class="ghost-btn" id="tripMute">🔊 Sound ON</button>
+  </div>
+  <p style="margin-top:12px;text-align:center">Drag on road to steer · near-miss refills nitro 🔥 · checkpoints +17s</p>`);
 
 BUILDERS.snake=t=>gameShell("snake",`
   <div class="game-head">
