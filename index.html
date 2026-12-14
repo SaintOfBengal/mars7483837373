@@ -150,6 +150,22 @@
   .dpad .sp{visibility:hidden}
   #snakeCv{display:block;width:100%;aspect-ratio:1;border-radius:18px;background:#081a10;
     border:1px solid var(--line);touch-action:none}
+  /* Road Rush — old classic arcade */
+  #roadCv{display:block;width:100%;aspect-ratio:3/4;border-radius:10px;background:#101828;
+    border:3px solid #1f2937;box-shadow:inset 0 0 0 2px #000,0 10px 28px rgba(0,0,0,.4);
+    touch-action:none;image-rendering:pixelated;user-select:none;-webkit-user-select:none}
+  .rr-score{font-family:"Courier New",ui-monospace,monospace;border-radius:6px;
+    border:2px solid var(--line);box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+  .rr-score small{letter-spacing:1.5px}
+  .rr-score b{font-size:22px;letter-spacing:2px}
+  .rr-controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px auto 2px}
+  .rr-controls button{height:58px;border:2px solid #000;border-radius:8px;
+    box-shadow:0 4px 0 #000;background:#1f2937;color:#fde68a;cursor:pointer;
+    font-family:"Courier New",ui-monospace,monospace;font-weight:900;font-size:13px;
+    letter-spacing:.5px;touch-action:none;user-select:none;-webkit-user-select:none}
+  .rr-controls button:active,.rr-controls button.on{background:#dc2626;color:#fff;
+    transform:translateY(3px);box-shadow:0 1px 0 #000}
+  .rr-status{font-family:"Courier New",ui-monospace,monospace;letter-spacing:1px}
   .board2048{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:var(--card2);
     border:1px solid var(--line);padding:10px;border-radius:18px;touch-action:none}
   .tile2048{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font-weight:900;
@@ -289,6 +305,7 @@ const T=[
 ["snake","Snake","🐍","#22c55e,#14532d","Fun","games","generic","Play Snake right here — swipe, eat, grow, beat your best score.",["/games"]],
 ["ludo","Ludo-Chase","🎲","#dc2626,#7f1d1d","Fun","games","generic","Ludo vs 3 AI opponents. Capture, chase and race your pawns home.",["/games"]],
 ["game2048","2048","🔢","#f59e0b,#92400e","Fun","games","generic","Swipe and merge tiles to reach 2048. Simple to start, hard to master.",["/games"]],
+["roadrush","Road Rush","🏎️","#dc2626,#111827","Fun","games","generic","Old classic arcade racer — dodge traffic, grab coins, chase the HI-SCORE.",["/games"]],
 ["fun","Fun","🎲","#f472b6,#be185d","Fun","fun","generic","Jokes, facts and the magic 8-ball.",["/fun","/8ball <question>"]],
 ["space","Space","🚀","#4338ca,#1e1b4b","Fun","space","generic","ISS tracker, people in space and NASA photo of the day.",["/space"]],
 ["style","Fancy Text","🔠","#fb7185,#9f1239","Fun","style","generic","40 Unicode text styles, tap to copy.",["/style <text>"]],
@@ -822,6 +839,7 @@ function wireTool(t){
   if(t[0]==="snake"){initSnake();return;}
   if(t[0]==="ludo"){initLudo();return;}
   if(t[0]==="game2048"){init2048();return;}
+  if(t[0]==="roadrush"){initRoadRush();return;}
   const $=id=>document.getElementById(id);
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
   if(t[0]==="mail"){
@@ -1689,7 +1707,8 @@ function ludoApply(state,player,idx,dice){
 const GAME_META={
   snake:{title:"🐍 Snake",sub:"Swipe or tap the arrows. Eat, grow, survive."},
   ludo:{title:"🎲 Ludo-Chase",sub:"You are 🔴 Red. Beat the 3 AI players home."},
-  game2048:{title:"🔢 2048",sub:"Swipe or use arrows. Merge tiles to reach 2048."}
+  game2048:{title:"🔢 2048",sub:"Swipe or use arrows. Merge tiles to reach 2048."},
+  roadrush:{title:"🏎️ Road Rush",sub:"INSERT COIN · Drag or tap ◀ ▶ · Dodge traffic, grab coins!"}
 };
 function gameShell(id,inner){
   return P(GAME_META[id].title,
@@ -2083,6 +2102,343 @@ function initLudo(){
   reset();
 }
 
+/* ---- Road Rush — old classic arcade racer ---- */
+/*ROAD-PURE*/
+function rrHit(a,b,pad){
+  return Math.abs(a.x-b.x)<(a.w+b.w)/2-(pad||0)&&
+         Math.abs(a.y-b.y)<(a.h+b.h)/2-(pad||0);
+}
+function rrNearMiss(playerX,car){
+  const dx=Math.abs(playerX-car.x);
+  return dx>=37&&dx<64;
+}
+function rrScore(distance,bonus){return Math.floor(distance)+bonus;}
+/*ROAD-PURE-END*/
+function initRoadRush(){
+  const cv=document.getElementById("roadCv");if(!cv)return;
+  const ctx=cv.getContext("2d");
+  const $=id=>document.getElementById(id);
+  const W=360,H=480,ROAD_X=42,ROAD_W=276,LANE_W=ROAD_W/4;
+  const laneX=i=>ROAD_X+LANE_W*(i+.5);
+  const COLORS=["#2563eb","#eab308","#16a34a","#9333ea","#ea580c","#0891b2","#db2777"];
+  let state="ready",raf=null,lastTs=0,elapsed=0,distance=0,bonus=0,coins=0;
+  let roadOff=0,spawnIn=260,coinIn=520,countT=0,lastCount=9,overAt=0;
+  let cars=[],coinList=[],floats=[],sparks=[];
+  let best=store.get("roadRushBest",0);
+  let muted=!!store.get("roadRushMuted",0);
+  const keys={left:false,right:false,boost:false,brake:false};
+  const player={x:laneX(1),y:392,w:44,h:74,vx:0,targetX:null};
+  let audioCtx=null;
+
+  function beep(freq,dur,type,vol,delay,slideTo){
+    if(muted)return;
+    try{
+      if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended")audioCtx.resume();
+      const t=audioCtx.currentTime+(delay||0);
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type=type||"square";o.frequency.setValueAtTime(freq,t);
+      if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+      g.gain.setValueAtTime(vol||.05,t);
+      g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      o.connect(g);g.connect(audioCtx.destination);
+      o.start(t);o.stop(t+dur+.02);
+    }catch(e){}
+  }
+  function jingle(){[523,659,784,1047].forEach((f,i)=>beep(f,.11,"square",.045,i*.09));}
+  function hud(){
+    const s=rrScore(distance,bonus);
+    if($("rrScore").textContent!=String(s))$("rrScore").textContent=s;
+    $("rrBest").textContent=Math.max(best,s);
+    $("rrMute").textContent=muted?"🔇 Sound OFF":"🔊 Sound ON";
+  }
+  function status(t){$("rrStatus").textContent=t;}
+  function startBtn(){
+    $("rrStart").textContent=
+      state==="run"?"⏸️ PAUSE":state==="pause"?"▶️ RESUME":
+      state==="over"?"🪙 RETRY":"▶️ PRESS START";
+  }
+  function reset(){
+    elapsed=0;distance=0;bonus=0;coins=0;roadOff=0;
+    spawnIn=300;coinIn=620;cars=[];coinList=[];floats=[];sparks=[];
+    player.x=laneX(1);player.vx=0;player.targetX=null;
+    Object.keys(keys).forEach(k=>keys[k]=false);
+    hud();
+  }
+  function begin(){
+    reset();state="count";countT=2.2;lastCount=9;
+    status("🏁 READY…");startBtn();haptic();
+  }
+  function toggleStart(){
+    if(state==="ready"||state==="over"){begin();return;}
+    if(state==="run"){state="pause";status("⏸️ PAUSED — PRESS RESUME");}
+    else if(state==="pause"){state="run";status("🏎️ GO GO GO!");}
+    startBtn();haptic();
+  }
+  function spawnCar(avoidLane){
+    const free=[0,1,2,3].filter(l=>l!==avoidLane&&
+      !cars.some(c=>c.lane===l&&c.y<70));
+    if(!free.length)return -1;
+    const lane=free[Math.floor(Math.random()*free.length)];
+    cars.push({lane,x:laneX(lane),y:-90,w:44,h:74,
+      own:80+Math.random()*70,rel:0,counted:false,
+      color:COLORS[Math.floor(Math.random()*COLORS.length)]});
+    return lane;
+  }
+  function spawnCoin(){
+    const lane=Math.floor(Math.random()*4);
+    coinList.push({x:laneX(lane),y:-30,r:13,spin:Math.random()*6});
+  }
+  function crash(){
+    state="over";overAt=performance.now();
+    const s=rrScore(distance,bonus);
+    if(s>best){best=s;store.set("roadRushBest",best);}
+    for(let i=0;i<42;i++)sparks.push({
+      x:player.x,y:player.y-20,
+      vx:(Math.random()-.5)*340,vy:-Math.random()*320,
+      life:.7+Math.random()*.6,
+      c:["#facc15","#f97316","#dc2626","#fff"][i%4]});
+    beep(220,.5,"sawtooth",.09,0,40);beep(110,.7,"square",.07,.05,30);
+    if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred("error");
+    status("💥 CRASH! SCORE "+s+" — PRESS RETRY");
+    hud();startBtn();
+  }
+  function update(dt){
+    const base=250+Math.min(310,elapsed*7);
+    let speed=base*(keys.boost?1.5:keys.brake?.55:1);
+    if(state==="count"){
+      roadOff=(roadOff+120*dt)%96;
+      countT-=dt;
+      const n=Math.ceil(countT-.55);
+      if(n!==lastCount&&n>=0){lastCount=n;beep(n===0?880:440,.14,"square",.06);}
+      if(countT<=0){state="run";status("🏎️ GO GO GO!");jingle();startBtn();}
+      return;
+    }
+    if(state!=="run"){
+      sparks.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=620*dt;p.life-=dt;});
+      sparks=sparks.filter(p=>p.life>0);
+      floats.forEach(f=>{f.y-=42*dt;f.life-=dt;});
+      floats=floats.filter(f=>f.life>0);
+      return;
+    }
+    elapsed+=dt;
+    roadOff=(roadOff+speed*dt)%96;
+    distance+=speed*dt/45*(keys.boost?1.25:1);
+
+    /* steering: buttons/keys, or drag target */
+    let steer=0;
+    if(keys.left)steer-=1;
+    if(keys.right)steer+=1;
+    if(steer){player.targetX=null;player.vx=steer*360;}
+    else if(player.targetX!=null){
+      const dx=player.targetX-player.x;
+      player.vx=Math.max(-620,Math.min(620,dx*14));
+      if(Math.abs(dx)<3)player.vx=0;
+    }else player.vx*=Math.pow(.0001,dt);
+    player.x=Math.max(ROAD_X+26,Math.min(ROAD_X+ROAD_W-26,
+      player.x+player.vx*dt));
+
+    /* traffic */
+    spawnIn-=speed*dt;
+    if(spawnIn<=0){
+      const lane=spawnCar(-1);
+      if(elapsed>25&&Math.random()<.28)spawnCar(lane);
+      spawnIn=Math.max(215,450-elapsed*4.5)*(0.85+Math.random()*.4);
+    }
+    cars.forEach(c=>c.rel=Math.max(55,speed-c.own));
+    [...cars].sort((a,b)=>a.y-b.y).forEach((c,i,arr)=>{
+      const ahead=arr.slice(0,i).filter(o=>o.lane===c.lane).pop();
+      if(ahead&&c.y-ahead.y<104)c.rel=Math.min(c.rel,ahead.rel);
+    });
+    cars.forEach(c=>{
+      c.y+=c.rel*dt;
+      if(!c.counted&&c.y>player.y+10){
+        c.counted=true;
+        if(rrNearMiss(player.x,c)){
+          bonus+=25;
+          floats.push({x:player.x,y:player.y-58,text:"NEAR MISS +25",
+            life:1,c:"#fde68a"});
+          beep(660,.16,"square",.05,0,1180);haptic();
+        }
+      }
+    });
+    cars=cars.filter(c=>c.y<H+110);
+    if(cars.some(c=>rrHit(player,c,7))){crash();return;}
+
+    /* coins */
+    coinIn-=speed*dt;
+    if(coinIn<=0){spawnCoin();coinIn=560+Math.random()*520;}
+    coinList.forEach(c=>{c.y+=speed*dt;c.spin+=dt*7;});
+    coinList=coinList.filter(c=>{
+      if(c.y>H+40)return false;
+      if(Math.abs(c.x-player.x)<36&&Math.abs(c.y-player.y)<52){
+        coins++;bonus+=50;
+        floats.push({x:c.x,y:c.y-24,text:"+50",life:.9,c:"#facc15"});
+        beep(988,.09,"square",.05);beep(1319,.16,"square",.05,.08);
+        haptic();return false;
+      }
+      return true;
+    });
+    floats.forEach(f=>{f.y-=42*dt;f.life-=dt;});
+    floats=floats.filter(f=>f.life>0);
+    hud();
+  }
+  function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+  function drawCar(x,y,w,h,color,isPlayer,lean){
+    ctx.save();ctx.translate(Math.round(x),Math.round(y));
+    if(lean)ctx.rotate(lean);
+    px(-w/2+3,-h/2+7,w,h,"rgba(0,0,0,.4)");            /* shadow */
+    [[-w/2-4,-h/2+8],[w/2-5,-h/2+8],[-w/2-4,h/2-24],[w/2-5,h/2-24]]
+      .forEach(p=>px(p[0],p[1],9,17,"#0a0a0a"));        /* wheels */
+    px(-w/2+5,-h/2,w-10,12,color);                      /* stepped nose */
+    px(-w/2,-h/2+10,w,h-20,color);                      /* body */
+    px(-w/2+5,h/2-12,w-10,12,color);
+    px(-w/2+4,-h/2+16,w-8,7,"rgba(255,255,255,.35)");   /* shine */
+    px(-w/2+7,-h/2+24,w-14,15,"#bae6fd");               /* windshield */
+    px(-w/2+7,-h/2+41,w-14,14,"#111827");               /* cabin */
+    px(-3,-h/2+4,6,h-8,isPlayer?"#fff":"rgba(0,0,0,.28)"); /* stripe */
+    px(-w/2+4,-h/2+2,9,6,"#fef08a");px(w/2-13,-h/2+2,9,6,"#fef08a");
+    px(-w/2+4,h/2-8,9,6,"#ef4444");px(w/2-13,h/2-8,9,6,"#ef4444");
+    if(isPlayer){px(-w/2-3,h/2-16,w+6,7,"#111827");    /* spoiler */
+      px(-w/2+3,h/2-10,6,8,"#111827");px(w/2-9,h/2-10,6,8,"#111827");}
+    ctx.restore();
+  }
+  function chunky(text,x,y,size,color,align){
+    ctx.font="900 "+size+"px 'Courier New',monospace";
+    ctx.textAlign=align||"center";ctx.textBaseline="middle";
+    ctx.fillStyle="#000";ctx.fillText(text,x+3,y+3);
+    ctx.fillStyle=color;ctx.fillText(text,x,y);
+  }
+  function draw(now){
+    /* retro surroundings: checker grass + striped edges */
+    px(0,0,W,H,"#14532d");
+    for(let y=-48;y<H+48;y+=24)for(let x=0;x<W;x+=24)
+      if(((x+y)/24)%2===0&&(x<ROAD_X-14||x>ROAD_X+ROAD_W))
+        px(x,y+(roadOff%48),24,24,"#166534");
+    for(let y=-48;y<H+48;y+=24){
+      const c=((y+Math.floor(roadOff/24)*24)/24)%2===0?"#dc2626":"#f8fafc";
+      px(ROAD_X-14,y+(roadOff%24),14,24,c);
+      px(ROAD_X+ROAD_W,y+(roadOff%24),14,24,c);
+    }
+    px(ROAD_X,0,ROAD_W,H,"#27272a");
+    for(let i=0;i<70;i++){                              /* pixel grit */
+      const gx=ROAD_X+((i*67)%ROAD_W),gy=((i*113+roadOff*2)%H);
+      px(gx,gy,4,4,i%3?"#3f3f46":"#52525b");
+    }
+    for(let l=1;l<4;l++)for(let y=-70;y<H+70;y+=76)
+      px(ROAD_X+LANE_W*l-4,y+(roadOff%76),8,42,l===2?"#facc15":"#f8fafc");
+    coinList.forEach(c=>{
+      const s=Math.abs(Math.cos(c.spin))*.75+.25;
+      ctx.save();ctx.translate(c.x,c.y);ctx.scale(s,1);
+      px(-11,-11,22,22,"#a16207");px(-8,-8,16,16,"#facc15");
+      px(-3,-6,6,12,"#fef08a");ctx.restore();
+    });
+    cars.forEach(c=>drawCar(c.x,c.y,c.w,c.h,c.color,false,0));
+    if(state!=="over")
+      drawCar(player.x,player.y,player.w,player.h,"#dc2626",true,
+        Math.max(-.07,Math.min(.07,player.vx/5200)));
+    sparks.forEach(p=>px(p.x-3,p.y-3,6,6,p.c));
+    floats.forEach(f=>chunky(f.text,f.x,f.y,15,f.c));
+    /* HUD strip */
+    px(0,0,W,34,"rgba(0,0,0,.72)");
+    const kmh=state==="run"?Math.round((250+Math.min(310,elapsed*7))*
+      (keys.boost?1.5:keys.brake?.55:1)/3.6):0;
+    chunky(kmh+" KM/H",14,18,16,"#4ade80","left");
+    chunky("🪙 "+coins,W-14,18,16,"#facc15","right");
+    /* scanlines */
+    ctx.fillStyle="rgba(0,0,0,.13)";
+    for(let y=0;y<H;y+=4)ctx.fillRect(0,y,W,1);
+    const blink=Math.floor(now/480)%2===0;
+    if(state==="ready"){
+      px(0,120,W,190,"rgba(0,0,0,.62)");
+      chunky("ROAD RUSH",W/2,168,42,"#facc15");
+      chunky("★ OLD CLASSIC ★",W/2,206,16,"#4ade80");
+      if(blink)chunky("INSERT COIN",W/2,248,22,"#fff");
+      chunky("PRESS START",W/2,282,18,"#f87171");
+    }else if(state==="count"){
+      const n=Math.ceil(countT-.55);
+      chunky(n>0?String(n):"GO!",W/2,210,64,n>0?"#facc15":"#4ade80");
+    }else if(state==="pause"){
+      px(0,170,W,120,"rgba(0,0,0,.62)");
+      chunky("PAUSED",W/2,215,38,"#facc15");
+      if(blink)chunky("PRESS RESUME",W/2,258,17,"#fff");
+    }else if(state==="over"){
+      px(0,120,W,210,"rgba(0,0,0,.68)");
+      chunky("GAME OVER",W/2,172,42,"#ef4444");
+      chunky("SCORE "+rrScore(distance,bonus),W/2,224,24,"#fff");
+      chunky("HI-SCORE "+best,W/2,258,19,"#facc15");
+      if(blink&&now-overAt>700)chunky("PRESS RETRY",W/2,300,18,"#4ade80");
+    }
+  }
+  function frame(ts){
+    raf=requestAnimationFrame(frame);
+    const dt=Math.min(.05,lastTs?(ts-lastTs)/1000:.016);
+    lastTs=ts;update(dt);draw(ts);
+  }
+  function canvasX(e){
+    const r=cv.getBoundingClientRect();
+    return (e.clientX-r.left)*W/r.width;
+  }
+  const onPointerDown=e=>{
+    e.preventDefault();
+    if(state==="ready"){begin();return;}
+    if(state==="over"&&performance.now()-overAt>700){begin();return;}
+    if(state==="run")player.targetX=canvasX(e);
+  };
+  const onPointerMove=e=>{
+    if(state==="run"&&e.buttons){e.preventDefault();player.targetX=canvasX(e);}
+  };
+  cv.addEventListener("pointerdown",onPointerDown);
+  cv.addEventListener("pointermove",onPointerMove);
+  function bindHold(id,prop){
+    const el=$(id);
+    const set=v=>e=>{e.preventDefault();keys[prop]=v;
+      el.classList.toggle("on",v);if(v)haptic();};
+    el.addEventListener("pointerdown",set(true));
+    ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+      el.addEventListener(ev,set(false)));
+    el.addEventListener("contextmenu",e=>e.preventDefault());
+  }
+  bindHold("rrLeft","left");bindHold("rrRight","right");
+  bindHold("rrBoost","boost");bindHold("rrBrake","brake");
+  $("rrStart").onclick=toggleStart;
+  $("rrRestart").onclick=()=>{haptic();begin();};
+  $("rrMute").onclick=()=>{
+    muted=!muted;store.set("roadRushMuted",muted?1:0);hud();
+    if(!muted)beep(880,.1,"square",.05);haptic();
+  };
+  const keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"boost",
+    ArrowDown:"brake",a:"left",d:"right",w:"boost",s:"brake"};
+  const keyFn=e=>{
+    const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];
+    if(k){e.preventDefault();keys[k]=true;}
+    if(e.key===" "){e.preventDefault();toggleStart();}
+  };
+  const keyUp=e=>{
+    const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];
+    if(k)keys[k]=false;
+  };
+  const visFn=()=>{
+    if(document.hidden&&state==="run"){state="pause";startBtn();
+      status("⏸️ PAUSED — PRESS RESUME");}
+  };
+  document.addEventListener("keydown",keyFn);
+  document.addEventListener("keyup",keyUp);
+  document.addEventListener("visibilitychange",visFn);
+  setGameCleanup(()=>{
+    if(raf)cancelAnimationFrame(raf);raf=null;
+    document.removeEventListener("keydown",keyFn);
+    document.removeEventListener("keyup",keyUp);
+    document.removeEventListener("visibilitychange",visFn);
+    if(audioCtx)try{audioCtx.close();}catch(e){}
+    state="ready";
+  });
+  reset();state="ready";
+  status("🪙 INSERT COIN — PRESS START");
+  startBtn();hud();
+  raf=requestAnimationFrame(frame);
+}
+
 /* game tool pages */
 BUILDERS.snake=t=>gameShell("snake",`
   <div class="game-head">
@@ -2117,15 +2473,36 @@ BUILDERS.game2048=t=>gameShell("game2048",`
   <div class="game-status" id="status2048"></div>
   <div id="pad2048">${dpadHtml()}</div>
   <button class="big-btn" id="restart2048">🔄 New game</button>`);
+BUILDERS.roadrush=t=>gameShell("roadrush",`
+  <div class="game-head">
+    <div class="score-box rr-score"><small>SCORE</small><b id="rrScore">0</b></div>
+    <div class="score-box rr-score"><small>HI-SCORE</small><b id="rrBest">0</b></div>
+  </div>
+  <canvas id="roadCv" width="360" height="480"></canvas>
+  <div class="game-status rr-status" id="rrStatus"></div>
+  <div class="rr-controls">
+    <button id="rrLeft" aria-label="Steer left">◀ LEFT</button>
+    <button id="rrBrake" aria-label="Brake">▼ BRAKE</button>
+    <button id="rrBoost" aria-label="Boost">▲ BOOST</button>
+    <button id="rrRight" aria-label="Steer right">RIGHT ▶</button>
+  </div>
+  <div class="game-btns">
+    <button class="big-btn" id="rrStart">▶️ PRESS START</button>
+    <button class="ghost-btn" id="rrRestart">🔄 Restart</button>
+    <button class="ghost-btn" id="rrMute">🔊 Sound ON</button>
+  </div>
+  <p style="margin-top:12px;text-align:center">Drag on the road or hold ◀ ▶ ·
+  near miss +25 · coin +50 🪙</p>`);
 
 applySettings();
 renderHome();
-/* deep link: #games/snake | #games/ludo | #games/2048 (or ?game=snake) */
+/* deep link: #games/snake | #games/ludo | #games/2048 | #games/road-rush */
 (function(){
-  const m=(location.hash||"").match(/games\/(snake|ludo|2048)/);
+  const m=(location.hash||"").match(/games\/(snake|ludo|2048|road-rush)/);
   const q=new URLSearchParams(location.search).get("game");
   const g=m?m[1]:q;
-  const id={snake:"snake",ludo:"ludo","2048":"game2048"}[g];
+  const id={snake:"snake",ludo:"ludo","2048":"game2048",
+    "road-rush":"roadrush"}[g];
   if(id)openToolById(id);
 })();
 </script>
