@@ -221,24 +221,13 @@
   <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#2dd4bf,#0f766e)">✨</div>
     <div><h3>Motion</h3><p>Calmer animations when your device asks for less motion.</p></div>
     <button class="switch" id="motionSw" aria-label="Motion"></button></div>
-  <div class="section"><div class="sec-head"><h2>API keys</h2></div></div>
+  <div class="section"><div class="sec-head"><h2>How it works</h2></div></div>
   <div class="panel" style="margin-top:0">
-    <h3>🔑 Groq API key</h3>
-    <p>Powers AI Chat and Speech to Text inside the app. Free key from
-      Optional. AI already works built-in, no key needed — add your own only if you want.</p>
-    <input class="txt" id="groqKeyInput" type="password" placeholder="gsk_…"
-      style="margin-top:12px">
-    <button class="big-btn" id="groqKeySave">Save key</button>
-    <div class="result" id="groqKeyRes"></div>
-  </div>
-  <div class="section"><div class="sec-head"><h2>Backend</h2></div></div>
-  <div class="panel" style="margin-top:0">
-    <h3>🚀 MarsAi backend URL</h3>
-    <p>Your free Railway server that powers downloaders inside the app.</p>
-    <input class="txt" id="backendInput" placeholder="https://marsai-backend.up.railway.app"
-      style="margin-top:12px">
-    <button class="big-btn" id="backendSave">Save backend</button>
-    <div class="result" id="backendRes"></div>
+    <h3>🌐 App + Bot, no server</h3>
+    <p>Games and tools run right here in the app. AI answers,
+      downloads and temp mail are done by the bot and arrive in
+      your bot chat. For one-tap sending, open the app from the
+      🌐 Open MarsAi button in the bot chat.</p>
   </div>
   <div class="section"><div class="sec-head"><h2>Bot</h2></div></div>
   <div class="set-row" onclick="openBot('')" style="cursor:pointer">
@@ -368,6 +357,20 @@ function openBot(payload){
 }
 function openChannel(){
   if(tg&&tg.openTelegramLink)tg.openTelegramLink(CHANNEL);else location.href=CHANNEL;
+}
+
+/* Pure Termux + GitHub bridge: no server, no tunnel. Requests
+   that need the bot travel through Telegram. sendData only
+   reaches the bot when the app was opened from the bot's
+   reply-keyboard button (marked ?src=kb); from inline/menu
+   launches we fall back to a deep link / copied command. */
+const FROM_KB=new URLSearchParams(location.search).get("src")==="kb";
+function sendToBot(payload,fallback){
+  if(FROM_KB&&tg&&tg.sendData){
+    try{tg.sendData(JSON.stringify(payload));return true;}catch(e){}
+  }
+  if(fallback)fallback();
+  return false;
 }
 
 /* tiles */
@@ -622,12 +625,6 @@ summary:t=>P("How it works",`<p>Add MarsAi to your group. When the chat gets bus
   <b>/summary</b> — key messages with links, cached so repeat taps cost nothing.</p>
   <button class="big-btn" onclick="openBot('summary')">Open in bot 🚀</button>`)+commandsHtml(t),
 
-mail:t=>P("Your temporary inbox",`
-  <p>Create a disposable email right here, or use /mail in the bot for a private inbox.</p>
-  <button class="big-btn" id="mailGen">✉️ Generate email</button>
-  ${resultBox("mailRes")}
-  <button class="ghost-btn" id="mailInbox" style="display:none">🔄 Check inbox</button>
-  ${resultBox("mailInboxRes")}`)+commandsHtml(t),
 
 crypto:t=>P("Live price",`
   <div class="row2"><div><label>Coin</label><select id="coinSel">
@@ -828,36 +825,22 @@ function wireTool(t){
   const $=id=>document.getElementById(id);
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
   if(t[0]==="mail"){
-    let token="";
-    on("mailGen",async()=>{
-      showRes("mailRes","Creating inbox…");
-      try{
-        const dom=await (await fetch("https://api.mail.tm/domains")).json();
-        const domain=dom["hydra:member"][0].domain;
-        const addr="mars"+Math.random().toString(36).slice(2,10)+"@"+domain;
-        const pass=Math.random().toString(36).slice(2,14);
-        await fetch("https://api.mail.tm/accounts",{method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({address:addr,password:pass})});
-        const tok=await (await fetch("https://api.mail.tm/token",{method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({address:addr,password:pass})})).json();
-        token=tok.token;
-        showRes("mailRes",`✉️ <b>${addr}</b><br><small>Tap to copy. Inbox checks below.</small>`);
-        $("mailRes").onclick=()=>copyText(addr);
-        $("mailInbox").style.display="block";
-      }catch(e){showRes("mailRes","Could not create here — use /mail in the bot.");}
+    on("mailGen",()=>{
+      const username=($("mailUser").value||"").trim();
+      showRes("mailRes","✉️ Sent to bot — your mailbox will arrive in chat.");
+      sendToBot({action:"mail_new",username},()=>{
+        copyText(username?"/mail "+username:"/mail");
+        showRes("mailRes","📋 Command copied — opening the bot, paste and send it. Tip: open the app from the 🌐 button in the bot chat for one-tap mail.");
+        setTimeout(()=>openBot("mail"),600);
+      });
     });
-    on("mailInbox",async()=>{
-      showRes("mailInboxRes","Checking…");
-      try{
-        const d=await (await fetch("https://api.mail.tm/messages",
-          {headers:{Authorization:"Bearer "+token}})).json();
-        const msgs=d["hydra:member"]||[];
-        showRes("mailInboxRes",msgs.length?msgs.map(m=>
-          `📩 <b>${m.subject||"(no subject)"}</b><br><small>from ${m.from.address}</small>`).join("<br><br>")
-          :"📭 Inbox empty — wait a few seconds and check again.");
-      }catch(e){showRes("mailInboxRes","Check failed — try again.");}
+    on("mailInbox",()=>{
+      showRes("mailRes","📥 Sent to bot — your inbox will arrive in chat.");
+      sendToBot({action:"mail_inbox"},()=>{
+        copyText("/mails");
+        showRes("mailRes","📋 Command copied — opening the bot, paste and send it.");
+        setTimeout(()=>openBot("mail"),600);
+      });
     });
   }
   if(t[0]==="crypto"){
@@ -1139,24 +1122,12 @@ function loadScript(src){return new Promise((res,rej)=>{
   if(document.querySelector(`script[src="${src}"]`))return res();
   const s=document.createElement("script");s.src=src;
   s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
-function initData(){return (window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||"";}
-async function downloadBlob(blob,name){
-  // Files land in the user's bot inbox — clear and findable.
-  try{
-    const fd=new FormData();
-    fd.append("file",blob,name);
-    fd.append("initData",initData());
-    fd.append("caption","📁 "+name+"\n\nVia MarsAi App 🚀");
-    const r=await fetch(backendUrl()+"/send-file",{method:"POST",body:fd});
-    if(!r.ok)throw new Error((await r.json()).detail||r.status);
-    toast("✅ Sent to your bot chat");
-    haptic();
-  }catch(e){
-    const a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);a.download=name;a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    toast("⬇️ Downloaded");
-  }
+function downloadBlob(blob,name){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("⬇️ Downloaded");
+  haptic();
 }
 function toast(msg){
   let t=document.getElementById("toast");
@@ -1166,13 +1137,8 @@ function toast(msg){
   t.textContent=msg;t.style.display="block";
   clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3200);
 }
-function groqKey(){return store.get("groqKey","");}
-const DEFAULT_BACKEND="https://quizzical-overstep-buccaneer.ngrok-free.dev";
-fetch(DEFAULT_BACKEND+"/").catch(()=>{}); // wake the free server early
-function backendUrl(){return (store.get("backendUrl","")||DEFAULT_BACKEND).replace(/\/$/,"");}
 
-/* AI Chat — fully in-app with the user's own free Groq key
-   (stored only on this device, like Util Hub's API keys). */
+/* AI Chat — question goes to the bot, answer arrives in chat */
 BUILDERS.ai=t=>`
   <div id="chatLog" style="padding:18px 20px 0;display:flex;flex-direction:column;gap:12px"></div>
   <div class="section" id="aiSuggestWrap"><div class="suggest" id="suggest"></div></div>
@@ -1181,7 +1147,8 @@ BUILDERS.ai=t=>`
     <button id="askBtn" aria-label="Ask">↑</button>
   </div>
   <p style="text-align:center;color:var(--muted);font-size:13px;padding:14px 30px">
-    Bangladesh-first answers. AI can be wrong — check what matters.</p>`;
+    Bangladesh-first answers, delivered in your bot chat.
+    AI can be wrong — check what matters.</p>`;
 
 function chatBubble(text,mine){
   const log=document.getElementById("chatLog");
@@ -1194,46 +1161,26 @@ function chatBubble(text,mine){
   d.scrollIntoView({behavior:"smooth",block:"end"});
   return d;
 }
-let aiHistory=[];
-async function askInApp(q){
+function askInApp(q){
   document.getElementById("aiSuggestWrap").style.display="none";
   chatBubble(q,true);
-  const key=groqKey();
-  const wait=chatBubble("🤖 Thinking…",false);
-  aiHistory.push({role:"user",content:q});
-  try{
-    const msgs=[{role:"system",content:"You are MarsAi, a helpful assistant. Bangladesh-first: default Banglish/Bangla mix unless user writes English; Taka ৳ never Rupee; Bangladesh law defaults; never invent law sections, numbers or dates. Be concise, structured, friendly."},
-        ...aiHistory.slice(-12)];
-    let r;
-    if(key){
-      r=await fetch("https://api.groq.com/openai/v1/chat/completions",{
-        method:"POST",
-        headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},
-        body:JSON.stringify({model:"openai/gpt-oss-120b",messages:msgs})});
-    }else{
-      r=await fetch(backendUrl()+"/ai",{method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({messages:msgs,initData:(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||""})});
-    }
-    const d=await r.json();
-    if(!r.ok)throw new Error(d.detail||(d.error&&d.error.message)||("HTTP "+r.status));
-    const ans=(d.reply||d.choices[0].message.content).trim();
-    aiHistory.push({role:"assistant",content:ans});
-    wait.textContent=ans;
-  }catch(e){
-    wait.textContent="❌ "+(String(e.message).includes("401")
-      ?"AI is warming up — wait a few seconds and try again."
-      :"AI failed: "+e.message);
-  }
-  wait.scrollIntoView({behavior:"smooth",block:"end"});
+  const wait=chatBubble("🤖 Sent to bot — the answer will arrive in your bot chat.",false);
+  sendToBot({action:"ai",question:q},()=>{
+    wait.textContent="🤖 Opening the bot — your answer will arrive in chat. Tip: open the app from the 🌐 button in the bot chat for one-tap asking.";
+    setTimeout(()=>askAI(q),600);
+  });
 }
 
-/* Temp mail — 1secmail (CORS-friendly), fully in-app */
+/* Temp mail — created by the bot, inbox arrives in chat */
 BUILDERS.mail=t=>P("Your temporary inbox",`
-  <button class="big-btn" id="mailGen">✉️ Generate email</button>
+  <label style="font-size:13px;color:var(--muted)">Username (optional)</label>
+  <input class="txt" id="mailUser" placeholder="Leave empty for random"
+    style="margin:6px 0 12px" autocomplete="off">
+  <button class="big-btn" id="mailGen">✉️ Generate email in bot</button>
+  <button class="ghost-btn" id="mailInbox" style="display:block">📥 Check my inbox in bot</button>
   ${resultBox("mailRes")}
-  <button class="ghost-btn" id="mailInbox" style="display:none">🔄 Check inbox</button>
-  <div id="mailList"></div>`);
+  <p style="margin-top:12px">Your address and inbox arrive in your bot
+    chat, tap-to-copy. Private chat only.</p>`);
 
 /* OCR — Tesseract.js in-app */
 BUILDERS.ocr=t=>P("Add an image",`
@@ -1250,16 +1197,14 @@ BUILDERS.ocr=t=>P("Add an image",`
   ${resultBox("ocrRes")}
   <button class="ghost-btn" id="ocrCopy" style="display:none">📋 Copy text</button>`);
 
-/* Speech to text — record/upload + Groq Whisper with user key */
-BUILDERS.speech=t=>P("Add audio",`
-  <div class="two">
-    <button class="choice primary" id="recBtn"><span class="ic">🎙️</span><span id="recLabel">Record</span></button>
-    <label class="choice"><span class="ic">📁</span>Choose a file
-      <input type="file" accept="audio/*,video/*" id="speechFile" hidden></label>
-  </div>
-  ${resultBox("speechRes")}
-  <button class="ghost-btn" id="speechCopy" style="display:none">📋 Copy text</button>
-  <p style="margin-top:12px">Bangla + 90 languages. Built-in — no API key needed.</p>`);
+/* Speech to text — voice notes go to the bot chat */
+BUILDERS.speech=t=>P("Send a voice message",`
+  <p>Files can't be uploaded from the app, so this one lives in
+    the bot chat: send a voice message there and MarsAi listens
+    and replies with what it heard. Bangla + 90 languages 🇧🇩</p>
+  <button class="big-btn" onclick="openBot('')">🎙️ Open bot chat</button>
+  <p style="margin-top:12px">Tip: a voice note like “Friday 8pm submit
+    assignment” also becomes a reminder automatically.</p>`);
 
 /* PDF tools — pdf-lib + jsPDF in-app */
 BUILDERS.pdf=t=>P("PDF tools",`
@@ -1354,15 +1299,14 @@ BUILDERS.law=t=>P("Find a section",`
   <input class="txt" id="lawSearch" placeholder="Act name — labour, বিবাহ…">
   <div id="lawSearchRes"></div>`);
 
-/* Downloaders — backend-powered, premium setup card */
+/* Downloaders — link goes to the bot, file arrives in chat */
 function downloaderPage(t){
   return P("Paste your link",`
     <input class="txt" id="dlLink" placeholder="https://…" inputmode="url">
-    <button class="big-btn" id="dlBtn">⬇️ Download</button>
+    <button class="big-btn" id="dlBtn">⬇️ Download via bot</button>
     <div id="dlRes"></div>
-    <p style="margin-top:12px">${backendUrl()
-      ?"Downloads run on your MarsAi server and come straight back here."
-      :"One-time setup: deploy the free MarsAi backend (2 minutes, link in Settings → Backend) and downloads happen right here in the app."}</p>`);
+    <p style="margin-top:12px">The bot downloads it and sends the file
+      to your bot chat. No server, no setup 🔥</p>`);
 }
 ["yt","ytmusic","x","tiktok","instagram","facebook","linkedin",
  "pinterest","threads","thumb","gitrepo"].forEach(id=>{
@@ -1455,47 +1399,6 @@ function wireV4(t){
     $("askInput").addEventListener("keydown",e=>{if(e.key==="Enter")send();});
   }
 
-  if(t[0]==="mail"){
-    let address="";
-    const post=async(path,extra={})=>{
-      for(let i=0;i<3;i++){
-        try{
-          const r=await fetch(backendUrl()+path,{method:"POST",
-            headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({initData:initData(),address,...extra})});
-          const d=await r.json();
-          if(!r.ok)throw new Error(d.detail||r.status);
-          return d;
-        }catch(e){
-          if(i===2)throw new Error("Server is waking up — tap again in a few seconds.");
-          showRes("mailRes","⏳ Waking the server…");
-          await new Promise(res=>setTimeout(res,8000));
-        }
-      }};
-    on("mailGen",async()=>{
-      showRes("mailRes","Creating inbox…");
-      try{
-        const d=await post("/mail/new");
-        address=d.address;
-        showRes("mailRes",`✉️ <b>${address}</b><br><small>Tap to copy</small>`);
-        $("mailRes").onclick=()=>copyText(address);
-        $("mailInbox").style.display="block";
-      }catch(e){showRes("mailRes","❌ "+e.message);}
-    });
-    on("mailInbox",async()=>{
-      const list=$("mailList");
-      list.innerHTML=`<div class="result" style="display:block">Checking…</div>`;
-      try{
-        const d=await post("/mail/inbox");
-        const msgs=d.messages||[];
-        if(!msgs.length){list.innerHTML=`<div class="result" style="display:block">📭 Inbox empty — wait a few seconds and check again.</div>`;return;}
-        list.innerHTML=msgs.map(m=>`<div class="cmd" style="cursor:pointer"
-          onclick="mailRead('${m.id}','${address}')">
-          📩 <b>${m.subject}</b><br><small>from ${m.from}</small></div>`).join("");
-      }catch(e){list.innerHTML=`<div class="result" style="display:block">❌ ${e.message}</div>`;}
-    });
-  }
-
   if(t[0]==="ocr"){
     const run=async file=>{
       if(!file)return;
@@ -1512,45 +1415,6 @@ function wireV4(t){
     };
     $("ocrFile").onchange=e=>run(e.target.files[0]);
     $("ocrFile2").onchange=e=>run(e.target.files[0]);
-  }
-
-  if(t[0]==="speech"){
-    const transcribe=async blob=>{
-      const key=groqKey();
-      showRes("speechRes","Transcribing…");
-      try{
-        const fd=new FormData();
-        fd.append("file",blob,"audio.webm");
-        fd.append("model","whisper-large-v3-turbo");
-        let r;
-        if(key){
-          r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",
-            {method:"POST",headers:{Authorization:"Bearer "+key},body:fd});
-        }else{
-          fd.append("initData",(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||"");
-          r=await fetch(backendUrl()+"/transcribe",{method:"POST",body:fd});
-        }
-        const d=await r.json();
-        if(!r.ok)throw new Error(d.detail||(d.error&&d.error.message)||r.status);
-        showRes("speechRes",d.text);
-        $("speechCopy").style.display="block";
-        $("speechCopy").onclick=()=>copyText(d.text);
-      }catch(e){showRes("speechRes","❌ "+e.message);}
-    };
-    let recorder=null,chunks=[];
-    on("recBtn",async()=>{
-      if(recorder&&recorder.state==="recording"){recorder.stop();return;}
-      try{
-        const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-        recorder=new MediaRecorder(stream);chunks=[];
-        recorder.ondataavailable=e=>chunks.push(e.data);
-        recorder.onstop=()=>{stream.getTracks().forEach(tr=>tr.stop());
-          $("recLabel").textContent="Record";
-          transcribe(new Blob(chunks,{type:"audio/webm"}));};
-        recorder.start();$("recLabel").textContent="⏹ Stop";
-      }catch(e){showRes("speechRes","Microphone not allowed in this view — choose a file instead.");}
-    });
-    $("speechFile").onchange=e=>{if(e.target.files[0])transcribe(e.target.files[0]);};
   }
 
   if(t[0]==="pdf"){
@@ -1716,50 +1580,26 @@ function wireV4(t){
 
   if(["yt","ytmusic","x","tiktok","instagram","facebook","linkedin",
       "pinterest","threads","thumb","gitrepo"].includes(t[0])){
-    on("dlBtn",async()=>{
+    on("dlBtn",()=>{
       const link=$("dlLink").value.trim();
       const res=$("dlRes");
       if(!link){res.innerHTML=`<div class="result" style="display:block">Paste a link first.</div>`;return;}
-      const base=backendUrl();
-      if(!base){
-        res.innerHTML=`<div class="result" style="display:block">
-          🚀 <b>One-time setup needed</b><br>
-          Downloads need the MarsAi backend server (free on Railway, 2 minutes).
-          Deploy it once, paste its URL in Settings → Backend, and every
-          downloader works right here — no bot needed.</div>`;
-        return;
-      }
-      res.innerHTML=`<div class="result" style="display:block">Downloading on your server…</div>`;
-      try{
-        const r=await fetch(base+"/download",{method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({url:link,initData:tg?tg.initData:""})});
-        const d=await r.json();
-        if(!r.ok)throw new Error(d.detail||r.status);
-        res.innerHTML=`<div class="result" style="display:block">
-          ✅ <b>${d.title||"Ready"}</b><br>
-          ${d.sent?"📩 Sent to your bot chat — check the bot inbox."
-                  :`<a href="${base}${d.file}" target="_blank" style="text-decoration:none">
-                    <button class="big-btn">⬇️ Download file</button></a>`}</div>`;
-        if(d.sent){toast("✅ Sent to your bot chat");haptic();}
-      }catch(e){
-        res.innerHTML=`<div class="result" style="display:block">❌ ${e.message}</div>`;
-      }
+      res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — the file will arrive in your bot chat.</div>`;
+      sendToBot({action:"download",url:link,tool:t[0],
+                 audio_only:t[0]==="ytmusic",quality:720},()=>{
+        copyText(link);
+        res.innerHTML=`<div class="result" style="display:block">📋 Link copied — opening the bot, paste it in chat and the download starts. Tip: open the app from the 🌐 button in the bot chat for one-tap downloads.</div>`;
+        setTimeout(()=>openBot(t[5]),600);
+      });
     });
   }
 }
-async function mailRead(id,address){
-  const list=document.getElementById("mailList");
-  list.innerHTML=`<div class="result" style="display:block">Opening…</div>`;
-  try{
-    const r=await fetch(backendUrl()+"/mail/read?mid="+encodeURIComponent(id),
-      {method:"POST",headers:{"Content-Type":"application/json"},
-       body:JSON.stringify({initData:initData(),address})});
-    const m=await r.json();
-    if(!r.ok)throw new Error(m.detail||r.status);
-    list.innerHTML=`<div class="result" style="display:block">
-      📩 <b>${m.subject}</b><br><small>from ${m.from}</small>\n\n${m.text||""}</div>`;
-  }catch(e){list.innerHTML=`<div class="result" style="display:block">❌ ${e.message}</div>`;}
+function mailRead(id,address){
+  sendToBot({action:"mail_read",address:address,message_id:id},()=>{
+    copyText("/mails "+address);
+    toast("📋 Copied — paste in bot chat");
+    setTimeout(()=>openBot("mail"),600);
+  });
 }
 
 function askAI(q){
@@ -1776,15 +1616,6 @@ function askAI(q){
     openBot("ai");
   }
 }
-
-document.getElementById("groqKeyInput").value=store.get("groqKey","");
-document.getElementById("backendInput").value=store.get("backendUrl","");
-document.getElementById("groqKeySave").onclick=()=>{
-  store.set("groqKey",document.getElementById("groqKeyInput").value.trim());
-  haptic();showRes("groqKeyRes","✅ Key saved on this device.");};
-document.getElementById("backendSave").onclick=()=>{
-  store.set("backendUrl",document.getElementById("backendInput").value.trim());
-  haptic();showRes("backendRes","✅ Backend saved. Downloaders are live in the app.");};
 
 /* ===== Games: Snake, Ludo-Chase (vs 3 AI), 2048 — fully client-side ===== */
 /*PURE-BEGIN*/
