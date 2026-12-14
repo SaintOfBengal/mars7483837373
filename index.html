@@ -425,6 +425,11 @@ function commandsHtml(t){
 function renderToolBody(t){
   const body=document.getElementById("toolBody");
   const type=t[6];
+  if(BUILDERS[t[0]]){
+    body.innerHTML=BUILDERS[t[0]](t);
+    wireTool(t);
+    return;
+  }
   if(type==="ai"){
     body.innerHTML=`
       <div class="center" style="padding-top:26px">
@@ -536,6 +541,531 @@ function renderToolBody(t){
     return;
   }
   body.innerHTML=commandsHtml(t);
+}
+
+/* ---- Dedicated page for EVERY tool (like Util Hub) ---- */
+function P(title,inner){return `<div class="panel"><h3>${title}</h3>${inner}</div>`;}
+function copyText(v){if(navigator.clipboard)navigator.clipboard.writeText(v);haptic();}
+function cmdOpen(cmd){
+  const bytes=new TextEncoder().encode(cmd);
+  if(bytes.length<=42){
+    let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
+    openBot("cmd_"+btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""));
+  }else{copyText(cmd);openBot("");}
+}
+function resultBox(id){return `<div class="result" id="${id}"></div>`;}
+function showRes(id,html){const r=document.getElementById(id);
+  r.style.display="block";r.innerHTML=html;}
+
+const BUILDERS={
+summary:t=>P("How it works",`<p>Add MarsAi to your group. When the chat gets busy, send
+  <b>/summary</b> — key messages with links, cached so repeat taps cost nothing.</p>
+  <button class="big-btn" onclick="openBot('summary')">Open in bot 🚀</button>`)+commandsHtml(t),
+
+mail:t=>P("Your temporary inbox",`
+  <p>Create a disposable email right here, or use /mail in the bot for a private inbox.</p>
+  <button class="big-btn" id="mailGen">✉️ Generate email</button>
+  ${resultBox("mailRes")}
+  <button class="ghost-btn" id="mailInbox" style="display:none">🔄 Check inbox</button>
+  ${resultBox("mailInboxRes")}`)+commandsHtml(t),
+
+crypto:t=>P("Live price",`
+  <div class="row2"><div><label>Coin</label><select id="coinSel">
+    ${["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","TRX","LTC","TON"].map(c=>`<option>${c}</option>`).join("")}
+  </select></div><button class="swap" id="coinGo">↻</button>
+  <div><label>Against</label><select id="coinQuote"><option>USDT</option><option>BTC</option></select></div></div>
+  ${resultBox("coinRes")}`)+commandsHtml(t),
+
+swap:t=>P("Convert",`
+  <label style="font-size:13px;color:var(--muted)">Amount</label>
+  <input class="txt" id="swAmt" type="number" value="1" style="margin:6px 0 12px">
+  <div class="row2"><div><label>From</label><select id="swFrom">
+    ${["BTC","ETH","USDT","BNB","SOL","XRP","DOGE"].map(c=>`<option>${c}</option>`).join("")}</select></div>
+  <button class="swap" id="swSwap">⇄</button>
+  <div><label>To</label><select id="swTo">
+    ${["USDT","BTC","ETH","BNB","SOL","XRP","DOGE"].map(c=>`<option>${c}</option>`).join("")}</select></div></div>
+  <button class="big-btn" id="swGo">Convert</button>${resultBox("swRes")}`)+commandsHtml(t),
+
+mfs:t=>P("Cash-out calculator",`
+  <label style="font-size:13px;color:var(--muted)">Amount (৳)</label>
+  <input class="txt" id="mfsAmt" type="number" value="10000" style="margin:6px 0 12px">
+  <button class="big-btn" id="mfsGo">Calculate charges</button>
+  ${resultBox("mfsRes")}
+  <p style="margin-top:10px">Rates per ৳1,000, VAT included. Confirm in your app before a big cash-out.</p>`)+commandsHtml(t),
+
+zakat:t=>P("Zakat calculator",`
+  <label style="font-size:13px;color:var(--muted)">Cash & bank (৳)</label>
+  <input class="txt" id="zkCash" type="number" value="0" style="margin:6px 0 12px">
+  <label style="font-size:13px;color:var(--muted)">Gold (vori)</label>
+  <input class="txt" id="zkGold" type="number" value="0" style="margin:6px 0 12px">
+  <label style="font-size:13px;color:var(--muted)">Silver (vori)</label>
+  <input class="txt" id="zkSilver" type="number" value="0" style="margin:6px 0 12px">
+  <button class="big-btn" id="zkGo">Calculate Zakat</button>
+  ${resultBox("zkRes")}
+  <p style="margin-top:10px">Nisab: 7.5 vori gold / 52.5 vori silver. Zakat is 2.5% above Nisab.
+  Use /zakat in the bot for live gold rates.</p>`)+commandsHtml(t),
+
+law:t=>P("Find a section",`
+  <div class="row2"><div><label>Act</label><select id="lawAct">
+    ${[["pc","Penal Code"],["crpc","CrPC"],["cpc","CPC"],["const","Constitution"],
+       ["evidence","Evidence Act"],["contract","Contract Act"],["labour","Labour Act"],
+       ["companies","Companies Act"],["nari","Nari O Shishu"],["cyber","Cyber Surokkha"]]
+       .map(a=>`<option value="${a[0]}">${a[1]}</option>`).join("")}</select></div>
+  <button class="swap">⚖️</button>
+  <div><label>Section</label><input class="txt" id="lawSec" placeholder="302"></div></div>
+  <button class="big-btn" id="lawGo">Read section in bot</button>
+  <p style="margin-top:10px">Official Laws of Bangladesh only — verified before sending,
+  with 🇧🇩 বাংলা button under every section.</p>`)
+  +P("Popular sections",`<div class="suggest">
+    ${[["pc 302","Murder"],["const 102","Writ petition"],["cpc 151","Inherent power"],
+       ["crpc 561a","High Court power"]].map(s=>
+      `<button onclick="cmdOpen('/law ${s[0]}')"><span class="ic" style="background:linear-gradient(145deg,#16a34a,#14532d)">⚖️</span>/law ${s[0]}<br><small>${s[1]}</small></button>`).join("")}
+  </div>`)+commandsHtml(t),
+
+education:t=>P("Look up a word",`
+  <input class="txt" id="pronWord" placeholder="e.g. schedule">
+  <button class="big-btn" id="pronGo">🔊 Pronunciation & meaning</button>
+  ${resultBox("pronRes")}`)+commandsHtml(t),
+
+story:t=>P("Browse authors",`<div class="suggest">
+  ${["রবীন্দ্রনাথ ঠাকুর","বঙ্কিমচন্দ্র চট্টোপাধ্যায়","শরৎচন্দ্র চট্টোপাধ্যায়","কাজী নজরুল ইসলাম"]
+    .map(a=>`<button onclick="cmdOpen('/story ${a}')"><span class="ic" style="background:linear-gradient(145deg,#a855f7,#6b21a8)">📖</span>${a}</button>`).join("")}
+  </div><button class="big-btn" onclick="openBot('story')">Open library in bot 🚀</button>`)+commandsHtml(t),
+
+sports:t=>P("Live football",`
+  <label style="font-size:13px;color:var(--muted)">League</label>
+  <select id="spLeague" style="margin:6px 0 12px">
+    ${[["eng.1","Premier League"],["esp.1","La Liga"],["ita.1","Serie A"],
+       ["ger.1","Bundesliga"],["fra.1","Ligue 1"],["uefa.champions","Champions League"]]
+       .map(l=>`<option value="${l[0]}">${l[1]}</option>`).join("")}</select>
+  <button class="big-btn" id="spGo">⚽ Show matches</button>
+  ${resultBox("spRes")}
+  <p style="margin-top:10px">🔔 Turn on <b>/matchalerts</b> in the bot — big-match alerts in
+  Bangladesh time, live goals when you follow.</p>`)+commandsHtml(t),
+
+weather:t=>P("Weather now",`
+  <input class="txt" id="wxCity" placeholder="City (default Dhaka)">
+  <button class="big-btn" id="wxGo">🌦️ Get weather</button>
+  ${resultBox("wxRes")}`)+commandsHtml(t),
+
+prayer:t=>P("Today's prayer times",`
+  <button class="big-btn" id="prGo">🕋 Dhaka prayer times</button>
+  ${resultBox("prRes")}`)+commandsHtml(t),
+
+reminders:t=>P("Set a reminder",`
+  <label style="font-size:13px;color:var(--muted)">When</label>
+  <input class="txt" id="remWhen" placeholder="8pm / tomorrow 9am" style="margin:6px 0 12px">
+  <label style="font-size:13px;color:var(--muted)">What</label>
+  <input class="txt" id="remWhat" placeholder="Call Rahim" style="margin:6px 0 12px">
+  <button class="big-btn" id="remGo">⏰ Set in bot</button>
+  <p style="margin-top:10px">Or just send a voice message in the bot — it understands.</p>`)+commandsHtml(t),
+
+time:t=>P("World clock",`<div id="clockList"></div>`)+commandsHtml(t),
+
+games:t=>P("Best free & cheap deals",`
+  <button class="big-btn" id="gmGo">🎮 Load deals</button>
+  ${resultBox("gmRes")}
+  <p style="margin-top:10px">🔔 /dealswatch on in the bot — free Epic games alert you themselves.</p>`)+commandsHtml(t),
+
+fun:t=>P("Magic 8-ball",`
+  <input class="txt" id="ballQ" placeholder="Ask a yes/no question">
+  <button class="big-btn" id="ballGo">🎱 Shake</button>${resultBox("ballRes")}`)
+  +P("Joke & fact",`<button class="big-btn" id="jokeGo">😂 Tell me a joke</button>
+  ${resultBox("jokeRes")}`)+commandsHtml(t),
+
+space:t=>P("ISS tracker",`
+  <button class="big-btn" id="issGo">🛰️ Where is the ISS now?</button>
+  ${resultBox("issRes")}`)+commandsHtml(t),
+
+style:t=>P("Style your text",`
+  <input class="txt" id="styText" placeholder="Type something">
+  <button class="big-btn" id="styGo">🔠 Make styles</button>
+  <div id="styRes"></div>
+  <p style="margin-top:10px">Tap any style to copy. 40 styles live in the bot with /style.</p>`)+commandsHtml(t),
+
+pdf:t=>P("PDF tools",`<div class="suggest">
+  ${[["🖼️","Images to PDF"],["🔗","Merge PDFs"],["🗜️","Compress PDF"],["📄","PDF info"]]
+    .map(x=>`<button onclick="openBot('pdf')"><span class="ic" style="background:linear-gradient(145deg,#dc2626,#7f1d1d)">${x[0]}</span>${x[1]}</button>`).join("")}
+  </div><p style="margin-top:12px">Send photos or PDFs in the bot and tap /pdf.</p>`)+commandsHtml(t),
+
+scanner:t=>P("Scan a document",`<div class="two">
+  <button class="choice primary" onclick="openBot('scanner')"><span class="ic">📷</span>Take a photo</button>
+  <button class="choice" onclick="openBot('scanner')"><span class="ic">🖼️</span>Choose images</button></div>
+  <p style="margin-top:12px">Auto-crop, straighten and CamScanner filters — PDF or images out.</p>`)+commandsHtml(t),
+
+converter:t=>P("Convert media",`<div class="suggest">
+  ${[["🎵","Video to MP3"],["🎬","MP4 / MKV"],["🖼️","Image formats"],["🎙️","Voice to audio"]]
+    .map(x=>`<button onclick="openBot('converter')"><span class="ic" style="background:linear-gradient(145deg,#34d399,#047857)">${x[0]}</span>${x[1]}</button>`).join("")}
+  </div><p style="margin-top:12px">Send the file in the bot, then /con.</p>`)+commandsHtml(t),
+
+image:t=>P("Image tools",`<div class="suggest">
+  ${[["✂️","Remove BG"],["🔍","Upscale 2x / 4x"],["🎨","BG effects"],["📐","Resize"]]
+    .map(x=>`<button onclick="openBot('image')"><span class="ic" style="background:linear-gradient(145deg,#ec4899,#9d174d)">${x[0]}</span>${x[1]}</button>`).join("")}
+  </div><p style="margin-top:12px">Send a photo in the bot, then /img.</p>`)+commandsHtml(t),
+
+sticker:t=>P("Sticker tools",`<div class="suggest">
+  ${[["🌟","Kang sticker"],["🖼️","Photo to sticker"],["💬","Quote sticker"],["📦","My packs"]]
+    .map(x=>`<button onclick="openBot('sticker')"><span class="ic" style="background:linear-gradient(145deg,#facc15,#a16207)">${x[0]}</span>${x[1]}</button>`).join("")}
+  </div><p style="margin-top:12px">Reply to any sticker or photo with /kang.</p>`)+commandsHtml(t),
+
+qr:t=>P("Make a QR code",`
+  <input class="txt" id="qrText" placeholder="Text, link or WiFi">
+  <button class="big-btn" id="qrGo">🔳 Generate</button>
+  <div id="qrRes" style="text-align:center;margin-top:14px"></div>
+  <p style="margin-top:10px">Logo, colours and labels live in the bot with /qr.</p>`)+commandsHtml(t),
+
+rich:t=>P("Rich editor",`
+  <textarea id="richText" placeholder="Write something…"></textarea>
+  <div class="two" style="margin-top:12px">
+    <button class="choice" id="richBold"><span class="ic">𝗕</span>Bold</button>
+    <button class="choice" id="richItalic"><span class="ic">𝘐</span>Italic</button>
+  </div>
+  <button class="big-btn" id="richCopy">📋 Copy formatted text</button>
+  <p style="margin-top:10px">Full editor with spoiler, strike and links: /rich in the bot.</p>`)+commandsHtml(t),
+
+decoder:t=>P("Encode / decode",`
+  <textarea id="decText" placeholder="Type or paste text"></textarea>
+  <div class="two" style="margin-top:12px">
+    <button class="choice" id="decEnc"><span class="ic">🔒</span>Base64 encode</button>
+    <button class="choice" id="decDec"><span class="ic">🔓</span>Base64 decode</button>
+    <button class="choice" id="decUrlE"><span class="ic">🔗</span>URL encode</button>
+    <button class="choice" id="decUrlD"><span class="ic">🌐</span>URL decode</button>
+  </div>${resultBox("decRes")}`)+commandsHtml(t),
+
+ip:t=>P("IP lookup",`
+  <input class="txt" id="ipAddr" placeholder="IP address (blank = yours)">
+  <button class="big-btn" id="ipGo">🌐 Look up</button>
+  ${resultBox("ipRes")}`)+commandsHtml(t),
+
+domain:t=>P("Domain WHOIS",`
+  <input class="txt" id="dmnName" placeholder="example.com">
+  <button class="big-btn" id="dmnGo">🗂️ Look up</button>
+  ${resultBox("dmnRes")}`)+commandsHtml(t),
+
+coupon:t=>P("Find coupons",`
+  <input class="txt" id="cpStore" placeholder="Store name, e.g. Daraz">
+  <button class="big-btn" id="cpGo">🎟️ Search in bot</button>`)+commandsHtml(t),
+
+fake:t=>P("Generate identity",`
+  <button class="big-btn" id="fakeGo">🪪 Generate</button>
+  <div id="fakeRes"></div>
+  <p style="margin-top:10px">Tap any field to copy. Country ID cards live in the bot with /fake.</p>`)+commandsHtml(t),
+
+info:t=>P("Look someone up",`
+  <input class="txt" id="infoQ" placeholder="@username or ID">
+  <button class="big-btn" id="infoGo">ℹ️ Get info in bot</button>`)+commandsHtml(t),
+
+management:t=>P("Group moderation",`<div class="suggest">
+  ${[["🔨","Ban / kick / mute"],["⚠️","Warn system"],["🧹","Purge & locks"],["👋","Welcome & captcha"]]
+    .map(x=>`<button onclick="openBot('management')"><span class="ic" style="background:linear-gradient(145deg,#6366f1,#3730a3)">${x[0]}</span>${x[1]}</button>`).join("")}
+  </div><p style="margin-top:12px">Add MarsAi to your group, make it admin, send /settings.</p>`)+commandsHtml(t),
+};
+
+function wireTool(t){
+  const $=id=>document.getElementById(id);
+  const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
+  if(t[0]==="mail"){
+    let token="";
+    on("mailGen",async()=>{
+      showRes("mailRes","Creating inbox…");
+      try{
+        const dom=await (await fetch("https://api.mail.tm/domains")).json();
+        const domain=dom["hydra:member"][0].domain;
+        const addr="mars"+Math.random().toString(36).slice(2,10)+"@"+domain;
+        const pass=Math.random().toString(36).slice(2,14);
+        await fetch("https://api.mail.tm/accounts",{method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({address:addr,password:pass})});
+        const tok=await (await fetch("https://api.mail.tm/token",{method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({address:addr,password:pass})})).json();
+        token=tok.token;
+        showRes("mailRes",`✉️ <b>${addr}</b><br><small>Tap to copy. Inbox checks below.</small>`);
+        $("mailRes").onclick=()=>copyText(addr);
+        $("mailInbox").style.display="block";
+      }catch(e){showRes("mailRes","Could not create here — use /mail in the bot.");}
+    });
+    on("mailInbox",async()=>{
+      showRes("mailInboxRes","Checking…");
+      try{
+        const d=await (await fetch("https://api.mail.tm/messages",
+          {headers:{Authorization:"Bearer "+token}})).json();
+        const msgs=d["hydra:member"]||[];
+        showRes("mailInboxRes",msgs.length?msgs.map(m=>
+          `📩 <b>${m.subject||"(no subject)"}</b><br><small>from ${m.from.address}</small>`).join("<br><br>")
+          :"📭 Inbox empty — wait a few seconds and check again.");
+      }catch(e){showRes("mailInboxRes","Check failed — try again.");}
+    });
+  }
+  if(t[0]==="crypto"){
+    const load=async()=>{
+      const sym=$("coinSel").value+$("coinQuote").value;
+      showRes("coinRes","Loading…");
+      try{
+        const d=await (await fetch("https://data-api.binance.vision/api/v3/ticker/24hr?symbol="+sym)).json();
+        const ch=parseFloat(d.priceChangePercent);
+        showRes("coinRes",`<b style="font-size:22px">${parseFloat(d.lastPrice).toLocaleString()}</b> ${$("coinQuote").value}
+          <br>${ch>=0?"🟢":"🔴"} ${ch.toFixed(2)}% (24h)<br>
+          <small>High ${parseFloat(d.highPrice).toLocaleString()} · Low ${parseFloat(d.lowPrice).toLocaleString()}</small>`);
+      }catch(e){showRes("coinRes","Price failed — use /price in the bot.");}
+    };
+    on("coinGo",load);$("coinSel").onchange=load;$("coinQuote").onchange=load;load();
+  }
+  if(t[0]==="swap"){
+    on("swSwap",()=>{const a=$("swFrom").value;$("swFrom").value=$("swTo").value;$("swTo").value=a;});
+    on("swGo",async()=>{
+      showRes("swRes","Converting…");
+      try{
+        const price=async c=>c==="USDT"?1:parseFloat((await
+          (await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbol="+c+"USDT")).json()).price);
+        const [pf,pt]=await Promise.all([price($("swFrom").value),price($("swTo").value)]);
+        const out=parseFloat($("swAmt").value||0)*pf/pt;
+        showRes("swRes",`<b style="font-size:20px">${out.toLocaleString(undefined,{maximumFractionDigits:6})} ${$("swTo").value}</b>`);
+      }catch(e){showRes("swRes","Convert failed — use /swap in the bot.");}
+    });
+  }
+  if(t[0]==="mfs"){
+    on("mfsGo",()=>{
+      const amt=parseFloat($("mfsAmt").value||0);
+      const rows=[["bKash Priyo Agent",13.95,0],["bKash ATM",14.90,0],["bKash Any agent",18.50,0],
+        ["Nagad App",12.99,0],["Nagad USSD",15.00,0],["Rocket DBBL ATM",9.00,0],
+        ["Rocket branch",9.00,10],["Rocket Agent",18.00,0]]
+        .map(r=>[r[0],Math.max(amt*r[1]/1000,r[2])]).sort((a,b)=>a[1]-b[1]);
+      showRes("mfsRes",rows.map((r,i)=>
+        `${i===0?"🏆":"·"} ${r[0]} — <b>৳${r[1].toFixed(2)}</b>`).join("<br>"));
+    });
+  }
+  if(t[0]==="zakat"){
+    on("zkGo",()=>{
+      const total=parseFloat($("zkCash").value||0)
+        +parseFloat($("zkGold").value||0)*155000
+        +parseFloat($("zkSilver").value||0)*2600;
+      const nisab=52.5*2600;
+      showRes("zkRes",total>=nisab
+        ?`Total wealth ≈ <b>৳${total.toLocaleString()}</b><br>Zakat due (2.5%): <b style="font-size:20px">৳${(total*0.025).toLocaleString()}</b>`
+        :`Total wealth ≈ <b>৳${total.toLocaleString()}</b><br>Below Nisab (৳${nisab.toLocaleString()}) — no Zakat due.`);
+    });
+  }
+  if(t[0]==="law"){
+    on("lawGo",()=>{
+      const sec=$("lawSec").value.trim();
+      cmdOpen("/law "+$("lawAct").value+(sec?" "+sec:""));
+    });
+  }
+  if(t[0]==="education"){
+    on("pronGo",async()=>{
+      const w=$("pronWord").value.trim();if(!w)return;
+      showRes("pronRes","Looking up…");
+      try{
+        const d=await (await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(w))).json();
+        const e=d[0],ph=(e.phonetics||[]).find(p=>p.text)||{};
+        const audio=(e.phonetics||[]).find(p=>p.audio);
+        const def=e.meanings[0].definitions[0].definition;
+        showRes("pronRes",`<b style="font-size:20px">${e.word}</b> ${ph.text||""}<br>${def}
+          ${audio?`<br><button class="ghost-btn" onclick="new Audio('${audio.audio}').play()">🔊 Play pronunciation</button>`:""}`);
+      }catch(err){showRes("pronRes","Word not found — try /pron in the bot.");}
+    });
+  }
+  if(t[0]==="sports"){
+    on("spGo",async()=>{
+      showRes("spRes","Loading matches…");
+      try{
+        const d=await (await fetch("https://site.web.api.espn.com/apis/site/v2/sports/soccer/"
+          +$("spLeague").value+"/scoreboard")).json();
+        const lines=(d.events||[]).map(e=>{
+          const c=e.competitions[0].competitors;
+          const h=c.find(x=>x.homeAway==="home"),a=c.find(x=>x.homeAway==="away");
+          const st=e.status.type;
+          const when=st.state==="pre"
+            ?new Date(e.date).toLocaleString("en-GB",{timeZone:"Asia/Dhaka",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})
+            :st.shortDetail;
+          return `${st.state==="in"?"🔴":"⚽"} <b>${h.team.shortDisplayName} ${h.score||""} - ${a.score||""} ${a.team.shortDisplayName}</b><br><small>${when} (BD)</small>`;
+        });
+        showRes("spRes",lines.length?lines.join("<br><br>"):"No matches today.");
+      }catch(e){showRes("spRes","Scores failed here — /sports in the bot has them live.");}
+    });
+  }
+  if(t[0]==="weather"){
+    on("wxGo",async()=>{
+      showRes("wxRes","Loading…");
+      try{
+        const city=$("wxCity").value.trim()||"Dhaka";
+        const g=await (await fetch("https://geocoding-api.open-meteo.com/v1/search?name="
+          +encodeURIComponent(city)+"&count=1")).json();
+        if(!g.results)throw 0;
+        const p=g.results[0];
+        const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
+        showRes("wxRes",`<b style="font-size:22px">${Math.round(w.current.temperature_2m)}°C</b> ${p.name}
+          <br>💧 Humidity ${w.current.relative_humidity_2m}% · 🌬️ Wind ${Math.round(w.current.wind_speed_10m)} km/h
+          <br><small>Today ${Math.round(w.daily.temperature_2m_min[0])}° – ${Math.round(w.daily.temperature_2m_max[0])}°</small>`);
+      }catch(e){showRes("wxRes","City not found — try /weather in the bot.");}
+    });
+  }
+  if(t[0]==="prayer"){
+    on("prGo",async()=>{
+      showRes("prRes","Loading…");
+      try{
+        const d=await (await fetch("https://api.aladhan.com/v1/timingsByCity?city=Dhaka&country=Bangladesh&method=1")).json();
+        const tm=d.data.timings,hj=d.data.date.hijri;
+        const fmt=s=>{let[h,m]=s.split(":").map(Number);
+          const ap=h>=12?"PM":"AM";h=h%12||12;return `${h}:${String(m).padStart(2,"0")} ${ap}`;};
+        showRes("prRes",`🌙 ${hj.day} ${hj.month.en} ${hj.year} AH<br><br>`+
+          ["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"]
+          .map(k=>`${k}: <b>${fmt(tm[k])}</b>`).join("<br>"));
+      }catch(e){showRes("prRes","Failed — /prayer in the bot has the card.");}
+    });
+  }
+  if(t[0]==="reminders"){
+    on("remGo",()=>{
+      const when=$("remWhen").value.trim(),what=$("remWhat").value.trim();
+      if(when&&what)cmdOpen(`/remind ${when} ${what}`);
+    });
+  }
+  if(t[0]==="time"){
+    const cities=[["🇧🇩 Dhaka","Asia/Dhaka"],["🇬🇧 London","Europe/London"],
+      ["🇺🇸 New York","America/New_York"],["🇦🇪 Dubai","Asia/Dubai"],
+      ["🇯🇵 Tokyo","Asia/Tokyo"],["🇦🇺 Sydney","Australia/Sydney"]];
+    const render=()=>{
+      const el=$("clockList");if(!el)return;
+      el.innerHTML=cities.map(c=>`<div class="cmd" style="display:flex;justify-content:space-between">
+        <span>${c[0]}</span><b>${new Date().toLocaleTimeString("en-US",
+        {timeZone:c[1],hour:"numeric",minute:"2-digit"})}</b></div>`).join("");
+    };
+    render();setInterval(render,30000);
+  }
+  if(t[0]==="games"){
+    on("gmGo",async()=>{
+      showRes("gmRes","Loading deals…");
+      try{
+        const d=await (await fetch("https://www.cheapshark.com/api/1.0/deals?upperPrice=0&pageSize=8&sortBy=DealRating")).json();
+        showRes("gmRes",d.length?d.map(g=>
+          `🎮 <b>${g.title}</b><br><small>$${g.normalPrice} → FREE</small>`).join("<br><br>")
+          :"No free deals right now — /dealswatch will alert you.");
+      }catch(e){showRes("gmRes","Deals failed — /games in the bot has them.");}
+    });
+  }
+  if(t[0]==="fun"){
+    const answers=["Yes, definitely 🔥","No way blud ☠️","Ask again later 🤔",
+      "Signs point to yes ✨","Very doubtful 🥲","Absolutely! 💯","Maybe… 🌙","Don't count on it 😅"];
+    on("ballGo",()=>showRes("ballRes","🎱 <b>"+answers[Math.floor(Math.random()*answers.length)]+"</b>"));
+    on("jokeGo",async()=>{
+      showRes("jokeRes","Loading…");
+      try{
+        const d=await (await fetch("https://v2.jokeapi.dev/joke/Any?safe-mode&type=single")).json();
+        showRes("jokeRes","😂 "+(d.joke||"No joke right now."));
+      }catch(e){showRes("jokeRes","Joke failed — /fun in the bot.");}
+    });
+  }
+  if(t[0]==="space"){
+    on("issGo",async()=>{
+      showRes("issRes","Tracking…");
+      try{
+        const d=await (await fetch("https://api.wheretheiss.at/v1/satellites/25544")).json();
+        showRes("issRes",`🛰️ Latitude <b>${d.latitude.toFixed(2)}°</b> · Longitude <b>${d.longitude.toFixed(2)}°</b>
+          <br>Altitude ${Math.round(d.altitude)} km · Speed ${Math.round(d.velocity).toLocaleString()} km/h`);
+      }catch(e){showRes("issRes","Tracking failed — /space in the bot.");}
+    });
+  }
+  if(t[0]==="style"){
+    const maps={
+      "𝗕𝗼𝗹𝗱":c=>{const n=c.charCodeAt(0);
+        if(n>=65&&n<=90)return String.fromCodePoint(0x1D5D4+n-65);
+        if(n>=97&&n<=122)return String.fromCodePoint(0x1D5EE+n-97);
+        if(n>=48&&n<=57)return String.fromCodePoint(0x1D7EC+n-48);return c;},
+      "𝘐𝘵𝘢𝘭𝘪𝘤":c=>{const n=c.charCodeAt(0);
+        if(n>=65&&n<=90)return String.fromCodePoint(0x1D608+n-65);
+        if(n>=97&&n<=122)return String.fromCodePoint(0x1D622+n-97);return c;},
+      "𝙼𝚘𝚗𝚘":c=>{const n=c.charCodeAt(0);
+        if(n>=65&&n<=90)return String.fromCodePoint(0x1D670+n-65);
+        if(n>=97&&n<=122)return String.fromCodePoint(0x1D68A+n-97);
+        if(n>=48&&n<=57)return String.fromCodePoint(0x1D7F6+n-48);return c;},
+      "Ⓑⓤⓑⓑⓛⓔ":c=>{const n=c.toLowerCase().charCodeAt(0);
+        if(n>=97&&n<=122)return String.fromCodePoint(0x24D0+n-97);return c;},
+    };
+    on("styGo",()=>{
+      const text=$("styText").value.trim();if(!text)return;
+      $("styRes").innerHTML=Object.entries(maps).map(([name,fn])=>{
+        const out=[...text].map(fn).join("");
+        return `<div class="cmd" style="cursor:pointer" onclick="copyText(this.dataset.v)" data-v="${out.replace(/"/g,"&quot;")}">${out}</div>`;
+      }).join("");
+    });
+  }
+  if(t[0]==="qr"){
+    on("qrGo",()=>{
+      const v=$("qrText").value.trim();if(!v)return;
+      $("qrRes").innerHTML=`<img alt="QR code" style="width:220px;height:220px;border-radius:16px;background:#fff;padding:10px"
+        src="https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=8&data=${encodeURIComponent(v)}">`;
+    });
+  }
+  if(t[0]==="rich"){
+    const wrap=(a,b)=>{const ta=$("richText");
+      const s=ta.selectionStart,e=ta.selectionEnd;
+      ta.value=ta.value.slice(0,s)+a+ta.value.slice(s,e)+b+ta.value.slice(e);};
+    on("richBold",()=>wrap("**","**"));
+    on("richItalic",()=>wrap("__","__"));
+    on("richCopy",()=>copyText($("richText").value));
+  }
+  if(t[0]==="decoder"){
+    const run=fn=>{try{showRes("decRes",fn($("decText").value));}
+      catch(e){showRes("decRes","Could not process that text.");}};
+    on("decEnc",()=>run(v=>btoa(unescape(encodeURIComponent(v)))));
+    on("decDec",()=>run(v=>decodeURIComponent(escape(atob(v.trim())))));
+    on("decUrlE",()=>run(v=>encodeURIComponent(v)));
+    on("decUrlD",()=>run(v=>decodeURIComponent(v)));
+  }
+  if(t[0]==="ip"){
+    on("ipGo",async()=>{
+      showRes("ipRes","Looking up…");
+      try{
+        const q=$("ipAddr").value.trim();
+        const d=await (await fetch("https://ipapi.co/"+(q?q+"/":"")+"json/")).json();
+        if(d.error)throw 0;
+        showRes("ipRes",`🌐 <b>${d.ip}</b><br>${d.city}, ${d.region}, ${d.country_name}
+          <br><small>${d.org||""} · ${d.timezone||""}</small>`);
+      }catch(e){showRes("ipRes","Lookup failed — /ip in the bot.");}
+    });
+  }
+  if(t[0]==="domain"){
+    on("dmnGo",async()=>{
+      const name=$("dmnName").value.trim().replace(/^https?:\/\//,"").split("/")[0];
+      if(!name)return;
+      showRes("dmnRes","Looking up…");
+      try{
+        const d=await (await fetch("https://rdap.org/domain/"+encodeURIComponent(name))).json();
+        const ev=(d.events||[]).map(e=>`${e.eventAction}: ${e.eventDate.slice(0,10)}`).join("<br>");
+        showRes("dmnRes",`🗂️ <b>${d.ldhName||name}</b><br>Status: ${(d.status||[]).join(", ")}<br>${ev}`);
+      }catch(e){showRes("dmnRes","Lookup failed — /dmn in the bot.");}
+    });
+  }
+  if(t[0]==="coupon"){
+    on("cpGo",()=>{const s=$("cpStore").value.trim();
+      cmdOpen("/coupon"+(s?" "+s:""));});
+  }
+  if(t[0]==="fake"){
+    const first=["James","Mary","Robert","Patricia","John","Jennifer","Michael","Linda","David","Emma"];
+    const last=["Smith","Johnson","Brown","Taylor","Miller","Davis","Garcia","Wilson","Moore","Anderson"];
+    const streets=["Maple Street","Oak Avenue","Cedar Lane","Pine Road","Elm Drive","Birch Court"];
+    const cities=[["New York","NY","10001"],["Los Angeles","CA","90001"],["Chicago","IL","60601"],
+      ["Houston","TX","77001"],["Phoenix","AZ","85001"],["Seattle","WA","98101"]];
+    const pick=a=>a[Math.floor(Math.random()*a.length)];
+    on("fakeGo",()=>{
+      const fn=pick(first),ln=pick(last),c=pick(cities);
+      const fields=[["Name",fn+" "+ln],
+        ["Username",(fn+ln).toLowerCase()+Math.floor(Math.random()*900+100)],
+        ["Street",(Math.floor(Math.random()*9000+100))+" "+pick(streets)],
+        ["City",c[0]],["State",c[1]],["Postal",c[2]],
+        ["Phone","+1 "+(Math.floor(Math.random()*900+100))+"-"+(Math.floor(Math.random()*900+100))+"-"+(Math.floor(Math.random()*9000+1000))],
+        ["Password",Math.random().toString(36).slice(2,10)+"!"+Math.floor(Math.random()*90+10)],
+        ["Country","United States"]];
+      $("fakeRes").innerHTML=fields.map(f=>
+        `<div class="cmd" style="cursor:pointer;display:flex;justify-content:space-between"
+          onclick="copyText(this.dataset.v)" data-v="${f[1]}"><span>${f[0]}</span><b>${f[1]}</b></div>`).join("");
+    });
+  }
+  if(t[0]==="info"){
+    on("infoGo",()=>{const q=$("infoQ").value.trim();
+      cmdOpen("/info"+(q?" "+q:""));});
+  }
 }
 
 function askAI(q){
