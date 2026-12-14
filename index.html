@@ -186,7 +186,7 @@
   <div class="panel" style="margin-top:0">
     <h3>🔑 Groq API key</h3>
     <p>Powers AI Chat and Speech to Text inside the app. Free key from
-      console.groq.com — stored only on this device, never sent anywhere except Groq.</p>
+      Optional. AI already works built-in, no key needed — add your own only if you want.</p>
     <input class="txt" id="groqKeyInput" type="password" placeholder="gsk_…"
       style="margin-top:12px">
     <button class="big-btn" id="groqKeySave">Save key</button>
@@ -1097,7 +1097,8 @@ function downloadBlob(blob,name){
   a.href=URL.createObjectURL(blob);a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 function groqKey(){return store.get("groqKey","");}
-function backendUrl(){return (store.get("backendUrl","")||"").replace(/\/$/,"");}
+const DEFAULT_BACKEND="https://marsai-app.onrender.com";
+function backendUrl(){return (store.get("backendUrl","")||DEFAULT_BACKEND).replace(/\/$/,"");}
 
 /* AI Chat — fully in-app with the user's own free Groq key
    (stored only on this device, like Util Hub's API keys). */
@@ -1127,29 +1128,30 @@ async function askInApp(q){
   document.getElementById("aiSuggestWrap").style.display="none";
   chatBubble(q,true);
   const key=groqKey();
-  if(!key){
-    const d=chatBubble("🔑 Add your free Groq API key once in Settings → API keys, then AI Chat works right here in the app — no bot needed.",false);
-    const b=document.createElement("button");b.className="big-btn";
-    b.textContent="⚙️ Open Settings";b.onclick=()=>showPage("settings");
-    d.appendChild(b);return;
-  }
   const wait=chatBubble("🤖 Thinking…",false);
   aiHistory.push({role:"user",content:q});
   try{
-    const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{
-      method:"POST",
-      headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},
-      body:JSON.stringify({model:"openai/gpt-oss-120b",messages:[
-        {role:"system",content:"You are MarsAi, a helpful assistant. Bangladesh-first: default Banglish/Bangla mix unless user writes English; Taka ৳ never Rupee; Bangladesh law defaults; never invent law sections, numbers or dates. Be concise, structured, friendly."},
-        ...aiHistory.slice(-12)]})});
+    const msgs=[{role:"system",content:"You are MarsAi, a helpful assistant. Bangladesh-first: default Banglish/Bangla mix unless user writes English; Taka ৳ never Rupee; Bangladesh law defaults; never invent law sections, numbers or dates. Be concise, structured, friendly."},
+        ...aiHistory.slice(-12)];
+    let r;
+    if(key){
+      r=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},
+        body:JSON.stringify({model:"openai/gpt-oss-120b",messages:msgs})});
+    }else{
+      r=await fetch(backendUrl()+"/ai",{method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({messages:msgs,initData:(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||""})});
+    }
     const d=await r.json();
-    if(!r.ok)throw new Error((d.error&&d.error.message)||("HTTP "+r.status));
-    const ans=d.choices[0].message.content.trim();
+    if(!r.ok)throw new Error(d.detail||(d.error&&d.error.message)||("HTTP "+r.status));
+    const ans=(d.reply||d.choices[0].message.content).trim();
     aiHistory.push({role:"assistant",content:ans});
     wait.textContent=ans;
   }catch(e){
     wait.textContent="❌ "+(String(e.message).includes("401")
-      ?"Groq rejected the API key (401). Paste a fresh key in Settings → API keys."
+      ?"AI is warming up — wait a few seconds and try again."
       :"AI failed: "+e.message);
   }
   wait.scrollIntoView({behavior:"smooth",block:"end"});
@@ -1186,7 +1188,7 @@ BUILDERS.speech=t=>P("Add audio",`
   </div>
   ${resultBox("speechRes")}
   <button class="ghost-btn" id="speechCopy" style="display:none">📋 Copy text</button>
-  <p style="margin-top:12px">Bangla + 90 languages. Uses your Groq key from Settings — stored only on this device.</p>`);
+  <p style="margin-top:12px">Bangla + 90 languages. Built-in — no API key needed.</p>`);
 
 /* PDF tools — pdf-lib + jsPDF in-app */
 BUILDERS.pdf=t=>P("PDF tools",`
@@ -1429,16 +1431,21 @@ function wireV4(t){
   if(t[0]==="speech"){
     const transcribe=async blob=>{
       const key=groqKey();
-      if(!key){showRes("speechRes","🔑 Add your free Groq key in Settings → API keys first.");return;}
       showRes("speechRes","Transcribing…");
       try{
         const fd=new FormData();
         fd.append("file",blob,"audio.webm");
         fd.append("model","whisper-large-v3-turbo");
-        const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",
-          {method:"POST",headers:{Authorization:"Bearer "+key},body:fd});
+        let r;
+        if(key){
+          r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",
+            {method:"POST",headers:{Authorization:"Bearer "+key},body:fd});
+        }else{
+          fd.append("initData",(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||"");
+          r=await fetch(backendUrl()+"/transcribe",{method:"POST",body:fd});
+        }
         const d=await r.json();
-        if(!r.ok)throw new Error((d.error&&d.error.message)||r.status);
+        if(!r.ok)throw new Error(d.detail||(d.error&&d.error.message)||r.status);
         showRes("speechRes",d.text);
         $("speechCopy").style.display="block";
         $("speechCopy").onclick=()=>copyText(d.text);
