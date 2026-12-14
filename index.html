@@ -1121,6 +1121,7 @@ function toast(msg){
 }
 function groqKey(){return store.get("groqKey","");}
 const DEFAULT_BACKEND="https://marsai-app.onrender.com";
+fetch(DEFAULT_BACKEND+"/").catch(()=>{}); // wake the free server early
 function backendUrl(){return (store.get("backendUrl","")||DEFAULT_BACKEND).replace(/\/$/,"");}
 
 /* AI Chat — fully in-app with the user's own free Groq key
@@ -1410,12 +1411,20 @@ function wireV4(t){
   if(t[0]==="mail"){
     let address="";
     const post=async(path,extra={})=>{
-      const r=await fetch(backendUrl()+path,{method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({initData:initData(),address,...extra})});
-      const d=await r.json();
-      if(!r.ok)throw new Error(d.detail||r.status);
-      return d;};
+      for(let i=0;i<3;i++){
+        try{
+          const r=await fetch(backendUrl()+path,{method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({initData:initData(),address,...extra})});
+          const d=await r.json();
+          if(!r.ok)throw new Error(d.detail||r.status);
+          return d;
+        }catch(e){
+          if(i===2)throw new Error("Server is waking up — tap again in a few seconds.");
+          showRes("mailRes","⏳ Waking the server…");
+          await new Promise(res=>setTimeout(res,8000));
+        }
+      }};
     on("mailGen",async()=>{
       showRes("mailRes","Creating inbox…");
       try{
