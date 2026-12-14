@@ -1816,104 +1816,206 @@ function setGameCleanup(fn){
 }
 
 /* ---- Snake ---- */
+/*SNAKE-PURE*/
+const SNAKE_DIRS={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+function snakeQueueTurn(queue,dir,name){
+  const d=SNAKE_DIRS[name];if(!d||queue.length>=3)return false;
+  /* validate against the LAST queued turn (or current dir): fast
+     double-turns (right -> up -> left in one tick) stay legal,
+     while true reversals and duplicate taps are dropped so they
+     can never clog the queue or kill the snake unfairly */
+  const ref=queue.length?queue[queue.length-1]:dir;
+  if(d.x===ref.x&&d.y===ref.y)return false;
+  if(d.x===-ref.x&&d.y===-ref.y)return false;
+  queue.push(d);return true;
+}
+function snakeNext(snake,dir,food,N){
+  const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  const eats=!!food&&head.x===food.x&&head.y===food.y;
+  const body=eats?snake:snake.slice(0,-1); /* tail cell frees up */
+  const dead=head.x<0||head.y<0||head.x>=N||head.y>=N||
+    body.some(s=>s.x===head.x&&s.y===head.y);
+  return {head,eats,dead,win:!dead&&eats&&snake.length+1>=N*N};
+}
+function snakePlaceFood(snake,N,rnd){
+  const taken=new Set(snake.map(s=>s.x+","+s.y)),empty=[];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)
+    if(!taken.has(x+","+y))empty.push({x,y});
+  if(!empty.length)return null; /* full board = win, never loop */
+  return empty[Math.floor((rnd||Math.random)()*empty.length)];
+}
+/*SNAKE-PURE-END*/
 function initSnake(){
   const cv=document.getElementById("snakeCv");if(!cv)return;
-  const ctx=cv.getContext("2d"),N=20;
-  let snake,dir,queue,food,score,alive,paused,timer=null;
-  let best=store.get("snakeBest",0);
   const $=id=>document.getElementById(id);
-  function placeFood(){
-    do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)};}
-    while(snake.some(s=>s.x===food.x&&s.y===food.y));
+  const elScore=$("snakeScore"),elBest=$("snakeBest"),
+        elStatus=$("snakeStatus"),elPause=$("snakePause");
+  const N=20,LOGICAL=400,cell=LOGICAL/N;
+  const scale=Math.min(2,window.devicePixelRatio||1);
+  cv.width=LOGICAL*scale;cv.height=LOGICAL*scale;
+  const ctx=cv.getContext("2d");
+  /* checkerboard pre-rendered once — no 200 rects per frame */
+  const bg=document.createElement("canvas");
+  bg.width=LOGICAL*scale;bg.height=LOGICAL*scale;
+  const bctx=bg.getContext("2d");bctx.scale(scale,scale);
+  bctx.fillStyle="#081a10";bctx.fillRect(0,0,LOGICAL,LOGICAL);
+  bctx.fillStyle="rgba(255,255,255,.045)";
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)
+    if((i+j)%2===0)bctx.fillRect(i*cell,j*cell,cell,cell);
+  let snake,prev,dir,queue,food,score,alive,paused,won;
+  let raf=null,lastTs=0,acc=0,lastAlpha=0,disposed=false;
+  let best=store.get("snakeBest",0);
+  let hudScore=-1,hudBest=-1;
+  const posPool=[];
+  const tickMs=()=>Math.max(78,168-Math.floor(score/10)*3);
+  function hud(){
+    if(score!==hudScore){hudScore=score;elScore.textContent=score;}
+    const b=Math.max(best,score);
+    if(b!==hudBest){hudBest=b;elBest.textContent=b;}
   }
-  function draw(){
-    const W=cv.width,cell=W/N;
-    ctx.fillStyle="#081a10";ctx.fillRect(0,0,W,W);
-    ctx.fillStyle="rgba(255,255,255,.045)";
-    for(let i=0;i<N;i++)for(let j=0;j<N;j++)
-      if((i+j)%2===0)ctx.fillRect(i*cell,j*cell,cell,cell);
-    ctx.font=(cell*0.95)+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("🍎",(food.x+.5)*cell,(food.y+.55)*cell);
-    snake.forEach((s,i)=>{
+  function draw(alpha,now){
+    ctx.setTransform(scale,0,0,scale,0,0);
+    ctx.drawImage(bg,0,0,LOGICAL,LOGICAL);
+    if(food){
+      const pulse=1+Math.sin((now||0)/220)*.08;
+      ctx.font=(cell*.95*pulse)+"px serif";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText("🍎",(food.x+.5)*cell,(food.y+.55)*cell);
+    }
+    /* interpolated positions: logic stays grid-true, motion is smooth.
+       Reused pool objects — no per-frame allocation in the hot loop */
+    while(posPool.length<snake.length)posPool.push({x:0,y:0});
+    const pos=posPool;
+    for(let i=0;i<snake.length;i++){
+      const seg=snake[i],p=prev[Math.min(i,prev.length-1)]||seg;
+      pos[i].x=p.x+(seg.x-p.x)*alpha;
+      pos[i].y=p.y+(seg.y-p.y)*alpha;
+    }
+    for(let i=snake.length-1;i>=0;i--){
+      const s=pos[i],pad=i===0?1:2.5;
       ctx.fillStyle=i===0?"#4ade80":"#22c55e";
-      const pad=i===0?1:2.5;
       if(ctx.roundRect){ctx.beginPath();
         ctx.roundRect(s.x*cell+pad,s.y*cell+pad,cell-pad*2,cell-pad*2,cell*.32);
         ctx.fill();}
       else ctx.fillRect(s.x*cell+pad,s.y*cell+pad,cell-pad*2,cell-pad*2);
-    });
-    if(snake.length){
-      const h=snake[0];
+    }
+    const h=pos[0];
+    if(h){
       ctx.fillStyle="#04150a";
-      [[-.16,-.14],[.16,-.14]].forEach(o=>{
+      const ex=dir.x*.09,ey=dir.y*.09;
+      for(const ox of[-.16,.16]){
         ctx.beginPath();
-        ctx.arc((h.x+.5+o[0])*cell,(h.y+.5+o[1])*cell,cell*.075,0,7);ctx.fill();});
+        ctx.arc((h.x+.5+ox+ex)*cell,(h.y+.5-.14+ey)*cell,cell*.075,0,7);
+        ctx.fill();}
     }
   }
-  function hud(){
-    $("snakeScore").textContent=score;
-    $("snakeBest").textContent=Math.max(best,score);
+  function gameOver(){
+    alive=false;prev=snake.map(s=>({...s}));lastAlpha=1;
+    if(score>best){best=score;store.set("snakeBest",best);}
+    hud();draw(1,performance.now());
+    elStatus.textContent=won?
+      "🏆 You filled the board! Score "+score+" — tap Play 🔥":
+      "💀 Game over! Score "+score+" — tap Play 🔥";
+    elPause.textContent="▶️ Play";
+    if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred(won?"success":"error");
   }
   function step(){
-    if(!alive||paused)return;
-    while(queue.length){
-      const d=queue.shift();
-      if(d.x!==-dir.x||d.y!==-dir.y){dir=d;break;}
+    if(queue.length)dir=queue.shift();
+    const r=snakeNext(snake,dir,food,N);
+    if(r.dead){gameOver();return;}
+    prev=snake.map(s=>({...s}));
+    snake.unshift(r.head);
+    if(r.eats){
+      score+=10;haptic();
+      if(r.win){won=true;food=null;gameOver();return;}
+      food=snakePlaceFood(snake,N);
+      if(!food){won=true;gameOver();return;}
+    }else snake.pop();
+    hud();
+  }
+  function frame(ts){
+    if(disposed)return;
+    raf=requestAnimationFrame(frame);
+    const dt=lastTs?Math.min(50,ts-lastTs):16;
+    lastTs=ts;
+    if(alive&&!paused){
+      acc+=dt;
+      let guard=0;
+      while(acc>=tickMs()&&alive&&guard++<3){acc-=tickMs();step();}
+      if(acc>tickMs())acc=tickMs(); /* drop backlog, never spiral */
+      lastAlpha=Math.max(0,Math.min(1,acc/tickMs()));
+      draw(lastAlpha,ts);
     }
-    const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
-    const eats=head.x===food.x&&head.y===food.y;
-    const body=eats?snake:snake.slice(0,-1);
-    if(head.x<0||head.y<0||head.x>=N||head.y>=N||
-       body.some(s=>s.x===head.x&&s.y===head.y)){
-      alive=false;draw();
-      if(score>best){best=score;store.set("snakeBest",best);}
-      hud();
-      $("snakeStatus").textContent="💀 Game over! Score "+score+" — tap Restart 🔥";
-      $("snakePause").textContent="▶️ Play";
-      if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred("error");
-      return;
-    }
-    snake.unshift(head);
-    if(eats){score+=10;placeFood();haptic();}
-    else snake.pop();
-    hud();draw();
-    timer=setTimeout(step,Math.max(65,175-score*0.9));
   }
   function reset(){
     snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
-    dir={x:1,y:0};queue=[];score=0;alive=true;paused=false;
-    placeFood();hud();draw();
-    $("snakeStatus").textContent="Swipe or tap arrows to steer 🐍";
-    $("snakePause").textContent="⏸️ Pause";
-    clearTimeout(timer);timer=setTimeout(step,320);
+    prev=snake.map(s=>({...s}));
+    dir={x:1,y:0};queue=[];score=0;alive=true;paused=false;won=false;
+    food=snakePlaceFood(snake,N);
+    acc=-320;lastAlpha=0;lastTs=0; /* short grace before first move */
+    hud();draw(0,performance.now());
+    elStatus.textContent="Swipe or tap arrows to steer 🐍";
+    elPause.textContent="⏸️ Pause";
   }
   function turn(name){
-    const d={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[name];
-    if(d&&queue.length<3)queue.push(d);
-    if(alive&&paused)togglePause();
+    if(!alive||paused)return; /* steering never un-pauses by surprise */
+    snakeQueueTurn(queue,dir,name);
   }
   function togglePause(){
     if(!alive){reset();return;}
     paused=!paused;
-    $("snakePause").textContent=paused?"▶️ Resume":"⏸️ Pause";
-    $("snakeStatus").textContent=paused?"⏸️ Paused":"Go go go 🔥";
-    clearTimeout(timer);
-    if(!paused)timer=setTimeout(step,120);
+    elPause.textContent=paused?"▶️ Resume":"⏸️ Pause";
+    elStatus.textContent=paused?"⏸️ Paused":"Go go go 🔥";
+    if(paused)draw(lastAlpha,performance.now());
   }
-  document.querySelectorAll("#snakePad button").forEach(b=>
-    b.onclick=()=>{haptic();turn(b.dataset.dir);});
-  swipe(cv,turn);
-  $("snakePause").onclick=togglePause;
+  document.querySelectorAll("#snakePad button").forEach(b=>{
+    /* pointerdown = instant response (click waits for finger lift);
+       preventDefault stops the synthetic click double-firing */
+    b.addEventListener("pointerdown",e=>{
+      e.preventDefault();haptic();turn(b.dataset.dir);});
+    b.addEventListener("contextmenu",e=>e.preventDefault());
+  });
+  /* continuous swipe: turn as soon as the finger travels 24px,
+     then re-anchor so one long swipe can queue a double-turn */
+  let swipeAnchor=null;
+  cv.addEventListener("pointerdown",e=>{
+    swipeAnchor={x:e.clientX,y:e.clientY,id:e.pointerId};
+    try{cv.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  cv.addEventListener("pointermove",e=>{
+    if(!swipeAnchor||e.pointerId!==swipeAnchor.id)return;
+    const dx=e.clientX-swipeAnchor.x,dy=e.clientY-swipeAnchor.y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+    e.preventDefault();
+    turn(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"));
+    swipeAnchor={x:e.clientX,y:e.clientY,id:e.pointerId};
+  });
+  const endSwipe=e=>{
+    if(swipeAnchor&&e.pointerId===swipeAnchor.id)swipeAnchor=null;};
+  cv.addEventListener("pointerup",endSwipe);
+  cv.addEventListener("pointercancel",endSwipe);
+  elPause.onclick=()=>{haptic();togglePause();};
   $("snakeRestart").onclick=()=>{haptic();reset();};
   const keyFn=e=>{
-    const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};
-    if(m[e.key]){e.preventDefault();turn(m[e.key]);}
-    if(e.key===" "){e.preventDefault();togglePause();}
+    const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",
+             w:"up",s:"down",a:"left",d:"right"};
+    const name=m[e.key]||m[(e.key||"").toLowerCase()];
+    if(name){e.preventDefault();turn(name);}
+    if(e.key===" "&&!e.repeat){e.preventDefault();togglePause();}
+  };
+  const visFn=()=>{
+    if(document.hidden&&alive&&!paused)togglePause();
   };
   document.addEventListener("keydown",keyFn);
-  setGameCleanup(()=>{clearTimeout(timer);
-    document.removeEventListener("keydown",keyFn);alive=false;});
+  document.addEventListener("visibilitychange",visFn);
+  setGameCleanup(()=>{
+    disposed=true;alive=false;
+    if(raf)cancelAnimationFrame(raf);raf=null;
+    document.removeEventListener("keydown",keyFn);
+    document.removeEventListener("visibilitychange",visFn);
+  });
   reset();
+  raf=requestAnimationFrame(frame);
 }
 
 /* ---- 2048 ---- */
@@ -2196,25 +2298,36 @@ function rrScore(distance,bonus){return Math.floor(distance)+bonus;}
 /*ROAD-PURE-END*/
 function initRoadRush(){
   const cv=document.getElementById("roadCv");if(!cv)return;
-  const ctx=cv.getContext("2d");
   const $=id=>document.getElementById(id);
+  const elScore=$("rrScore"),elBest=$("rrBest"),elMute=$("rrMute"),
+        elStatus=$("rrStatus"),elStart=$("rrStart");
   const W=360,H=480,ROAD_X=42,ROAD_W=276,LANE_W=ROAD_W/4;
   const laneX=i=>ROAD_X+LANE_W*(i+.5);
   const COLORS=["#2563eb","#eab308","#16a34a","#9333ea","#ea580c","#0891b2","#db2777"];
-  let state="ready",raf=null,lastTs=0,elapsed=0,distance=0,bonus=0,coins=0;
+  /* 1.5x backing store + sub-pixel positions = smooth motion,
+     still cheap on a phone GPU (no per-frame shadowBlur/gradients) */
+  const SCALE=Math.min(1.5,window.devicePixelRatio||1);
+  cv.width=W*SCALE;cv.height=H*SCALE;
+  cv.style.imageRendering="auto";
+  const ctx=cv.getContext("2d");
+  let state="ready",pausedFrom="run",raf=null,lastTs=0,disposed=false;
+  let elapsed=0,distance=0,bonus=0,coins=0;
   let roadOff=0,spawnIn=260,coinIn=520,countT=0,lastCount=9,overAt=0;
   let cars=[],coinList=[],floats=[],sparks=[];
   let best=store.get("roadRushBest",0);
   let muted=!!store.get("roadRushMuted",0);
   const keys={left:false,right:false,boost:false,brake:false};
   const player={x:laneX(1),y:392,w:44,h:74,vx:0,targetX:null};
-  let audioCtx=null;
+  let audioCtx=null,dragging=false,dragRect=null;
+  let hudScore=-1,hudBest=-1,hudMuted=null;
 
   function beep(freq,dur,type,vol,delay,slideTo){
     if(muted)return;
     try{
       if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-      if(audioCtx.state==="suspended")audioCtx.resume();
+      if(audioCtx.state==="suspended"){
+        const p=audioCtx.resume();if(p&&p.catch)p.catch(()=>{});
+      }
       const t=audioCtx.currentTime+(delay||0);
       const o=audioCtx.createOscillator(),g=audioCtx.createGain();
       o.type=type||"square";o.frequency.setValueAtTime(freq,t);
@@ -2227,38 +2340,59 @@ function initRoadRush(){
   }
   function jingle(){[523,659,784,1047].forEach((f,i)=>beep(f,.11,"square",.045,i*.09));}
   function hud(){
+    /* DOM writes only when a value actually changes (was: every frame) */
     const s=rrScore(distance,bonus);
-    if($("rrScore").textContent!=String(s))$("rrScore").textContent=s;
-    $("rrBest").textContent=Math.max(best,s);
-    $("rrMute").textContent=muted?"🔇 Sound OFF":"🔊 Sound ON";
+    if(s!==hudScore){hudScore=s;elScore.textContent=s;}
+    const b=Math.max(best,s);
+    if(b!==hudBest){hudBest=b;elBest.textContent=b;}
+    if(muted!==hudMuted){hudMuted=muted;
+      elMute.textContent=muted?"🔇 Sound OFF":"🔊 Sound ON";}
   }
-  function status(t){$("rrStatus").textContent=t;}
+  function status(t){elStatus.textContent=t;}
   function startBtn(){
-    $("rrStart").textContent=
+    elStart.textContent=
       state==="run"?"⏸️ PAUSE":state==="pause"?"▶️ RESUME":
+      state==="count"?"🏁 READY…":
       state==="over"?"🪙 RETRY":"▶️ PRESS START";
+  }
+  function clearInputs(){
+    Object.keys(keys).forEach(k=>keys[k]=false);
+    player.targetX=null;dragging=false;
+    document.querySelectorAll(".rr-controls button").forEach(b=>
+      b.classList.remove("on"));
   }
   function reset(){
     elapsed=0;distance=0;bonus=0;coins=0;roadOff=0;
     spawnIn=300;coinIn=620;cars=[];coinList=[];floats=[];sparks=[];
-    player.x=laneX(1);player.vx=0;player.targetX=null;
-    Object.keys(keys).forEach(k=>keys[k]=false);
-    hud();
+    player.x=laneX(1);player.vx=0;
+    clearInputs();hud();
   }
   function begin(){
     reset();state="count";countT=2.2;lastCount=9;
     status("🏁 READY…");startBtn();haptic();
   }
+  function pauseGame(){
+    if(state!=="run"&&state!=="count")return;
+    pausedFrom=state;state="pause";clearInputs();
+    status("⏸️ PAUSED — PRESS RESUME");startBtn();
+  }
   function toggleStart(){
     if(state==="ready"||state==="over"){begin();return;}
-    if(state==="run"){state="pause";status("⏸️ PAUSED — PRESS RESUME");}
-    else if(state==="pause"){state="run";status("🏎️ GO GO GO!");}
-    startBtn();haptic();
+    if(state==="run"||state==="count"){pauseGame();haptic();return;}
+    if(state==="pause"){
+      state=pausedFrom;lastTs=0;
+      status(state==="count"?"🏁 READY…":"🏎️ GO GO GO!");
+      startBtn();haptic();
+    }
   }
   function spawnCar(avoidLane){
-    const free=[0,1,2,3].filter(l=>l!==avoidLane&&
-      !cars.some(c=>c.lane===l&&c.y<70));
+    /* fairness: never complete a 4-lane wall in the spawn band —
+       at least one lane near the horizon always stays open */
+    const band=new Set(cars.filter(c=>c.y<230).map(c=>c.lane));
+    const free=[0,1,2,3].filter(l=>l!==avoidLane&&!band.has(l)&&
+      !cars.some(c=>c.lane===l&&c.y<40));
     if(!free.length)return -1;
+    if(band.size>=3)return -1; /* keep the last gap lane open */
     const lane=free[Math.floor(Math.random()*free.length)];
     cars.push({lane,x:laneX(lane),y:-90,w:44,h:74,
       own:80+Math.random()*70,rel:0,counted:false,
@@ -2270,7 +2404,7 @@ function initRoadRush(){
     coinList.push({x:laneX(lane),y:-30,r:13,spin:Math.random()*6});
   }
   function crash(){
-    state="over";overAt=performance.now();
+    state="over";overAt=performance.now();clearInputs();
     const s=rrScore(distance,bonus);
     if(s>best){best=s;store.set("roadRushBest",best);}
     for(let i=0;i<42;i++)sparks.push({
@@ -2283,40 +2417,39 @@ function initRoadRush(){
     status("💥 CRASH! SCORE "+s+" — PRESS RETRY");
     hud();startBtn();
   }
-  function update(dt){
+  function stepFx(dt){
+    for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=620*dt;p.life-=dt;
+      if(p.life<=0)sparks.splice(i,1);}
+    for(let i=floats.length-1;i>=0;i--){const f=floats[i];
+      f.y-=42*dt;f.life-=dt;
+      if(f.life<=0)floats.splice(i,1);}
+  }
+  function stepRun(dt){
     const base=250+Math.min(310,elapsed*7);
-    let speed=base*(keys.boost?1.5:keys.brake?.55:1);
-    if(state==="count"){
-      roadOff=(roadOff+120*dt)%96;
-      countT-=dt;
-      const n=Math.ceil(countT-.55);
-      if(n!==lastCount&&n>=0){lastCount=n;beep(n===0?880:440,.14,"square",.06);}
-      if(countT<=0){state="run";status("🏎️ GO GO GO!");jingle();startBtn();}
-      return;
-    }
-    if(state!=="run"){
-      sparks.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=620*dt;p.life-=dt;});
-      sparks=sparks.filter(p=>p.life>0);
-      floats.forEach(f=>{f.y-=42*dt;f.life-=dt;});
-      floats=floats.filter(f=>f.life>0);
-      return;
-    }
+    const speed=base*(keys.boost?1.5:keys.brake?.55:1);
     elapsed+=dt;
     roadOff=(roadOff+speed*dt)%96;
     distance+=speed*dt/45*(keys.boost?1.25:1);
 
-    /* steering: buttons/keys, or drag target */
+    /* steering with frame-rate-independent smoothing */
     let steer=0;
     if(keys.left)steer-=1;
     if(keys.right)steer+=1;
-    if(steer){player.targetX=null;player.vx=steer*360;}
-    else if(player.targetX!=null){
+    if(steer){
+      player.targetX=null;
+      const target=steer*390,k=1-Math.exp(-dt*16);
+      player.vx+=(target-player.vx)*k;
+    }else if(player.targetX!=null){
       const dx=player.targetX-player.x;
-      player.vx=Math.max(-620,Math.min(620,dx*14));
-      if(Math.abs(dx)<3)player.vx=0;
-    }else player.vx*=Math.pow(.0001,dt);
+      const target=Math.max(-640,Math.min(640,dx*16));
+      player.vx+=(target-player.vx)*(1-Math.exp(-dt*22));
+      if(Math.abs(dx)<2&&Math.abs(player.vx)<24){player.vx=0;}
+    }else player.vx*=Math.exp(-dt*9);
     player.x=Math.max(ROAD_X+26,Math.min(ROAD_X+ROAD_W-26,
       player.x+player.vx*dt));
+    if(player.x<=ROAD_X+26||player.x>=ROAD_X+ROAD_W-26)
+      if(Math.sign(player.vx)===Math.sign(player.x-W/2))player.vx=0;
 
     /* traffic */
     spawnIn-=speed*dt;
@@ -2325,12 +2458,16 @@ function initRoadRush(){
       if(elapsed>25&&Math.random()<.28)spawnCar(lane);
       spawnIn=Math.max(215,450-elapsed*4.5)*(0.85+Math.random()*.4);
     }
-    cars.forEach(c=>c.rel=Math.max(55,speed-c.own));
-    [...cars].sort((a,b)=>a.y-b.y).forEach((c,i,arr)=>{
-      const ahead=arr.slice(0,i).filter(o=>o.lane===c.lane).pop();
+    for(const c of cars)c.rel=Math.max(55,speed-c.own);
+    /* car-following without per-frame sort/slice/filter allocations */
+    for(const c of cars){
+      let ahead=null;
+      for(const o of cars)
+        if(o!==c&&o.lane===c.lane&&o.y<c.y&&(!ahead||o.y>ahead.y))ahead=o;
       if(ahead&&c.y-ahead.y<104)c.rel=Math.min(c.rel,ahead.rel);
-    });
-    cars.forEach(c=>{
+    }
+    for(let i=cars.length-1;i>=0;i--){
+      const c=cars[i];
       c.y+=c.rel*dt;
       if(!c.counted&&c.y>player.y+10){
         c.counted=true;
@@ -2341,46 +2478,84 @@ function initRoadRush(){
           beep(660,.16,"square",.05,0,1180);haptic();
         }
       }
-    });
-    cars=cars.filter(c=>c.y<H+110);
+      if(c.y>H+110)cars.splice(i,1);
+    }
     if(cars.some(c=>rrHit(player,c,7))){crash();return;}
 
     /* coins */
     coinIn-=speed*dt;
     if(coinIn<=0){spawnCoin();coinIn=560+Math.random()*520;}
-    coinList.forEach(c=>{c.y+=speed*dt;c.spin+=dt*7;});
-    coinList=coinList.filter(c=>{
-      if(c.y>H+40)return false;
+    for(let i=coinList.length-1;i>=0;i--){
+      const c=coinList[i];
+      c.y+=speed*dt;c.spin+=dt*7;
+      if(c.y>H+40){coinList.splice(i,1);continue;}
       if(Math.abs(c.x-player.x)<36&&Math.abs(c.y-player.y)<52){
         coins++;bonus+=50;
         floats.push({x:c.x,y:c.y-24,text:"+50",life:.9,c:"#facc15"});
         beep(988,.09,"square",.05);beep(1319,.16,"square",.05,.08);
-        haptic();return false;
+        haptic();coinList.splice(i,1);
       }
-      return true;
-    });
-    floats.forEach(f=>{f.y-=42*dt;f.life-=dt;});
-    floats=floats.filter(f=>f.life>0);
+    }
+    stepFx(dt);
     hud();
   }
-  function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
-  function drawCar(x,y,w,h,color,isPlayer,lean){
-    ctx.save();ctx.translate(Math.round(x),Math.round(y));
-    if(lean)ctx.rotate(lean);
-    px(-w/2+3,-h/2+7,w,h,"rgba(0,0,0,.4)");            /* shadow */
+  function update(dt){
+    if(state==="count"){
+      roadOff=(roadOff+120*dt)%96;
+      countT-=dt;
+      const n=Math.ceil(countT-.55);
+      if(n!==lastCount&&n>=0){lastCount=n;beep(n===0?880:440,.14,"square",.06);}
+      if(countT<=0){state="run";status("🏎️ GO GO GO!");jingle();startBtn();}
+      return;
+    }
+    if(state!=="run"){stepFx(dt);return;}
+    /* sub-step physics (max ~8ms) so fast frames can't tunnel
+       through traffic and motion stays even at any refresh rate */
+    let remaining=dt;
+    while(remaining>0&&state==="run"){
+      const sub=Math.min(remaining,1/120);
+      stepRun(sub);remaining-=sub;
+    }
+  }
+  /* ---- pre-rendered sprites & overlays (drawn once, blitted) ---- */
+  function px(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
+  const spriteCache={};
+  function carSprite(color,isPlayer){
+    const key=color+(isPlayer?"P":"");
+    if(spriteCache[key])return spriteCache[key];
+    const w=44,h=74,SS=2; /* sprite supersampled for crisp blits */
+    const c=document.createElement("canvas");
+    c.width=64*SS;c.height=96*SS;
+    const g=c.getContext("2d");g.scale(SS,SS);g.translate(32,48);
+    px(g,-w/2+3,-h/2+7,w,h,"rgba(0,0,0,.4)");
     [[-w/2-4,-h/2+8],[w/2-5,-h/2+8],[-w/2-4,h/2-24],[w/2-5,h/2-24]]
-      .forEach(p=>px(p[0],p[1],9,17,"#0a0a0a"));        /* wheels */
-    px(-w/2+5,-h/2,w-10,12,color);                      /* stepped nose */
-    px(-w/2,-h/2+10,w,h-20,color);                      /* body */
-    px(-w/2+5,h/2-12,w-10,12,color);
-    px(-w/2+4,-h/2+16,w-8,7,"rgba(255,255,255,.35)");   /* shine */
-    px(-w/2+7,-h/2+24,w-14,15,"#bae6fd");               /* windshield */
-    px(-w/2+7,-h/2+41,w-14,14,"#111827");               /* cabin */
-    px(-3,-h/2+4,6,h-8,isPlayer?"#fff":"rgba(0,0,0,.28)"); /* stripe */
-    px(-w/2+4,-h/2+2,9,6,"#fef08a");px(w/2-13,-h/2+2,9,6,"#fef08a");
-    px(-w/2+4,h/2-8,9,6,"#ef4444");px(w/2-13,h/2-8,9,6,"#ef4444");
-    if(isPlayer){px(-w/2-3,h/2-16,w+6,7,"#111827");    /* spoiler */
-      px(-w/2+3,h/2-10,6,8,"#111827");px(w/2-9,h/2-10,6,8,"#111827");}
+      .forEach(p=>px(g,p[0],p[1],9,17,"#0a0a0a"));
+    px(g,-w/2+5,-h/2,w-10,12,color);
+    px(g,-w/2,-h/2+10,w,h-20,color);
+    px(g,-w/2+5,h/2-12,w-10,12,color);
+    px(g,-w/2+4,-h/2+16,w-8,7,"rgba(255,255,255,.35)");
+    px(g,-w/2+7,-h/2+24,w-14,15,"#bae6fd");
+    px(g,-w/2+7,-h/2+41,w-14,14,"#111827");
+    px(g,-3,-h/2+4,6,h-8,isPlayer?"#fff":"rgba(0,0,0,.28)");
+    px(g,-w/2+4,-h/2+2,9,6,"#fef08a");px(g,w/2-13,-h/2+2,9,6,"#fef08a");
+    px(g,-w/2+4,h/2-8,9,6,"#ef4444");px(g,w/2-13,h/2-8,9,6,"#ef4444");
+    if(isPlayer){px(g,-w/2-3,h/2-16,w+6,7,"#111827");
+      px(g,-w/2+3,h/2-10,6,8,"#111827");px(g,w/2-9,h/2-10,6,8,"#111827");}
+    spriteCache[key]=c;return c;
+  }
+  const scanCv=document.createElement("canvas");
+  scanCv.width=W;scanCv.height=H;
+  const scanCtx=scanCv.getContext("2d");
+  scanCtx.fillStyle="rgba(0,0,0,.13)";
+  for(let y=0;y<H;y+=4)scanCtx.fillRect(0,y,W,1);
+  const GRASS_X=[0,24,W-24];
+  const grit=[];
+  for(let i=0;i<44;i++)grit.push({
+    x:ROAD_X+((i*67)%ROAD_W),y:(i*113)%H,c:i%3?"#3f3f46":"#52525b"});
+  function drawCar(x,y,color,isPlayer,lean){
+    ctx.save();ctx.translate(x,y); /* sub-pixel: no rounding judder */
+    if(lean)ctx.rotate(lean);
+    ctx.drawImage(carSprite(color,isPlayer),-32,-48,64,96);
     ctx.restore();
   }
   function chunky(text,x,y,size,color,align){
@@ -2390,47 +2565,45 @@ function initRoadRush(){
     ctx.fillStyle=color;ctx.fillText(text,x,y);
   }
   function draw(now){
+    ctx.setTransform(SCALE,0,0,SCALE,0,0);
     /* retro surroundings: checker grass + striped edges */
-    px(0,0,W,H,"#14532d");
-    for(let y=-48;y<H+48;y+=24)for(let x=0;x<W;x+=24)
-      if(((x+y)/24)%2===0&&(x<ROAD_X-14||x>ROAD_X+ROAD_W))
-        px(x,y+(roadOff%48),24,24,"#166534");
+    px(ctx,0,0,W,H,"#14532d");
+    const gOff=roadOff%48;
+    ctx.fillStyle="#166534";
+    for(let y=-48;y<H+48;y+=24)
+      for(const x of GRASS_X)
+        if(((x+y)/24)%2===0)ctx.fillRect(x,y+gOff,24,24);
     for(let y=-48;y<H+48;y+=24){
       const c=((y+Math.floor(roadOff/24)*24)/24)%2===0?"#dc2626":"#f8fafc";
-      px(ROAD_X-14,y+(roadOff%24),14,24,c);
-      px(ROAD_X+ROAD_W,y+(roadOff%24),14,24,c);
+      px(ctx,ROAD_X-14,y+(roadOff%24),14,24,c);
+      px(ctx,ROAD_X+ROAD_W,y+(roadOff%24),14,24,c);
     }
-    px(ROAD_X,0,ROAD_W,H,"#27272a");
-    for(let i=0;i<70;i++){                              /* pixel grit */
-      const gx=ROAD_X+((i*67)%ROAD_W),gy=((i*113+roadOff*2)%H);
-      px(gx,gy,4,4,i%3?"#3f3f46":"#52525b");
-    }
-    for(let l=1;l<4;l++)for(let y=-70;y<H+70;y+=76)
-      px(ROAD_X+LANE_W*l-4,y+(roadOff%76),8,42,l===2?"#facc15":"#f8fafc");
-    coinList.forEach(c=>{
+    px(ctx,ROAD_X,0,ROAD_W,H,"#27272a");
+    for(const g of grit)px(ctx,g.x,(g.y+roadOff*2)%H,4,4,g.c);
+    for(let l=1;l<4;l++)for(let y=-76;y<H+76;y+=76)
+      px(ctx,ROAD_X+LANE_W*l-4,y+(roadOff%76),8,42,l===2?"#facc15":"#f8fafc");
+    for(const c of coinList){
       const s=Math.abs(Math.cos(c.spin))*.75+.25;
       ctx.save();ctx.translate(c.x,c.y);ctx.scale(s,1);
-      px(-11,-11,22,22,"#a16207");px(-8,-8,16,16,"#facc15");
-      px(-3,-6,6,12,"#fef08a");ctx.restore();
-    });
-    cars.forEach(c=>drawCar(c.x,c.y,c.w,c.h,c.color,false,0));
+      px(ctx,-11,-11,22,22,"#a16207");px(ctx,-8,-8,16,16,"#facc15");
+      px(ctx,-3,-6,6,12,"#fef08a");ctx.restore();
+    }
+    for(const c of cars)drawCar(c.x,c.y,c.color,false,0);
     if(state!=="over")
-      drawCar(player.x,player.y,player.w,player.h,"#dc2626",true,
+      drawCar(player.x,player.y,"#dc2626",true,
         Math.max(-.07,Math.min(.07,player.vx/5200)));
-    sparks.forEach(p=>px(p.x-3,p.y-3,6,6,p.c));
-    floats.forEach(f=>chunky(f.text,f.x,f.y,15,f.c));
+    for(const p of sparks)px(ctx,p.x-3,p.y-3,6,6,p.c);
+    for(const f of floats)chunky(f.text,f.x,f.y,15,f.c);
     /* HUD strip */
-    px(0,0,W,34,"rgba(0,0,0,.72)");
+    px(ctx,0,0,W,34,"rgba(0,0,0,.72)");
     const kmh=state==="run"?Math.round((250+Math.min(310,elapsed*7))*
       (keys.boost?1.5:keys.brake?.55:1)/3.6):0;
     chunky(kmh+" KM/H",14,18,16,"#4ade80","left");
     chunky("🪙 "+coins,W-14,18,16,"#facc15","right");
-    /* scanlines */
-    ctx.fillStyle="rgba(0,0,0,.13)";
-    for(let y=0;y<H;y+=4)ctx.fillRect(0,y,W,1);
+    ctx.drawImage(scanCv,0,0,W,H); /* pre-rendered scanlines */
     const blink=Math.floor(now/480)%2===0;
     if(state==="ready"){
-      px(0,120,W,190,"rgba(0,0,0,.62)");
+      px(ctx,0,120,W,190,"rgba(0,0,0,.62)");
       chunky("ROAD RUSH",W/2,168,42,"#facc15");
       chunky("★ OLD CLASSIC ★",W/2,206,16,"#4ade80");
       if(blink)chunky("INSERT COIN",W/2,248,22,"#fff");
@@ -2439,11 +2612,11 @@ function initRoadRush(){
       const n=Math.ceil(countT-.55);
       chunky(n>0?String(n):"GO!",W/2,210,64,n>0?"#facc15":"#4ade80");
     }else if(state==="pause"){
-      px(0,170,W,120,"rgba(0,0,0,.62)");
+      px(ctx,0,170,W,120,"rgba(0,0,0,.62)");
       chunky("PAUSED",W/2,215,38,"#facc15");
       if(blink)chunky("PRESS RESUME",W/2,258,17,"#fff");
     }else if(state==="over"){
-      px(0,120,W,210,"rgba(0,0,0,.68)");
+      px(ctx,0,120,W,210,"rgba(0,0,0,.68)");
       chunky("GAME OVER",W/2,172,42,"#ef4444");
       chunky("SCORE "+rrScore(distance,bonus),W/2,224,24,"#fff");
       chunky("HI-SCORE "+best,W/2,258,19,"#facc15");
@@ -2451,65 +2624,81 @@ function initRoadRush(){
     }
   }
   function frame(ts){
+    if(disposed)return;
     raf=requestAnimationFrame(frame);
-    const dt=Math.min(.05,lastTs?(ts-lastTs)/1000:.016);
-    lastTs=ts;update(dt);draw(ts);
+    const dt=lastTs?Math.min(.05,(ts-lastTs)/1000):.016;
+    lastTs=ts;
+    try{update(dt);draw(ts);}
+    catch(e){ /* never freeze on a bad frame: pause, keep loop alive */
+      if(state==="run"||state==="count")pauseGame();
+    }
   }
   function canvasX(e){
-    const r=cv.getBoundingClientRect();
+    const r=dragRect||cv.getBoundingClientRect();
     return (e.clientX-r.left)*W/r.width;
   }
-  const onPointerDown=e=>{
+  cv.addEventListener("pointerdown",e=>{
     e.preventDefault();
     if(state==="ready"){begin();return;}
     if(state==="over"&&performance.now()-overAt>700){begin();return;}
-    if(state==="run")player.targetX=canvasX(e);
-  };
-  const onPointerMove=e=>{
-    if(state==="run"&&e.buttons){e.preventDefault();player.targetX=canvasX(e);}
-  };
-  cv.addEventListener("pointerdown",onPointerDown);
-  cv.addEventListener("pointermove",onPointerMove);
+    if(state==="pause"){toggleStart();return;}
+    if(state==="run"){
+      dragging=true;dragRect=cv.getBoundingClientRect();
+      try{cv.setPointerCapture(e.pointerId);}catch(err){}
+      player.targetX=canvasX(e);
+    }
+  });
+  cv.addEventListener("pointermove",e=>{
+    if(state==="run"&&dragging){e.preventDefault();player.targetX=canvasX(e);}
+  });
+  const endDrag=()=>{dragging=false;player.targetX=null;dragRect=null;};
+  cv.addEventListener("pointerup",endDrag);
+  cv.addEventListener("pointercancel",endDrag);
+  cv.addEventListener("lostpointercapture",endDrag);
   function bindHold(id,prop){
     const el=$(id);
     const set=v=>e=>{e.preventDefault();keys[prop]=v;
       el.classList.toggle("on",v);if(v)haptic();};
     el.addEventListener("pointerdown",set(true));
-    ["pointerup","pointerleave","pointercancel"].forEach(ev=>
-      el.addEventListener(ev,set(false)));
+    ["pointerup","pointerleave","pointercancel","lostpointercapture"]
+      .forEach(ev=>el.addEventListener(ev,set(false)));
     el.addEventListener("contextmenu",e=>e.preventDefault());
   }
   bindHold("rrLeft","left");bindHold("rrRight","right");
   bindHold("rrBoost","boost");bindHold("rrBrake","brake");
-  $("rrStart").onclick=toggleStart;
+  elStart.onclick=toggleStart;
   $("rrRestart").onclick=()=>{haptic();begin();};
-  $("rrMute").onclick=()=>{
+  elMute.onclick=()=>{
     muted=!muted;store.set("roadRushMuted",muted?1:0);hud();
     if(!muted)beep(880,.1,"square",.05);haptic();
   };
   const keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"boost",
     ArrowDown:"brake",a:"left",d:"right",w:"boost",s:"brake"};
   const keyFn=e=>{
-    const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];
+    const k=keyMap[e.key]||keyMap[(e.key||"").toLowerCase()];
     if(k){e.preventDefault();keys[k]=true;}
-    if(e.key===" "){e.preventDefault();toggleStart();}
+    if(e.key===" "&&!e.repeat){e.preventDefault();toggleStart();}
   };
   const keyUp=e=>{
-    const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];
+    const k=keyMap[e.key]||keyMap[(e.key||"").toLowerCase()];
     if(k)keys[k]=false;
   };
   const visFn=()=>{
-    if(document.hidden&&state==="run"){state="pause";startBtn();
-      status("⏸️ PAUSED — PRESS RESUME");}
+    if(document.hidden){pauseGame();clearInputs();}
+    else lastTs=0; /* no dt jump when the tab comes back */
   };
+  const blurFn=()=>clearInputs();
   document.addEventListener("keydown",keyFn);
   document.addEventListener("keyup",keyUp);
   document.addEventListener("visibilitychange",visFn);
+  window.addEventListener("blur",blurFn);
   setGameCleanup(()=>{
+    disposed=true;
     if(raf)cancelAnimationFrame(raf);raf=null;
     document.removeEventListener("keydown",keyFn);
     document.removeEventListener("keyup",keyUp);
     document.removeEventListener("visibilitychange",visFn);
+    window.removeEventListener("blur",blurFn);
     if(audioCtx)try{audioCtx.close();}catch(e){}
     state="ready";
   });
