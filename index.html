@@ -184,6 +184,22 @@
     box-shadow:0 6px 16px rgba(0,0,0,.18),inset 0 0 0 2px rgba(255,255,255,.55)}
   body[data-shape="hyper"] .tile{border-radius:27%;
     box-shadow:0 8px 18px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -10px 16px rgba(0,0,0,.12)}
+  .tile .tic{display:grid;place-items:center;width:100%;height:100%;line-height:1}
+  .tile .tic svg{width:58%;height:58%;display:block}
+  .tile[data-ic="emoji"] .tic{filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+  .tile[data-ic="pastel"] .tic{filter:saturate(.75) brightness(1.12) drop-shadow(0 4px 8px rgba(236,72,153,.35))}
+  .tile[data-ic="line"] .tic svg{fill:none;stroke:#7dd3fc;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(56,189,248,.65))}
+  .tile[data-ic="filled"] .tic svg{fill:rgba(255,247,237,.28);stroke:#fff7ed;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+  .tile[data-ic="royal"] .tic svg{fill:rgba(245,217,126,.3);stroke:#f5d97e;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 3px 7px rgba(0,0,0,.5))}
+  .tile[data-ic="bold"] .tic svg{fill:rgba(255,255,255,.32);stroke:#ffffff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .tile[data-ic="wave"] .tic svg{fill:rgba(255,255,255,.14);stroke:#a7f3ea;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .tile[data-ic="gold"] .tic svg{fill:none;stroke:#facc15;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 5px rgba(250,204,21,.45))}
+  .tile[data-ic="ice"] .tic svg{fill:rgba(14,165,233,.1);stroke:#0284c7;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tile[data-ic="neon"] .tic svg{fill:none;stroke:#00f5d4;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px #00f5d4) drop-shadow(0 0 12px rgba(0,245,212,.55))}
+  .tile[data-ic="tonal"] .tic svg{fill:color-mix(in srgb,var(--accent) 26%,transparent);stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .tile[data-ic="hyper"] .tic svg{fill:rgba(255,255,255,.3);stroke:#ffffff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 4px rgba(0,0,0,.22))}
+  .theme-prev .tp-icons{position:absolute;right:10px;bottom:8px;display:flex;gap:5px;z-index:1}
+  .theme-prev .tp-icons .tile{width:30px;height:30px;font-size:16px;border-radius:9px;box-shadow:0 4px 10px rgba(0,0,0,.3)}
   body.ios{letter-spacing:-.02em}
   body.ios .tile{border-radius:30%!important;clip-path:none!important;
     box-shadow:0 8px 20px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -10px 18px rgba(0,0,0,.14)}
@@ -864,7 +880,7 @@
     <p>Make MarsAi feel like yours. Saved on this device.</p></div>
   <div class="section"><div class="sec-head"><h2>Appearance</h2></div></div>
   <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,var(--accent),var(--accent2))">🎨</div>
-    <div><h3>Theme</h3><p id="themeNow">12 premium themes — background changes with each one.</p></div></div>
+    <div><h3>Theme</h3><p id="themeNow">12 premium themes · matching icons for each — background changes with each one.</p></div></div>
   <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#f59e0b,#b45309)">🔄</div>
     <div><h3>Auto rotate</h3><p>A new theme every time you open the app. Pick one below to keep it.</p></div>
     <button class="switch" id="autoThemeSw" aria-label="Auto rotate theme"></button></div>
@@ -1079,18 +1095,18 @@ const store={
       try{toast("Could not save on this device")}catch(_){}}}}
 };
 const THEMES=[
-  {id:"emerald",name:"Emerald Mars",icon:"🔥",desc:"Classic green sunburst",pattern:"sunburst",shape:"squircle",light:false,hero:["#0b3d24","#05170f"],accent:"#22c55e"},
-  {id:"midnight",name:"Midnight Blue",icon:"🌌",desc:"Blurry aurora starfield",pattern:"stars",shape:"circle",finish:"blur",light:false,hero:["#16408f","#050b1d"],accent:"#38bdf8"},
-  {id:"sunset",name:"Sunset Orange",icon:"🌇",desc:"Warm dusk glow",pattern:"sunburst",shape:"leaf",light:false,hero:["#c2410c","#431407"],accent:"#fb923c"},
-  {id:"royal",name:"Royal Purple",icon:"👑",desc:"Blurry royal violet",pattern:"dots",shape:"arch",finish:"blur",light:false,hero:["#6d28d9","#1e1b4b"],accent:"#c084fc"},
-  {id:"crimson",name:"Crimson",icon:"❤️",desc:"Bold red stripes",pattern:"stripes",shape:"sharp",light:false,hero:["#be123c","#4c0519"],accent:"#fb7185"},
-  {id:"ocean",name:"Ocean Teal",icon:"🌊",desc:"Teal waves",pattern:"waves",shape:"blob",light:false,hero:["#0f766e","#042f2e"],accent:"#2dd4bf"},
-  {id:"golden",name:"Golden Luxe",icon:"✨",desc:"Black & gold luxury",pattern:"stripes",shape:"ring",light:false,hero:["#a16207","#292005"],accent:"#facc15"},
-  {id:"sakura",name:"Sakura Glass",icon:"🌸",desc:"Glossy frosted pink · light",pattern:"petals",shape:"petal",finish:"glass",light:true,hero:["#ec4899","#9d174d"],accent:"#ec4899"},
-  {id:"arctic",name:"Arctic Glass",icon:"❄️",desc:"Glossy frosted ice · light",pattern:"grid",shape:"glass",finish:"glass",light:true,hero:["#0ea5e9","#075985"],accent:"#0284c7"},
-  {id:"cyber",name:"Cyber Neon",icon:"🤖",desc:"Neon grid on black",pattern:"grid",shape:"hex",light:false,hero:["#12303a","#000000"],accent:"#00f5d4"},
-  {id:"monet",name:"Monet · Material You",icon:"🎨",desc:"Dynamic pastel · tap a seed colour",pattern:"monet",shape:"monet",finish:"tonal",light:true,hero:["#7f67be","#4f378b"],accent:"#6750a4"},
-  {id:"xiaomi",name:"Xiaomi HyperOS",icon:"🟠",desc:"Clean white, orange, frosted blur",pattern:"hyper",shape:"hyper",finish:"hyper",light:true,hero:["#ff6900","#c24e00"],accent:"#ff6900"}];
+  {id:"emerald",ic:"emoji",name:"Emerald Mars",icon:"🔥",desc:"Classic green sunburst",pattern:"sunburst",shape:"squircle",light:false,hero:["#0b3d24","#05170f"],accent:"#22c55e"},
+  {id:"midnight",ic:"line",name:"Midnight Blue",icon:"🌌",desc:"Blurry aurora starfield",pattern:"stars",shape:"circle",finish:"blur",light:false,hero:["#16408f","#050b1d"],accent:"#38bdf8"},
+  {id:"sunset",ic:"filled",name:"Sunset Orange",icon:"🌇",desc:"Warm dusk glow",pattern:"sunburst",shape:"leaf",light:false,hero:["#c2410c","#431407"],accent:"#fb923c"},
+  {id:"royal",ic:"royal",name:"Royal Purple",icon:"👑",desc:"Blurry royal violet",pattern:"dots",shape:"arch",finish:"blur",light:false,hero:["#6d28d9","#1e1b4b"],accent:"#c084fc"},
+  {id:"crimson",ic:"bold",name:"Crimson",icon:"❤️",desc:"Bold red stripes",pattern:"stripes",shape:"sharp",light:false,hero:["#be123c","#4c0519"],accent:"#fb7185"},
+  {id:"ocean",ic:"wave",name:"Ocean Teal",icon:"🌊",desc:"Teal waves",pattern:"waves",shape:"blob",light:false,hero:["#0f766e","#042f2e"],accent:"#2dd4bf"},
+  {id:"golden",ic:"gold",name:"Golden Luxe",icon:"✨",desc:"Black & gold luxury",pattern:"stripes",shape:"ring",light:false,hero:["#a16207","#292005"],accent:"#facc15"},
+  {id:"sakura",ic:"pastel",name:"Sakura Glass",icon:"🌸",desc:"Glossy frosted pink · light",pattern:"petals",shape:"petal",finish:"glass",light:true,hero:["#ec4899","#9d174d"],accent:"#ec4899"},
+  {id:"arctic",ic:"ice",name:"Arctic Glass",icon:"❄️",desc:"Glossy frosted ice · light",pattern:"grid",shape:"glass",finish:"glass",light:true,hero:["#0ea5e9","#075985"],accent:"#0284c7"},
+  {id:"cyber",ic:"neon",name:"Cyber Neon",icon:"🤖",desc:"Neon grid on black",pattern:"grid",shape:"hex",light:false,hero:["#12303a","#000000"],accent:"#00f5d4"},
+  {id:"monet",ic:"tonal",name:"Monet · Material You",icon:"🎨",desc:"Dynamic pastel · tap a seed colour",pattern:"monet",shape:"monet",finish:"tonal",light:true,hero:["#7f67be","#4f378b"],accent:"#6750a4"},
+  {id:"xiaomi",ic:"hyper",name:"Xiaomi HyperOS",icon:"🟠",desc:"Clean white, orange, frosted blur",pattern:"hyper",shape:"hyper",finish:"hyper",light:true,hero:["#ff6900","#c24e00"],accent:"#ff6900"}];
 const MONET_SEEDS=[
   {id:"violet",dot:"#6750a4",vars:{"--bg":"#f4f0fa","--card":"#fdfaff","--card2":"#e9e2f5","--text":"#1d1a24","--muted":"#5d576e","--accent":"#6750a4","--accent2":"#7f67be","--line":"#d8cfee","--hero1":"#7f67be","--hero2":"#4f378b","--hero-sub":"#e9ddff"}},
   {id:"blue",dot:"#0b57d0",vars:{"--bg":"#eef4fb","--card":"#fbfdff","--card2":"#dbe9f9","--text":"#141c26","--muted":"#4f6072","--accent":"#0b57d0","--accent2":"#4285f4","--line":"#c2d7f2","--hero1":"#4285f4","--hero2":"#0842a0","--hero-sub":"#d3e3fd"}},
@@ -1133,7 +1149,7 @@ function renderThemePicker(){
       <span class="theme-check">✓</span>
       <span class="theme-prev" style="display:block;background:linear-gradient(150deg,${t.hero[0]},${t.hero[1]})">
         <span class="tp-ic">${t.icon}</span>
-        <span class="tp-dot" style="background:${t.accent}"></span></span>
+        <span class="tp-icons">${["ai","weather","sports"].map(id=>tileHTML(byId(id),t)).join("")}</span></span>
       <span class="theme-meta" style="display:block"><b>${esc(t.name)}</b>
         <small>${esc(t.desc)}</small></span></button>`).join("");
   grid.querySelectorAll(".theme-card").forEach(card=>card.onclick=()=>{
@@ -1181,6 +1197,8 @@ function applySettings(){
   if(iosSw)iosSw.classList.toggle("on",settings.iosStyle);
   const autoSw=document.getElementById("autoThemeSw");
   if(autoSw)autoSw.classList.toggle("on",settings.autoTheme);
+  if(document.getElementById("homeBody")&&document.getElementById("homeBody").children.length&&typeof renderHome==="function")renderHome();
+  if(document.getElementById("savedBody")&&document.getElementById("savedBody").children.length&&typeof renderSaved==="function")renderSaved();
   document.getElementById("hapticSw").classList.toggle("on",settings.haptic);
   document.getElementById("motionSw").classList.toggle("on",settings.motion);
 }
@@ -1265,11 +1283,97 @@ function sendToBot(payload,fallback){
   return false;
 }
 
+
+const GLYPH={
+ai:'<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13" r="1.3"/><circle cx="15" cy="13" r="1.3"/><path d="M9 17h6"/>',
+ocr:'<path d="M5 5h9M9.5 5v9M6 19l3.5-6L13 19M7.2 16.5h4.6M17 8h3M17 12h3M17 16h3"/>',
+speech:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+translator:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+summary:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
+yt:'<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.5 15 12l-4.5 2.5z"/>',
+ytmusic:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7M10 8.5c2-1.5 4-1 5 .5M10 15.5c2-1.5 4-1 5 .5"/>',
+x:'<path d="M4 4l16 16M20 4L4 20"/>',
+tiktok:'<path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.8"/><circle cx="16.5" cy="15" r="2.8"/>',
+instagram:'<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/>',
+facebook:'<path d="M14 21v-7h3l.5-4H14V7.5c0-1 .5-1.5 1.7-1.5H18V2.5h-3C12.5 2.5 11 4.2 11 6.8V10H8v4h3v7z"/>',
+linkedin:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v6M8 7.5v.1M12 17v-3.5a2.5 2.5 0 0 1 5 0V17"/>',
+pinterest:'<circle cx="12" cy="12" r="9"/><path d="M12 7c-2.5 0-4 1.8-4 3.8 0 1.3.7 2.2 1.7 2.2.5 0 .8-.3.9-.7l.4-1.6M12 7c2.2 0 3.6 1.5 3.6 3.4 0 2.3-1.4 4.1-3.3 4.1-.9 0-1.5-.5-1.5-1.2M10.8 13.5 9.5 20"/>',
+threads:'<circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a3.5 3.5 0 0 0 7 0V12a9 9 0 1 0-3.5 7.3"/>',
+thumb:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="M3 17l5.5-4.5 4 3.5L17 12l4 4"/>',
+gitrepo:'<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-5 3.5-8.5 5"/>',
+mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+crypto:'<path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 5-7"/>',
+swap:'<path d="M7 4L3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7"/>',
+mfs:'<rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6.5 10.5h.1M17.5 15h.1"/>',
+zakat:'<path d="M19 15.5A8.5 8.5 0 1 1 8.5 5 7 7 0 0 0 19 15.5z"/><path d="M17.5 3.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+law:'<path d="M12 4v16M7 20h10M12 6H5m7 0h7"/><path d="M5 6L2.5 12a3.4 3.4 0 0 0 5 0zM19 6l-2.5 6a3.4 3.4 0 0 0 5 0z"/>',
+education:'<path d="M4 10v4h3l6 5V5l-6 5z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M18.8 6.8a8 8 0 0 1 0 10.4"/>',
+story:'<path d="M12 6c-2-1.8-5-2.2-8-1.5v14c3-.7 6-.3 8 1.5 2-1.8 5-2.2 8-1.5v-14c-3-.7-6-.3-8 1.5zM12 6v14"/>',
+sports:'<circle cx="12" cy="12" r="9"/><path d="M12 8l3.2 2.3-1.2 3.7h-4L8.8 10.3zM12 3v5M20.5 9.5l-5.3.8M17.5 19.5 14 14M6.5 19.5 10 14M3.5 9.5l5.3.8"/>',
+weather:'<circle cx="8" cy="8" r="3.2"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M10 20h8.5a3.8 3.8 0 0 0 .6-7.5A5.5 5.5 0 0 0 8.6 14 3.4 3.4 0 0 0 10 20z"/>',
+prayer:'<path d="M4 21v-8a8 8 0 0 1 16 0v8z"/><path d="M12 5V2.5M2 21h20M10 21v-4a2 2 0 0 1 4 0v4"/>',
+reminders:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+games:'<rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M12 10v10M4 14h16M12 10c-3.5 0-5-1.5-5-3.5C7 4.8 8.3 4 9.5 4.6 11 5.3 12 8 12 10zM12 10c3.5 0 5-1.5 5-3.5 0-1.7-1.3-2.5-2.5-1.9C13 5.3 12 8 12 10z"/>',
+style:'<path d="M5 20L11 4l6 16M7.2 14h7.6M18.5 8l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',
+snake:'<path d="M4 18c5 0 3-5 8-5s3-5 7-5"/><circle cx="19.5" cy="8" r="1.6"/><path d="M5 18h.1"/>',
+ludo:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/>',
+game2048:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 4v16M4 12h16"/><path d="M6.5 8h3M14.5 16h3"/>',
+roadrush:'<path d="M5 16l1.8-6A2 2 0 0 1 8.7 8.5h6.6a2 2 0 0 1 1.9 1.5L19 16M4 16h16v4h-2.5M4 20h2.5M9 20h6"/><circle cx="7.5" cy="17.5" r="1.2"/><circle cx="16.5" cy="17.5" r="1.2"/>',
+brick:'<rect x="3" y="5" width="18" height="12" rx="1"/><path d="M3 9h18M3 13h18M9 5v4M15 5v4M6 9v4M12 9v4M18 9v4M9 13v4M15 13v4"/>',
+flappy:'<path d="M4 15c4 1 6-1 7-4l3-4 2 2.5c2.5.5 4 2 4 4.5-2.5 3.5-7 5.5-11 4.5z"/><circle cx="16" cy="9" r="1"/><path d="M7 13c1.5 1.8 4 2 6 .8"/>',
+memory:'<rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 6V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-2"/><path d="M9 10.5l.9 1.9 2.1.3-1.5 1.5.3 2.1L9 15.3l-1.8 1 .3-2.1L6 12.7l2.1-.3z"/>',
+unicorn:'<path d="M7 21c0-5 1-8 4-11l1-6 2.5 4.5C17.5 9.5 19 12 19 15c0 2-1.2 3.5-3 4l-.5 2M7 21h6"/><circle cx="14.5" cy="13" r="1"/>',
+brawl:'<path d="M7 11V6.5A2.5 2.5 0 0 1 12 5a2.5 2.5 0 0 1 5 1.5V11a7 7 0 0 1-2 5.2V20H9v-3.8A7 7 0 0 1 7 11z"/><path d="M7 11h10"/>',
+geodash:'<rect x="6" y="6" width="12" height="12" rx="2" transform="rotate(12 12 12)"/><path d="M3 21h18"/>',
+hillclimb:'<path d="M3 19c4-1 6-6 10-6 3 0 4 2 8 2"/><circle cx="8" cy="17" r="2.4"/><circle cx="16.5" cy="15.5" r="2.4"/><path d="M8 14.5 10 10h4l2 3"/>',
+shark:'<path d="M3 16c5-6 12-8 18-5-2 1-3 2.5-3.5 4.5C13 18 7 18.5 3 16z"/><path d="M11 10l1.5-4L15 9.5M8 15.5l1.5 1.5L11 15.5"/>',
+guitarmars:'<path d="M14 4l6 6M12.5 5.5 18.5 11.5 14 16a5.5 5.5 0 1 1-4.5-4.5z"/><circle cx="9.5" cy="14.5" r="2"/>',
+fallingmars:'<ellipse cx="12" cy="18" rx="8" ry="3"/><path d="M12 3v9M8 8.5 12 12.5 16 8.5"/>',
+monkeybox:'<circle cx="5" cy="10" r="2.5"/><circle cx="19" cy="10" r="2.5"/><circle cx="12" cy="12" r="7"/><circle cx="9.5" cy="11" r="1"/><circle cx="14.5" cy="11" r="1"/><path d="M9 15.5c1.8 1.2 4.2 1.2 6 0"/>',
+doodle:'<path d="M4 15a8 8 0 0 1 16 0z"/><path d="M2.5 15h19M12 7V4.5M9 20h6"/>',
+blockcraft:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>',
+roadtrip:'<path d="M6 21L10 3M18 21L14 3M12 6v2.5M12 11v2.5M12 16v2.5"/>',
+fun:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/><path d="M8 15c2.5 2 5.5 2 8 0"/>',
+space:'<path d="M12 2.5c3 2.5 4.5 6.5 4.5 11L12 17l-4.5-3.5C7.5 9 9 5 12 2.5z"/><circle cx="12" cy="9" r="2"/><path d="M7.5 13.5 4.5 18l3.5-.8M16.5 13.5 19.5 18l-3.5-.8M10.5 18c.5 1.8 2.5 1.8 3 0"/>',
+pdf:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M8.5 16.5c2-3.5 4.5-5 7-5.5-1 3-3 5-6 6"/>',
+scanner:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
+converter:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4.5h-4.5"/>',
+image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="M3 17l5.5-4.5 4 3.5L17 12l4 4M18.5 2.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/>',
+sticker:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+qr:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M13 13h3v3h-3zM20 13v3M13 20h3M17 17h3v3"/>',
+rich:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 2 2 .7-2 .7L5 20.5l-.7-2.1-2-.7 2-.7z"/>',
+decoder:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.8-1.2"/><circle cx="12" cy="15.5" r="1.6"/>',
+ip:'<circle cx="11" cy="11" r="7"/><path d="M4 11h14M11 4c2.4 2.8 2.4 11.2 0 14M11 4c-2.4 2.8-2.4 11.2 0 14"/><path d="M17.5 15.5c2 2.2 2 4.5 0 6.5-2-2-2-4.3 0-6.5z"/>',
+domain:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="2.6"/><path d="M13.9 14.5h5.2M16.5 11.9c1.2 1.4 1.2 3.8 0 5.2M16.5 11.9c-1.2 1.4-1.2 3.8 0 5.2"/>',
+coupon:'<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M13.5 6v2M13.5 11v2M13.5 16v2"/>',
+fake:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16.5c.8-1.6 5.2-1.6 6 0M14.5 9.5h4M14.5 13h4"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/>',
+management:'<path d="M12 3l7 2.5V11c0 5-3 8.5-7 10-4-1.5-7-5-7-10V5.5z"/><path d="M9 11.5l2.2 2.2L15.5 9.5"/>'};
+const IC_BG={emerald:t=>`linear-gradient(145deg,${t[3]})`,
+midnight:()=>"radial-gradient(circle at 30% 25%,#1d3a6e,#050b1d 75%)",
+sunset:t=>`linear-gradient(150deg,${t[3]})`,
+royal:()=>"linear-gradient(150deg,#4c1d95,#1e103d)",
+crimson:()=>"linear-gradient(150deg,#e11d48,#4c0519)",
+ocean:()=>"linear-gradient(150deg,rgba(45,212,191,.5),rgba(4,47,46,.92))",
+golden:()=>"linear-gradient(150deg,#292005,#0d0902)",
+sakura:()=>"linear-gradient(150deg,#fff0f6,#fbcfe8)",
+arctic:()=>"linear-gradient(150deg,#ffffff,#dbeafe)",
+cyber:()=>"linear-gradient(150deg,#101018,#000000)",
+monet:()=>"color-mix(in srgb,var(--accent) 20%,var(--card))",
+xiaomi:t=>"linear-gradient(150deg,"+String(t[3]).split(",")[0]+","+String(t[3]).split(",")[0]+")"};
+function tileHTML(t,theme){
+  const th=theme||curTheme(),ic=th.ic||"emoji";
+  const inner=(ic==="emoji"||ic==="pastel")?esc(t[2]):
+    `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[t[0]]||GLYPH.info}</svg>`;
+  return `<div class="tile" data-ic="${ic}" style="background:${IC_BG[th.id]?IC_BG[th.id](t):IC_BG.emerald(t)}"><span class="tic">${inner}</span></div>`;
+}
+
 function tile(t,plus){
   const b=document.createElement("button");b.className="tool";
   b.innerHTML=`${plus?'<span class="plus">'+(isSaved(t[0])?"−":"+")+"</span>":
     '<span class="tstar'+(isSaved(t[0])?" on":"")+'">'+(isSaved(t[0])?"⭐":"☆")+"</span>"}
-    <div class="tile" style="background:linear-gradient(145deg,${esc(t[3])})">${esc(t[2])}</div>
+    ${tileHTML(t)}
     <span>${esc(t[1])}</span>`;
   b.onclick=()=>openTool(t);
   const p=b.querySelector(".plus,.tstar");
@@ -1388,7 +1492,7 @@ function openTool(t,opts){
     <div class="tool-hero">
       <button class="back" onclick="goBack()">← Back</button>
       <button class="save-btn ${saved?"saved":""}" id="saveBtn">${saved?"🔖 Saved":"🔖 Save"}</button>
-      <div class="tile" style="background:linear-gradient(145deg,${esc(t[3])})">${esc(t[2])}</div>
+      ${tileHTML(t)}
       <h1>${esc(t[1])}</h1><p>${esc(t[7])}</p>
     </div>
     <div id="toolBody"></div>
