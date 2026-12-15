@@ -2054,8 +2054,10 @@ function wireTool(t){
       if(d.isBn&&d.main)html+=`<br>→ <b style="font-size:18px">${esc(d.main)}</b>`;
       if(pron)html+=`<br>🗣️ বাংলায় উচ্চারণ: <b>${esc(pron)}</b> <small>(আনুমানিক)</small>`;
       const auds=d.phonetics.filter(p=>p.audio);
-      if(auds.length)html+=`<div style="margin-top:8px">`+auds.map(p=>
-        `<button class="pron-aud" data-audio="${esc(p.audio)}" style="${chipStyle}">🔊 ${esc(p.label)}${p.text&&p.text!==ipa?" "+esc(p.text):""}</button>`).join("")+"</div>";
+      const btns=auds.length?auds:[{label:"🇬🇧 UK",text:"",audio:""},
+        {label:"🇺🇸 US",text:"",audio:""}];
+      html+=`<div style="margin-top:8px">`+btns.map(p=>
+        `<button class="pron-aud" data-audio="${esc(p.audio)}" data-lang="${p.label.includes("US")?"en-US":p.label.includes("AU")?"en-AU":"en-GB"}" style="${chipStyle}">🔊 ${esc(p.label)}${p.text&&p.text!==ipa?" "+esc(p.text):""}</button>`).join("")+"</div>";
       if(d.main||d.groups.length){
         html+=sec(d.isBn?"🇬🇧 English meaning":"🇧🇩 বাংলা অর্থ");
         if(d.main)html+=`<b style="font-size:17px">${esc(d.main)}</b>${d.rm&&!d.isBn?" <small>("+esc(d.rm)+")</small>":""}`;
@@ -2076,10 +2078,27 @@ function wireTool(t){
         `<button class="pron-chip" data-w="${esc(s)}" style="${chipStyle}">${esc(s)}</button>`).join("");
       html+=`<div style="margin-top:14px"><small>Tap to copy · dictionaryapi.dev + Google Translate</small></div>`;
       showRes("pronRes",html);
-      document.querySelectorAll(".pron-aud").forEach(b=>b.onclick=()=>{
-        try{const pr=new Audio(b.dataset.audio).play();
-          if(pr&&pr.catch)pr.catch(()=>toast("🔇 Audio could not play here"));
-        }catch(_){toast("🔇 Audio could not play here");}});
+      const playUrl=url=>new Promise((res,rej)=>{
+        const a=new Audio(url);let done=false;
+        const ok=()=>{if(!done){done=true;res();}};
+        const bad=()=>{if(!done){done=true;rej(new Error("audio"));}};
+        a.onplaying=ok;a.onerror=bad;
+        const pr=a.play();if(pr&&pr.catch)pr.catch(bad);
+        setTimeout(()=>{if(!done&&a.readyState<3)bad();},5000);});
+      document.querySelectorAll(".pron-aud").forEach(b=>b.onclick=async()=>{
+        const word=d.word||d.w,lang=b.dataset.lang||"en-GB";
+        const src=String(b.dataset.audio||"").replace(/^\/\//,"https://")
+          .replace(/^http:/,"https:");
+        const tts="https://translate.google.com/translate_tts?ie=UTF-8&q="
+          +encodeURIComponent(word)+"&tl="+lang+"&client=tw-ob";
+        try{if(src)await playUrl(src);else throw new Error("no audio");}
+        catch(e1){try{await playUrl(tts);}
+          catch(e2){
+            if(window.speechSynthesis){
+              speechSynthesis.cancel();
+              const u=new SpeechSynthesisUtterance(word);u.lang=lang;
+              speechSynthesis.speak(u);
+            }else toast("🔇 Audio could not play here");}}});
       document.querySelectorAll(".pron-chip").forEach(b=>b.onclick=()=>{
         $("pronWord").value=b.dataset.w;lookup(b.dataset.w);});
     };
