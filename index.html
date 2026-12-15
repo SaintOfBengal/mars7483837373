@@ -2365,7 +2365,7 @@ function initWeather(){
       haptic();toast("⚠️ Bot chat-এ subscribe হচ্ছে");
       const payload={action:"weather_sub",lat:place.latitude,lon:place.longitude,
         name:place.name,country:place.country||"",tz:data.timezone||place.timezone||"auto"};
-      const deep="wxsub_"+(+place.latitude).toFixed(4)+"_"+(+place.longitude).toFixed(4);
+      const deep="wxsub_"+Math.round(place.latitude*10000)+"_"+Math.round(place.longitude*10000);
       setTimeout(()=>sendToBot(payload,()=>openBot(deep)),650);
     };
   }
