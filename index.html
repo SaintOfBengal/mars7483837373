@@ -1752,7 +1752,7 @@ function downloaderPage(t){
   const isYt=t[0]==="yt";
   const noQuality=t[0]==="thumb"||t[0]==="gitrepo";
   const defQ=isYt?720:2160;
-  const qualities=isYt?[720,1080,480,360,2160]:[2160,1080,720,480,360];
+  const qualities=[2160,1080,720,480,360];
   return botBanner()+P("Paste your link",`
     <input class="txt" id="dlLink" placeholder="https://…" inputmode="url" maxlength="1000">
     ${noQuality?"":`<label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Quality (max)</label>
@@ -1763,7 +1763,10 @@ function downloaderPage(t){
     <button class="big-btn" id="dlBtn">⬇️ Download via bot</button>
     <div id="dlRes"></div>
     <p style="margin-top:12px">The bot downloads it and sends the file
-      to your bot chat. No server, no setup 🔥</p>`);
+      to your bot chat. No server, no setup 🔥<br>
+      <small>Telegram bots can't send over 50 MB — if your quality is
+      bigger, the bot sends the best quality that fits and labels it
+      in the caption. Audio only has no quality limit issue.</small></p>`);
 }
 ["yt","ytmusic","x","tiktok","instagram","facebook","linkedin",
  "pinterest","threads","thumb","gitrepo"].forEach(id=>{
@@ -2182,12 +2185,25 @@ function wireV4(t){
       const quality=qEl?parseInt(qEl.value,10)||720:720;
       const audioEl=$("dlAudio");
       const audioOnly=t[0]==="ytmusic"||!!(audioEl&&audioEl.checked);
-      res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — the file will arrive in your bot chat.</div>`;
+      res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — the ${audioOnly?"audio":quality+"p file"} will arrive in your bot chat.</div>`;
       sendToBot({action:"download",url:link,tool:t[0],
                  audio_only:audioOnly,quality:quality},()=>{
-        copyText(link);
-        res.innerHTML=`<div class="result" style="display:block">📋 Link copied — opening the bot, paste it in chat and the download starts. Tip: open the app from the 🌐 button in the bot chat for one-tap downloads.</div>`;
-        setTimeout(()=>openBot(t[5]),600);
+        /* Non-keyboard launch: carry quality + audio mode in a
+           real command (bare link used to mean always 720p).
+           Short commands auto-run via deep link; long ones are
+           copied whole for pasting. */
+        const cmdMap={yt:"/yt",ytmusic:"/song",x:"/x",tiktok:"/tik",
+          instagram:"/ig",facebook:"/fb",linkedin:"/li",
+          pinterest:"/pn",threads:"/tdl",thumb:"/thumb",
+          gitrepo:"/git",dl:"/dl",song:"/song"};
+        let cmd;
+        if(audioOnly&&(t[0]==="yt"||t[0]==="ytmusic"))
+          cmd="/song "+link;
+        else if(t[0]==="yt"||t[0]==="dl")
+          cmd=(cmdMap[t[0]]||"/dl")+" "+quality+" "+link;
+        else cmd=(cmdMap[t[0]]||"/dl")+" "+link;
+        res.innerHTML=`<div class="result" style="display:block">⬇️ Opening the bot — ${audioOnly?"audio":quality+"p"} download starts there. If it asks, paste the copied command. Tip: open the app from the 🌐 button in the bot chat for one-tap downloads.</div>`;
+        cmdOpen(cmd);
       });
     });
   }
