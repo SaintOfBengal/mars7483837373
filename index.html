@@ -526,7 +526,7 @@ const T=[
 ["thumb","YT Thumbnail","🖼️","#f43f5e,#9f1239","Downloaders","youtube","download","Grab any YouTube thumbnail in full size.",["/thumb <link>"]],
 ["gitrepo","GitHub Repository","🐙","#64748b,#1e293b","Downloaders","github","download","Download a whole GitHub repo as ZIP.",["/git <repo link>"]],
 ["mail","Temporary Email","✉️","#f59e0b,#b45309","Temp mail","mail","generic","Disposable inbox for sign-ups and OTPs. Private chat only.",["/mail"]],
-["crypto","Price Ticker","📈","#22c55e,#166534","Crypto & money","crypto","generic","Live crypto price vs USDT/BTC. Charts, market and P2P rates: /price, /mkt, /p2p in the bot.",["/price btc","/mkt","/p2p"]],
+["crypto","Price Ticker","📈","#22c55e,#166534","Crypto & money","crypto","generic","Live crypto price in BDT 🇧🇩, USD and 160+ world currencies. Charts, market and P2P rates: /price, /mkt, /p2p in the bot.",["/price btc","/mkt","/p2p"]],
 ["swap","Crypto Converter","⇄","#3b82f6,#1d4ed8","Crypto & money","crypto","generic","Convert between coins and Taka instantly.",["/swap 1 btc usdt"]],
 ["mfs","bKash / Nagad","💸","#e2136e,#9d174d","Crypto & money","mfs","generic","Cash-out charge calculator for bKash, Nagad and Rocket.",["/bkash 28000","/nagad 5000"]],
 ["zakat","Zakat","🕌","#059669,#064e3b","Crypto & money","zakat","generic","Zakat calculator (fixed gold/silver estimate). Live rates: /zakat in the bot.",["/zakat"]],
@@ -1159,7 +1159,19 @@ crypto:t=>P("Live price",`
   <div class="row2"><div><label>Coin</label><select id="coinSel">
     ${["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","TRX","LTC","TON"].map(c=>`<option>${c}</option>`).join("")}
   </select></div><button class="swap" id="coinGo">↻</button>
-  <div><label>Against</label><select id="coinQuote"><option>USDT</option><option>BTC</option></select></div></div>
+  <div><label>Against</label><select id="coinQuote">
+    <optgroup label="Popular">
+      <option value="BDT">🇧🇩 BDT — Bangladeshi Taka</option>
+      <option value="USD">USD — US Dollar</option>
+      <option value="EUR">EUR — Euro</option>
+      <option value="GBP">GBP — British Pound</option>
+      <option value="INR">INR — Indian Rupee</option>
+    </optgroup>
+    <optgroup label="Crypto">
+      <option>USDT</option><option>BTC</option><option>ETH</option><option>BNB</option>
+    </optgroup>
+    <optgroup label="All currencies" id="coinQuoteAll"></optgroup>
+  </select></div></div>
   ${resultBox("coinRes",1)}`),
 
 swap:t=>P("Convert",`
@@ -1364,27 +1376,121 @@ function wireTool(t){
     });
   }
   if(t[0]==="crypto"){
+    const CRYPTO_Q=["USDT","BTC","ETH","BNB"];
+    const SYM={BDT:"৳",USD:"$",EUR:"€",GBP:"£",INR:"₹",JPY:"¥",CNY:"¥",
+      PKR:"₨",AED:"د.إ ",AUD:"A$",CAD:"C$",CHF:"CHF ",SGD:"S$",
+      MYR:"RM",THB:"฿",KRW:"₩",RUB:"₽",TRY:"₺",SAR:"﷼ ",QAR:"﷼ ",
+      KWD:"د.ك ",NPR:"रू",LKR:"Rs ",MMK:"K ",PHP:"₱",IDR:"Rp",VND:"₫"};
+    /* Fiat formatting: BDT/INR lakh grouping (1,23,456), big
+       values 0dp, normal 2dp, tiny values keep significance.
+       Crypto quotes (BTC etc.) keep up to 8dp. */
+    const fmtQ=(v,q)=>{
+      if(!isFinite(v))return "—";
+      const a=Math.abs(v);
+      if(CRYPTO_Q.indexOf(q)>=0){
+        if(a!==0&&a<0.0001)return v.toPrecision(4);
+        return v.toLocaleString("en-US",{maximumFractionDigits:8});}
+      const loc=(q==="BDT"||q==="INR"||q==="PKR"||q==="NPR"||q==="LKR")
+        ?"en-IN":"en-US";
+      if(a>=10000)return v.toLocaleString(loc,{maximumFractionDigits:0});
+      if(a>=1)return v.toLocaleString(loc,
+        {minimumFractionDigits:2,maximumFractionDigits:2});
+      if(a===0)return "0";
+      return v.toPrecision(4);};
+    const show=(v,q)=>`${SYM[q]||""}${fmtQ(v,q)}${SYM[q]?"":" "+q}`;
+    /* FX rates (per 1 USD), cached 10 min. open.er-api.com sends
+       ACAO:* (verified); Binance P2P sends no CORS header, so BDT
+       here is the official USD rate — labelled as such. */
+    const fxRates=async()=>{
+      const c=store.get("fx",null);
+      if(c&&c.rates&&Date.now()-c.t<600000)return c.rates;
+      try{
+        const fx=await (await fetchT(
+          "https://open.er-api.com/v6/latest/USD")).json();
+        if(!fx||!fx.rates||!isFinite(parseFloat(fx.rates.BDT)))
+          throw new Error("fx");
+        store.set("fx",{t:Date.now(),rates:fx.rates});
+        return fx.rates;
+      }catch(e){return c&&c.rates?c.rates:null;}
+    };
+    let fxPromise=null;
+    const getFx=()=>fxPromise||(fxPromise=fxRates());
+    /* Fill "All currencies" with every ISO code the FX source
+       supports (160+), popular ones already grouped on top. */
+    const fillQuotes=rates=>{
+      const grp=$("coinQuoteAll");
+      if(!grp||grp.childElementCount||!rates)return;
+      const pop=["BDT","USD","EUR","GBP","INR"];
+      let names=null;
+      try{names=new Intl.DisplayNames(["en"],{type:"currency"});}
+      catch(e){}
+      Object.keys(rates).sort().forEach(code=>{
+        if(pop.indexOf(code)>=0)return;
+        const o=document.createElement("option");
+        o.value=code;
+        let nm="";try{nm=names?names.of(code):"";}catch(e){}
+        o.textContent=code+(nm&&nm!==code?" — "+nm:"");
+        grp.appendChild(o);});
+    };
+    const savedQ=store.get("coinQuote","USDT");
+    /* A saved all-currencies quote (e.g. JPY) is not in the select
+       until fillQuotes runs — keep it pending, don't lose it. */
+    let pendingQ=(typeof savedQ==="string"&&savedQ)?savedQ:"USDT";
+    $("coinQuote").value=pendingQ;
     const load=async()=>{
       const tok=reqToken("crypto");
-      const coin=$("coinSel").value,quote=$("coinQuote").value;
+      const coin=$("coinSel").value;
+      let quote=$("coinQuote").value||pendingQ||"USDT";
+      store.set("coinQuote",quote);
       if(coin===quote){
         showRes("coinRes",`<b style="font-size:22px">1</b> ${quote}<br><small>Same coin — pick a different pair.</small>`);
         return;
       }
-      const sym=coin+quote;
       showRes("coinRes","Loading…");
       try{
-        const d=await (await fetchT("https://data-api.binance.vision/api/v3/ticker/24hr?symbol="+sym)).json();
+        const [d,rates]=await Promise.all([
+          (await fetchT("https://data-api.binance.vision/api/v3/ticker/24hr?symbol="+coin+"USDT")).json(),
+          getFx()]);
         if(!reqFresh("crypto",tok))return;
-        if(!isFinite(parseFloat(d.lastPrice)))throw new Error("bad price");
-        const ch=parseFloat(d.priceChangePercent);
-        showRes("coinRes",`<b style="font-size:22px">${fmtNum(parseFloat(d.lastPrice))}</b> ${quote}
+        fillQuotes(rates);
+        /* A saved all-currencies quote only exists in the select
+           after fillQuotes — restore it now. */
+        if($("coinQuote").value!==quote){
+          $("coinQuote").value=quote;
+          if($("coinQuote").value!==quote)quote="USDT";
+          else return load();
+        }
+        const last=parseFloat(d.lastPrice),hi=parseFloat(d.highPrice),
+          lo=parseFloat(d.lowPrice),ch=parseFloat(d.priceChangePercent);
+        if(!isFinite(last)||last<=0)throw new Error("bad price");
+        let factor=1,note="";
+        if(quote==="USDT"){factor=1;}
+        else if(CRYPTO_Q.indexOf(quote)>=0){
+          const qp=parseFloat((await (await fetchT(
+            "https://data-api.binance.vision/api/v3/ticker/price?symbol="
+            +quote+"USDT")).json()).price);
+          if(!reqFresh("crypto",tok))return;
+          if(!isFinite(qp)||qp<=0)throw new Error("bad quote");
+          factor=1/qp;
+        }else if(rates&&isFinite(parseFloat(rates[quote]))){
+          factor=parseFloat(rates[quote]);
+          note=quote==="BDT"
+            ?`<br><small>1 USD = ৳${fmtQ(factor,"BDT")} · official rate — Binance P2P rate may differ, see /p2p in the bot</small>`
+            :`<br><small>1 USD = ${show(factor,quote)} · live FX rate</small>`;
+        }else{
+          /* FX down and no cache: honest USDT fallback. */
+          quote="USDT";factor=1;
+          note=`<br><small>⚠️ Currency rate unavailable right now — showing USDT. Try again in a bit.</small>`;
+        }
+        showRes("coinRes",`<b style="font-size:22px">${show(last*factor,quote)}</b> ${quote}
           <br>${ch>=0?"🟢":"🔴"} ${ch.toFixed(2)}% (24h)<br>
-          <small>High ${fmtNum(parseFloat(d.highPrice))} · Low ${fmtNum(parseFloat(d.lowPrice))} · tap to copy</small>`);
+          <small>High ${show(hi*factor,quote)} · Low ${show(lo*factor,quote)} · tap to copy</small>${note}`);
       }catch(e){if(reqFresh("crypto",tok))
         showRes("coinRes","Price failed — check connection, or /price in the bot.");}
     };
-    on("coinGo",load);$("coinSel").onchange=load;$("coinQuote").onchange=load;load();
+    on("coinGo",load);$("coinSel").onchange=load;
+    $("coinQuote").onchange=()=>{pendingQ=$("coinQuote").value;load();};
+    load();
   }
   if(t[0]==="swap"){
     on("swSwap",()=>{const a=$("swFrom").value;$("swFrom").value=$("swTo").value;$("swTo").value=a;});
