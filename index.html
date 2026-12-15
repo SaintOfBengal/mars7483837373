@@ -1172,7 +1172,7 @@ crypto:t=>P("Live price",`
     </optgroup>
     <optgroup label="All currencies" id="coinQuoteAll"></optgroup>
   </select></div></div>
-  ${resultBox("coinRes",1)}`),
+  ${resultBox("coinRes",1)}${resultBox("coinStats",1)}`),
 
 swap:t=>P("Convert",`
   <label style="font-size:13px;color:var(--muted)">Amount</label>
@@ -1437,6 +1437,84 @@ function wireTool(t){
        until fillQuotes runs — keep it pending, don't lose it. */
     let pendingQ=(typeof savedQ==="string"&&savedQ)?savedQ:"USDT";
     $("coinQuote").value=pendingQ;
+    /* Stats: ATH/ATL + 24h/7d/30d/1y changes. CoinGecko free API
+       sends ACAO:* (verified live); cached 10 min per coin. If it
+       is down/rate-limited, changes come from Binance daily
+       klines and ATH/ATL is honestly marked unavailable — never
+       invented numbers. ATH/ATL are USD at source, converted by
+       the same factor as the live price. */
+    const CG_ID={BTC:"bitcoin",ETH:"ethereum",BNB:"binancecoin",
+      SOL:"solana",XRP:"ripple",DOGE:"dogecoin",ADA:"cardano",
+      TRX:"tron",LTC:"litecoin",TON:"the-open-network"};
+    const pct=v=>{
+      if(!isFinite(v))return "—";
+      const c=v>=0?"#22c55e":"#ef4444";
+      return `<span style="color:${c}">${v>=0?"▲":"▼"} ${v>=0?"+":""}${v.toFixed(2)}%</span>`;};
+    const fmtDate=s=>{
+      const d=new Date(s);
+      return isNaN(d)?"":d.toLocaleDateString("en-GB",
+        {day:"numeric",month:"short",year:"numeric"});};
+    const renderStats=(coin,quote,factor,s,note)=>{
+      const rows=[`<b>📊 ${coin} stats</b>`];
+      if(s.ath>0)rows.push(`🏆 All-Time High: <b>${show(s.ath*factor,quote)}</b> ${quote}`+
+        (s.athDate?` · ${fmtDate(s.athDate)}`:"")+
+        (isFinite(s.athChg)?`<br><small>${pct(s.athChg)} from ATH</small>`:""));
+      if(s.atl>0)rows.push(`📉 All-Time Low: <b>${show(s.atl*factor,quote)}</b> ${quote}`+
+        (s.atlDate?` · ${fmtDate(s.atlDate)}`:""));
+      rows.push(`24h ${pct(s.ch24)} · 7d ${pct(s.ch7)}<br>30d ${pct(s.ch30)} · 1y ${pct(s.ch1y)}`);
+      rows.push(`<small>${note} · tap to copy</small>`);
+      showRes("coinStats",rows.join("<br>"));};
+    const loadStats=async(coin,quote,factor,ch24,tok)=>{
+      showRes("coinStats","Loading stats…");
+      const key="cgstats_"+coin;
+      const cached=store.get(key,null);
+      if(cached&&cached.s&&Date.now()-cached.t<600000){
+        if(reqFresh("crypto",tok))
+          renderStats(coin,quote,factor,cached.s,
+            "ATH/ATL via CoinGecko, converted to "+quote);
+        return;}
+      try{
+        const id=CG_ID[coin];if(!id)throw new Error("no id");
+        const d=await (await fetchT("https://api.coingecko.com/api/v3/coins/"
+          +id+"?localization=false&tickers=false&community_data=false"
+          +"&developer_data=false&sparkline=false")).json();
+        const m=d&&d.market_data;if(!m)throw new Error("bad stats");
+        const usd=o=>o&&isFinite(parseFloat(o.usd))?parseFloat(o.usd):NaN;
+        const s={ath:usd(m.ath),atl:usd(m.atl),
+          athDate:m.ath_date&&m.ath_date.usd,atlDate:m.atl_date&&m.atl_date.usd,
+          athChg:usd(m.ath_change_percentage),
+          ch24:parseFloat(m.price_change_percentage_24h),
+          ch7:parseFloat(m.price_change_percentage_7d),
+          ch30:parseFloat(m.price_change_percentage_30d),
+          ch1y:parseFloat(m.price_change_percentage_1y)};
+        if(!(s.ath>0))throw new Error("bad ath");
+        store.set(key,{t:Date.now(),s});
+        if(reqFresh("crypto",tok))
+          renderStats(coin,quote,factor,s,
+            "ATH/ATL via CoinGecko, converted to "+quote);
+      }catch(e){
+        if(!reqFresh("crypto",tok))return;
+        if(cached&&cached.s){ /* stale cache beats nothing */
+          renderStats(coin,quote,factor,cached.s,
+            "ATH/ATL via CoinGecko (cached), converted to "+quote);
+          return;}
+        try{ /* Binance klines fallback for changes */
+          const k=await (await fetchT(
+            "https://data-api.binance.vision/api/v3/klines?symbol="
+            +coin+"USDT&interval=1d&limit=365")).json();
+          if(!reqFresh("crypto",tok))return;
+          if(!Array.isArray(k)||k.length<31)throw new Error("klines");
+          const last=parseFloat(k[k.length-1][4]);
+          const ago=n=>parseFloat(k[Math.max(0,k.length-1-n)][4]);
+          const chg=(a,b)=>a>0&&b>0?(a/b-1)*100:NaN;
+          renderStats(coin,quote,factor,
+            {ch24,ch7:chg(last,ago(7)),ch30:chg(last,ago(30)),
+             ch1y:chg(last,parseFloat(k[0][1]))},
+            "⚠️ ATH/ATL unavailable right now — changes via Binance");
+        }catch(e2){if(reqFresh("crypto",tok))
+          showRes("coinStats","Stats unavailable right now — try again in a bit.");}
+      }
+    };
     const load=async()=>{
       const tok=reqToken("crypto");
       const coin=$("coinSel").value;
@@ -1444,6 +1522,7 @@ function wireTool(t){
       store.set("coinQuote",quote);
       if(coin===quote){
         showRes("coinRes",`<b style="font-size:22px">1</b> ${quote}<br><small>Same coin — pick a different pair.</small>`);
+        const st=$("coinStats");if(st)st.style.display="none";
         return;
       }
       showRes("coinRes","Loading…");
@@ -1485,8 +1564,10 @@ function wireTool(t){
         showRes("coinRes",`<b style="font-size:22px">${show(last*factor,quote)}</b> ${quote}
           <br>${ch>=0?"🟢":"🔴"} ${ch.toFixed(2)}% (24h)<br>
           <small>High ${show(hi*factor,quote)} · Low ${show(lo*factor,quote)} · tap to copy</small>${note}`);
-      }catch(e){if(reqFresh("crypto",tok))
-        showRes("coinRes","Price failed — check connection, or /price in the bot.");}
+        loadStats(coin,quote,factor,ch,tok);
+      }catch(e){if(reqFresh("crypto",tok)){
+        showRes("coinRes","Price failed — check connection, or /price in the bot.");
+        const st=$("coinStats");if(st)st.style.display="none";}}
     };
     on("coinGo",load);$("coinSel").onchange=load;
     $("coinQuote").onchange=()=>{pendingQ=$("coinQuote").value;load();};
