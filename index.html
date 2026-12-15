@@ -2244,25 +2244,41 @@ BUILDERS.law=t=>botBanner()+P("Find a section",`
   <p style="margin-top:10px">Tap an Act to select it, then type a section — or tap with a section filled to read it.</p>`);
 
 /* Downloaders — link goes to the bot, file arrives in chat */
+const AUDIO_FORMATS=[["mp3-128","🎵 MP3 128 kbps"],["mp3-192","🎵 MP3 192 kbps"],
+  ["mp3-320","🎵 MP3 320 kbps"],["opus","🎧 Opus (best/original)"],
+  ["m4a","🎧 M4A/AAC"],["flac","💿 FLAC (from best source)"],
+  ["wav","💿 WAV (from best source)"]];
+function audioFormatSelect(id,hidden){
+  return `<div id="${id}Wrap" ${hidden?'style="display:none"':""}>
+    <label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Audio quality / format</label>
+    <select id="${id}">${AUDIO_FORMATS.map(f=>
+      `<option value="${f[0]}" ${f[0]==="mp3-192"?"selected":""}>${f[1]}</option>`).join("")}</select></div>`;
+}
 function downloaderPage(t){
   const isYt=t[0]==="yt";
+  const isMusic=t[0]==="ytmusic";
   const noQuality=t[0]==="thumb"||t[0]==="gitrepo";
   const defQ=isYt?720:2160;
   const qualities=[2160,1080,720,480,360];
   return botBanner()+P("Paste your link",`
-    <input class="txt" id="dlLink" placeholder="https://…" inputmode="url" maxlength="1000">
-    ${noQuality?"":`<label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Quality (max)</label>
+    <input class="txt" id="dlLink" placeholder="${isMusic?"Song name or https://…":"https://…"}" inputmode="url" maxlength="1000">
+    ${isMusic?audioFormatSelect("dlAudioFmt",false)
+      :noQuality?"":`<label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Quality (max)</label>
     <select id="dlQuality">${qualities.map(q=>
       `<option value="${q}" ${q===defQ?"selected":""}>${q}p${q===2160?" (4K)":""}</option>`).join("")}</select>`}
     ${isYt?`<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px">
-      <input type="checkbox" id="dlAudio" style="width:20px;height:20px"> 🎵 Audio only</label>`:""}
+      <input type="checkbox" id="dlAudio" style="width:20px;height:20px"
+        onchange="document.getElementById('dlAudioFmtWrap').style.display=this.checked?'block':'none'"> 🎵 Audio only</label>
+      ${audioFormatSelect("dlAudioFmt",true)}`:""}
     <button class="big-btn" id="dlBtn">⬇️ Download via bot</button>
     <div id="dlRes"></div>
     <p style="margin-top:12px">The bot downloads it and sends the file
       to your bot chat. No server, no setup 🔥<br>
       <small>Telegram bots can't send over 50 MB — if your quality is
       bigger, the bot sends the best quality that fits and labels it
-      in the caption. Audio only has no quality limit issue.</small></p>`);
+      in the caption. FLAC/WAV from YouTube is a lossless
+      container of a lossy source — bigger file, same sound;
+      over 50 MB the bot sends MP3 320 and labels it.</small></p>`);
 }
 ["yt","ytmusic","x","tiktok","instagram","facebook","linkedin",
  "pinterest","threads","thumb","gitrepo"].forEach(id=>{
@@ -2691,9 +2707,13 @@ function wireV4(t){
       const quality=qEl?parseInt(qEl.value,10)||720:720;
       const audioEl=$("dlAudio");
       const audioOnly=t[0]==="ytmusic"||!!(audioEl&&audioEl.checked);
-      res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — the ${audioOnly?"audio":quality+"p file"} will arrive in your bot chat.</div>`;
+      const fmtEl=$("dlAudioFmt");
+      const audioFormat=(audioOnly&&fmtEl)?fmtEl.value:"mp3-192";
+      const fmtLabel=(AUDIO_FORMATS.find(f=>f[0]===audioFormat)||[])[1]||"audio";
+      res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — the ${audioOnly?fmtLabel:quality+"p file"} will arrive in your bot chat.</div>`;
       sendToBot({action:"download",url:shortLink(link),tool:t[0],
-                 audio_only:audioOnly,quality:quality},()=>{
+                 audio_only:audioOnly,quality:quality,
+                 audio_format:audioFormat},()=>{
         /* Non-keyboard launch: quality + audio mode ride a
            real command; shortLink canonicalizes the URL and
            cmdOpen deflates if needed — always auto-runs. */
@@ -2707,11 +2727,11 @@ function wireV4(t){
         const short=shortLink(link).replace(/^https:\/\/(www\.)?/,"");
         let cmd;
         if(audioOnly&&(t[0]==="yt"||t[0]==="ytmusic"))
-          cmd="/song "+short;
+          cmd="/song "+audioFormat+" "+short;
         else if(t[0]!=="thumb"&&t[0]!=="gitrepo")
           cmd=(cmdMap[t[0]]||"/dl")+" "+quality+" "+short;
         else cmd=(cmdMap[t[0]]||"/dl")+" "+short;
-        res.innerHTML=`<div class="result" style="display:block">⬇️ Opening the bot — ${audioOnly?"audio":quality+"p"} download starts there automatically.</div>`;
+        res.innerHTML=`<div class="result" style="display:block">⬇️ Opening the bot — ${audioOnly?fmtLabel:quality+"p"} download starts there automatically.</div>`;
         cmdOpen(cmd);
       });
     });
