@@ -555,7 +555,7 @@ const T=[
 ["mfs","bKash / Nagad","💸","#e2136e,#9d174d","Crypto & money","mfs","generic","Cash-out charge calculator for bKash, Nagad and Rocket.",["/bkash 28000","/nagad 5000"]],
 ["zakat","Zakat","🕌","#059669,#064e3b","Crypto & money","zakat","generic","Zakat calculator with live BAJUS gold/silver rates (22K/21K/18K/traditional), Nisab check, assets + debts.",["/zakat"]],
 ["law","BD Law","⚖️","#16a34a,#14532d","Study & Law","law","generic","Every law of Bangladesh, section by section — official text arrives in your bot chat, in the language you pick.",["/law pc 302","/law const 102","/law search labour"]],
-["education","Pronunciation","🔊","#818cf8,#4338ca","Study & Law","education","generic","Word pronunciation and meanings for study.",["/pron <word>"]],
+["education","Pronunciation","🔊","#818cf8,#4338ca","Study & Law","education","generic","Full dictionary: Bangla meaning, pronunciation, examples, synonyms — English or বাংলা word.",["/pron <word>"]],
 ["story","Bengali Story","📖","#a855f7,#6b21a8","Study & Law","story","generic","Classic Bengali গল্প / উপন্যাস as free PDFs — 113 authors.",["/story","/story Gora"]],
 ["sports","Live Sports","⚽","#22c55e,#15803d","Life","sports","generic","Football league scores here. Cricket, WWE and Big Match Alerts: /sports in the bot.",["/sports","/live","/matchalerts on"]],
 ["weather","Weather","🌦️","#38bdf8,#0369a1","Life","weather","generic","Current weather for any city, Dhaka by default. 7/15-day cards: /weather in the bot.",["/weather","/weather Chittagong"]],
@@ -1518,9 +1518,10 @@ zakat:t=>P("Zakat calculator",`
   <p style="margin-top:10px">Nisab = 85g gold / 595g silver. Rates update live from BAJUS when reachable.</p>`),
 
 education:t=>P("Look up a word",`
-  <input class="txt" id="pronWord" placeholder="e.g. schedule">
+  <input class="txt" id="pronWord" placeholder="English or বাংলা — e.g. schedule / বই">
   <button class="big-btn" id="pronGo">🔊 Pronunciation & meaning</button>
-  ${resultBox("pronRes",1)}`),
+  ${resultBox("pronRes",1)}
+  <p style="margin-top:10px">🇧🇩 বাংলা অর্থ, উদাহরণ বাক্য, synonym — সব এক জায়গায়। Tap result to copy.</p>`),
 
 sports:t=>P("Live football",`
   <label style="font-size:13px;color:var(--muted)">League</label>
@@ -2002,29 +2003,164 @@ function wireTool(t){
     });
   }
   if(t[0]==="education"){
-    on("pronGo",async()=>{
-      const w=$("pronWord").value.trim();
-      if(!w){showRes("pronRes","Type a word first.");return;}
-      showRes("pronRes","Looking up…");
+    const bnPron=ipa=>{
+      const C={"tʃ":"চ","dʒ":"জ",p:"প",b:"ব",t:"ট",d:"ড",k:"ক",g:"গ",f:"ফ",v:"ভ",
+        "θ":"থ","ð":"দ",s:"স",z:"জ","ʃ":"শ","ʒ":"ঝ",h:"হ",m:"ম",n:"ন","ŋ":"ং",
+        l:"ল",r:"র","ɹ":"র",w:"ওয়",j:"ইয়"};
+      const V={"aɪ":["আই","াই"],"aʊ":["আউ","াউ"],"ɔɪ":["অয়","য়"],"oʊ":["ও","ো"],
+        "əʊ":["ও","ো"],"ɪə":["ইয়া","িয়া"],"eə":["এয়া","েয়া"],"ʊə":["উয়া","ুয়া"],
+        "iː":["ঈ","ী"],i:["ই","ি"],"ɪ":["ই","ি"],e:["এ","ে"],"ɛ":["এ","ে"],
+        "æ":["অ্যা","্যা"],a:["আ","া"],"ɑː":["আ","া"],"ɑ":["আ","া"],"ɒ":["অ",""],
+        "ɔː":["অ",""],"ɔ":["অ",""],o:["ও","ো"],"ʊ":["উ","ু"],"uː":["উ","ু"],
+        u:["উ","ু"],"ʌ":["আ","া"],"ə":["আ","া"],"ɜː":["আর","ার"],"ɜ":["আর","ার"]};
+      const s=String(ipa||"").replace(/[\/\[\]ˈˌ.\s]/g,"");
+      let out="",prevC=false,lastC="";
+      for(let i=0;i<s.length;){
+        const two=s.slice(i,i+2),one=s[i];
+        if(C[two]||V[two]){i+=2;}else i+=1;
+        const k=(C[two]||V[two])?two:one;
+        if(C[k]){if(prevC&&C[k]!=="ং")out+="্";
+          out+=(C[k]==="ড"&&lastC==="ন")?"দ":C[k];lastC=C[k];prevC=true;}
+        else if(V[k]){out+=prevC?V[k][1]:V[k][0];prevC=false;}
+      }
+      return out;
+    };
+    const gtx=async(q,sl,tl)=>{
+      const d=await (await fetchT("https://translate.googleapis.com/translate_a/single?client=gtx&sl="
+        +sl+"&tl="+tl+"&dt=t&dt=bd&dt=rm&q="+encodeURIComponent(q))).json();
+      const seg=(d[0]||[]).find(x=>x&&!x[0]&&(x[2]||x[3]))||[];
+      return {main:(d[0]||[]).filter(x=>x&&x[0]).map(x=>x[0]).join("").trim(),
+        rm:seg[2]||seg[3]||"",
+        groups:(Array.isArray(d[1])?d[1]:[])
+          .map(g=>[g[0],(g[1]||[]).slice(0,10)]).filter(g=>g[1].length)};
+    };
+    const trLines=async lines=>{
+      if(!lines.length)return[];
       try{
-        const d=await (await fetchT("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(w))).json();
-        const e=Array.isArray(d)?d[0]:null;
-        if(!e)throw new Error("not found");
-        const ph=(e.phonetics||[]).find(p=>p.text)||{};
-        const audio=(e.phonetics||[]).find(p=>p.audio);
-        const def=((e.meanings||[])[0]||{}).definitions&&
-          e.meanings[0].definitions[0]
-          ?e.meanings[0].definitions[0].definition:"";
-        showRes("pronRes",`<b style="font-size:20px">${esc(e.word)}</b> ${esc(ph.text||"")}<br>${esc(def)}
-          ${audio?`<br><button class="ghost-btn" id="pronAudio">🔊 Play pronunciation</button>`:""}`);
-        if(audio&&$("pronAudio"))$("pronAudio").onclick=()=>{
-          try{const pr=new Audio(audio.audio).play();
-            if(pr&&pr.catch)pr.catch(()=>toast("🔇 Audio could not play here"));
-          }catch(_){toast("🔇 Audio could not play here");}};
-      }catch(err){showRes("pronRes",(err&&err.status===404)
-          ?"Word not found — check the spelling (single English words work best)."
-          :"Lookup failed — check connection, or /pron in the bot.");}
-    });
+        const d=await (await fetchT("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=bn&dt=t&q="
+          +encodeURIComponent(lines.join("\n")))).json();
+        const out=(d[0]||[]).filter(x=>x&&x[0]).map(x=>x[0]).join("")
+          .split("\n").map(x=>x.trim());
+        return out.length===lines.length?out:lines.map(()=>"");
+      }catch(e){return lines.map(()=>"");}
+    };
+    const chipStyle="border:1px solid var(--line);background:var(--card);color:var(--text);"
+      +"border-radius:999px;padding:6px 12px;margin:3px 3px 0 0;font:inherit;font-size:13.5px;cursor:pointer";
+    const sec=t=>`<div style="margin:16px 0 6px;font-weight:800">${t}</div>`;
+    const render=d=>{
+      const ipa=(d.phonetics.find(p=>p.text)||{}).text||"";
+      const pron=ipa?bnPron(ipa):"";
+      let html=`<b style="font-size:24px">${esc(d.w)}</b> ${esc(ipa)}`;
+      if(d.isBn&&d.main)html+=`<br>→ <b style="font-size:18px">${esc(d.main)}</b>`;
+      if(pron)html+=`<br>🗣️ বাংলায় উচ্চারণ: <b>${esc(pron)}</b> <small>(আনুমানিক)</small>`;
+      const auds=d.phonetics.filter(p=>p.audio);
+      if(auds.length)html+=`<div style="margin-top:8px">`+auds.map(p=>
+        `<button class="pron-aud" data-audio="${esc(p.audio)}" style="${chipStyle}">🔊 ${esc(p.label)}${p.text&&p.text!==ipa?" "+esc(p.text):""}</button>`).join("")+"</div>";
+      if(d.main||d.groups.length){
+        html+=sec(d.isBn?"🇬🇧 English meaning":"🇧🇩 বাংলা অর্থ");
+        if(d.main)html+=`<b style="font-size:17px">${esc(d.main)}</b>${d.rm&&!d.isBn?" <small>("+esc(d.rm)+")</small>":""}`;
+        html+=d.groups.map(g=>`<div style="margin-top:5px"><i>${esc(g[0])}</i> — ${g[1].map(esc).join(", ")}</div>`).join("");
+      }
+      if(d.meanings.length){
+        html+=sec("📖 Definitions"+(d.word&&d.word.toLowerCase()!==d.w.toLowerCase()
+          ?" — "+esc(d.word):""));
+        html+=d.meanings.map(m=>`<div style="margin-top:10px"><b style="text-transform:capitalize">${esc(m.pos)}</b>`
+          +m.defs.map((df,i)=>`<div style="margin:5px 0 0 14px">${i+1}. ${esc(df.def)}`
+            +(i===0&&m.bnDef?`<br><small>🇧🇩 ${esc(m.bnDef)}</small>`:"")
+            +(df.ex?`<br><i>“${esc(df.ex)}”</i>`+(df.exBn?`<br><small>${esc(df.exBn)}</small>`:""):"")
+            +"</div>").join("")+"</div>").join("");
+      }
+      if(d.syn.length)html+=sec("🔁 Synonyms")+d.syn.map(s=>
+        `<button class="pron-chip" data-w="${esc(s)}" style="${chipStyle}">${esc(s)}</button>`).join("");
+      if(d.ant.length)html+=sec("↔️ Antonyms")+d.ant.map(s=>
+        `<button class="pron-chip" data-w="${esc(s)}" style="${chipStyle}">${esc(s)}</button>`).join("");
+      html+=`<div style="margin-top:14px"><small>Tap to copy · dictionaryapi.dev + Google Translate</small></div>`;
+      showRes("pronRes",html);
+      document.querySelectorAll(".pron-aud").forEach(b=>b.onclick=()=>{
+        try{const pr=new Audio(b.dataset.audio).play();
+          if(pr&&pr.catch)pr.catch(()=>toast("🔇 Audio could not play here"));
+        }catch(_){toast("🔇 Audio could not play here");}});
+      document.querySelectorAll(".pron-chip").forEach(b=>b.onclick=()=>{
+        $("pronWord").value=b.dataset.w;lookup(b.dataset.w);});
+    };
+    const lookup=async raw=>{
+      const w=String(raw||"").trim().replace(/\s+/g," ");
+      if(!w){showRes("pronRes","Type a word first — English or বাংলা.");return;}
+      if(w.length>60){showRes("pronRes","One word at a time works best 🙂");return;}
+      const tok=reqToken("pron"),cache=store.get("dictCache1",{}),key=w.toLowerCase();
+      if(cache[key]){render(cache[key]);return;}
+      showRes("pronRes","Looking up…");
+      const isBn=/[\u0980-\u09FF]/.test(w);
+      try{
+        const tr=await gtx(w,isBn?"bn":"en",isBn?"en":"bn").catch(()=>null);
+        const enWord=(isBn?((tr&&tr.main)||""):w).split(/\s+/)[0]
+          .replace(/[^A-Za-z'-]/g,"");
+        let entries=null;
+        if(enWord){
+          try{
+            const d=await (await fetchT("https://api.dictionaryapi.dev/api/v2/entries/en/"
+              +encodeURIComponent(enWord))).json();
+            if(Array.isArray(d)&&d.length)entries=d;
+          }catch(e){if(!tr)throw e;}
+        }
+        if(!entries&&(!tr||(!tr.groups.length
+          &&tr.main.toLowerCase()===w.toLowerCase()))){
+          const e=new Error("not found");e.status=404;throw e;
+        }
+        const phonetics=[],seenPh={},posMap={},posOrder=[];
+        let syn=[],ant=[];
+        (entries||[]).forEach(e=>{
+          (e.phonetics||[]).forEach(p=>{
+            const label=/-us\.mp3/.test(p.audio||"")?"🇺🇸 US"
+              :/-uk\.mp3/.test(p.audio||"")?"🇬🇧 UK"
+              :/-au\.mp3/.test(p.audio||"")?"🇦🇺 AU":"Play";
+            const k=label+"|"+(p.audio||"")+"|"+(p.text||"");
+            if((p.text||p.audio)&&!seenPh[k]&&phonetics.length<4){
+              seenPh[k]=1;phonetics.push({label,text:p.text||"",audio:p.audio||""});}
+          });
+          (e.meanings||[]).forEach(m=>{
+            const pos=m.partOfSpeech||"meaning";
+            if(!posMap[pos]){posMap[pos]=[];posOrder.push(pos);}
+            syn.push(...(m.synonyms||[]));ant.push(...(m.antonyms||[]));
+            (m.definitions||[]).forEach(df=>{
+              syn.push(...(df.synonyms||[]));ant.push(...(df.antonyms||[]));
+              if(df.definition&&posMap[pos].length<4
+                &&!posMap[pos].some(x=>x.def===df.definition))
+                posMap[pos].push({def:df.definition,ex:df.example||"",exBn:""});
+            });
+          });
+        });
+        const uniq=a=>[...new Set(a.map(s=>String(s).trim()).filter(Boolean))]
+          .filter(s=>s.toLowerCase()!==enWord.toLowerCase());
+        syn=uniq(syn).slice(0,12);ant=uniq(ant).slice(0,8);
+        const meanings=posOrder.map(pos=>({pos,defs:posMap[pos],bnDef:""}))
+          .filter(m=>m.defs.length);
+        const exDefs=[];
+        meanings.forEach(m=>m.defs.forEach(df=>{
+          if(df.ex&&exDefs.length<4)exDefs.push(df);}));
+        const topDefs=meanings.slice(0,3);
+        const bnLines=await trLines(topDefs.map(m=>m.defs[0].def)
+          .concat(exDefs.map(df=>df.ex)));
+        topDefs.forEach((m,i)=>m.bnDef=bnLines[i]||"");
+        exDefs.forEach((df,i)=>df.exBn=bnLines[topDefs.length+i]||"");
+        const fakeMain=tr&&!isBn&&tr.main.toLowerCase()===w.toLowerCase();
+        const data={w,isBn,main:tr&&!fakeMain?tr.main:"",rm:tr&&!fakeMain?tr.rm:"",
+          groups:tr?tr.groups:[],word:entries?entries[0].word:enWord,
+          phonetics,meanings,syn,ant};
+        cache[key]=data;
+        const keys=Object.keys(cache);
+        while(keys.length>60)delete cache[keys.shift()];
+        store.set("dictCache1",cache);
+        if(reqFresh("pron",tok))render(data);
+      }catch(err){
+        if(reqFresh("pron",tok))showRes("pronRes",(err&&err.status===404)
+          ?"Word not found — check the spelling (English or বাংলা single word works best)."
+          :"Lookup failed — check connection, or /pron in the bot.");
+      }
+    };
+    on("pronGo",()=>lookup($("pronWord").value));
+    $("pronWord").addEventListener("keydown",e=>{
+      if(e.key==="Enter")lookup(e.target.value);});
   }
   if(t[0]==="sports"){
     on("spGo",async()=>{
