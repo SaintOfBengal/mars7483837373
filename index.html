@@ -555,6 +555,80 @@
     background-size:200% 100%;animation:spShimmer 1.2s infinite}
   @keyframes spShimmer{from{background-position:180% 0}to{background-position:-20% 0}}
   .sp-note-foot{color:var(--muted);font-size:13px;line-height:1.6;margin-top:16px}
+  .rem-hero{background:linear-gradient(150deg,#fb923c,#c2410c 60%,#7c2d12);
+    border-radius:22px;padding:18px 20px;color:#fff;
+    box-shadow:0 14px 34px rgba(194,65,12,.35)}
+  .rem-hero .k{font-size:13px;font-weight:800;opacity:.9}
+  .rem-hero .big{font-size:27px;font-weight:900;line-height:1.2;margin:4px 0}
+  .rem-hero .sub{font-size:13.5px;opacity:.92;font-weight:700}
+  .rem-sec{font-size:15.5px;font-weight:900;margin:20px 0 10px}
+  .rem-chips{display:flex;gap:7px;flex-wrap:wrap}
+  .rem-chip{border:1px solid var(--line);background:var(--card2);color:var(--text);
+    font:inherit;font-size:13px;font-weight:800;padding:9px 13px;
+    border-radius:999px;cursor:pointer}
+  .rem-chip.on{background:linear-gradient(145deg,#fb923c,#c2410c);
+    border-color:transparent;color:#fff}
+  .rem-cal{background:var(--card2);border:1px solid var(--line);
+    border-radius:20px;padding:14px}
+  .rem-cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .rem-cal-head b{flex:1;text-align:center;font-size:16px}
+  .rem-nav{width:38px;height:38px;flex:none;border:1px solid var(--line);
+    background:var(--card);color:var(--text);border-radius:12px;
+    font-size:17px;font-weight:900;cursor:pointer}
+  .rem-nav:disabled{opacity:.35}
+  .rem-dow,.rem-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .rem-dow span{text-align:center;color:var(--muted);font-size:11.5px;
+    font-weight:900;padding:4px 0}
+  .rem-day{aspect-ratio:1;border:0;background:none;color:var(--text);
+    font:inherit;font-size:15px;font-weight:700;border-radius:50%;
+    cursor:pointer;display:grid;place-items:center}
+  .rem-day:disabled{opacity:.28;cursor:default}
+  .rem-day.today{box-shadow:inset 0 0 0 2px #fb923c;color:#fb923c}
+  .rem-day.sel{background:linear-gradient(145deg,#fb923c,#c2410c);
+    color:#fff;box-shadow:0 8px 18px rgba(194,65,12,.4)}
+  .rem-clock{display:flex;align-items:center;gap:14px}
+  .rem-dial{position:relative;width:196px;height:196px;flex:none;margin:0 auto;
+    border-radius:50%;background:var(--card2);border:1px solid var(--line);
+    box-shadow:inset 0 0 0 6px var(--card),0 12px 28px rgba(0,0,0,.25)}
+  .rem-num{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;
+    border:0;background:none;color:var(--text);font:inherit;font-size:15px;
+    font-weight:800;border-radius:50%;cursor:pointer;display:grid;
+    place-items:center;z-index:2}
+  .rem-num.sel{background:linear-gradient(145deg,#fb923c,#c2410c);color:#fff}
+  .rem-hand{position:absolute;left:50%;bottom:50%;width:4px;height:66px;
+    margin-left:-2px;border-radius:99px;background:#fb923c;
+    transform-origin:50% 100%;z-index:1}
+  .rem-dot{position:absolute;left:50%;top:50%;width:12px;height:12px;
+    margin:-6px 0 0 -6px;border-radius:50%;background:#fb923c;z-index:2}
+  .rem-time-side{flex:1;min-width:0}
+  .rem-time-big{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;
+    text-align:center;margin-bottom:10px}
+  .rem-ampm{display:grid;grid-template-columns:1fr 1fr;gap:6px;
+    background:var(--card2);border:1px solid var(--line);border-radius:14px;
+    padding:4px}
+  .rem-ampm button{border:0;background:none;color:var(--muted);font:inherit;
+    font-weight:900;padding:10px 0;border-radius:11px;cursor:pointer}
+  .rem-ampm button.on{background:linear-gradient(145deg,#fb923c,#c2410c);color:#fff}
+  .rem-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .rem-mode button{border:1px solid var(--line);background:var(--card2);
+    color:var(--muted);font:inherit;font-weight:800;font-size:13px;
+    padding:9px 0;border-radius:12px;cursor:pointer}
+  .rem-mode button.on{border-color:#fb923c;color:#fb923c}
+  .rem-mins{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+  .rem-min{border:1px solid var(--line);background:var(--card2);color:var(--text);
+    font:inherit;font-size:13.5px;font-weight:800;padding:10px 0;
+    border-radius:12px;cursor:pointer;font-variant-numeric:tabular-nums}
+  .rem-min.sel{background:linear-gradient(145deg,#fb923c,#c2410c);
+    border-color:transparent;color:#fff}
+  .rem-rep{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+    background:var(--card2);border:1px solid var(--line);border-radius:16px;
+    padding:5px}
+  .rem-rep button{border:0;background:none;color:var(--muted);font:inherit;
+    font-weight:800;font-size:14px;padding:12px 2px;border-radius:12px;cursor:pointer}
+  .rem-rep button.on{background:linear-gradient(145deg,#fb923c,#c2410c);color:#fff}
+  .rem-note{color:var(--muted);font-size:13px;line-height:1.6;margin-top:14px}
+  @media (max-width:430px){.rem-clock{flex-direction:column}
+    .rem-time-side{width:100%}}
 </style>
 </head>
 <body>
@@ -1689,12 +1763,62 @@ prayer:t=>P("Today's prayer times",`
   ${resultBox("prRes",1)}`),
 
 reminders:t=>P("Set a reminder",`
-  <label style="font-size:13px;color:var(--muted)">When</label>
-  <input class="txt" id="remWhen" placeholder="8pm / tomorrow 9am" style="margin:6px 0 12px">
-  <label style="font-size:13px;color:var(--muted)">What</label>
-  <input class="txt" id="remWhat" placeholder="Call Rahim" style="margin:6px 0 12px">
-  <button class="big-btn" id="remGo">⏰ Set in bot</button>
-  <p style="margin-top:10px">Or just send a voice message in the bot — it understands.</p>`),
+  <div class="rem-hero"><div class="k">⏰ EXACT REMINDER · BANGLADESH TIME 🇧🇩</div>
+    <div class="big" id="remSummary">—</div>
+    <div class="sub" id="remRel">—</div></div>
+  <div class="rem-sec">⚡ Quick</div>
+  <div class="rem-chips" id="remQuick">
+    <button type="button" class="rem-chip" data-q="10">+10 min</button>
+    <button type="button" class="rem-chip" data-q="60">+1 hour</button>
+    <button type="button" class="rem-chip" data-q="180">+3 hours</button>
+    <button type="button" class="rem-chip" data-q="tonight">🌙 Tonight 8 PM</button>
+    <button type="button" class="rem-chip" data-q="tom9">🌅 Tomorrow 9 AM</button>
+  </div>
+  <div class="rem-sec">📅 Date</div>
+  <div class="rem-chips" style="margin-bottom:10px">
+    <button type="button" class="rem-chip" id="remToday">Today</button>
+    <button type="button" class="rem-chip" id="remTomorrow">Tomorrow</button>
+  </div>
+  <div class="rem-cal">
+    <div class="rem-cal-head">
+      <button type="button" class="rem-nav" id="remPrev">‹</button>
+      <b id="remMonth"></b>
+      <button type="button" class="rem-nav" id="remNext">›</button>
+    </div>
+    <div class="rem-dow"><span>Su</span><span>Mo</span><span>Tu</span>
+      <span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+    <div class="rem-days" id="remDays"></div>
+  </div>
+  <div class="rem-sec">🕐 Time</div>
+  <div class="rem-clock">
+    <div class="rem-dial" id="remDial"><div class="rem-hand" id="remHand"></div>
+      <div class="rem-dot"></div></div>
+    <div class="rem-time-side">
+      <div class="rem-time-big" id="remTimeBig">—</div>
+      <div class="rem-ampm" id="remAmpm">
+        <button type="button" data-ap="AM">AM</button>
+        <button type="button" data-ap="PM">PM</button>
+      </div>
+      <div class="rem-mode" id="remMode">
+        <button type="button" data-m="h">🕐 Hour</button>
+        <button type="button" data-m="m">⏱ Minute</button>
+      </div>
+    </div>
+  </div>
+  <div class="rem-mins" id="remMins"></div>
+  <div class="rem-sec">🔁 Repeat</div>
+  <div class="rem-rep" id="remRep">
+    <button type="button" data-r="once">Once</button>
+    <button type="button" data-r="daily">Daily</button>
+    <button type="button" data-r="weekly">Weekly</button>
+  </div>
+  <div class="rem-sec">📝 What</div>
+  <input class="txt" id="remWhat" maxlength="500"
+    placeholder="Call Rahim / CPC পড়া / assignment submit">
+  <button class="big-btn" id="remGo">⏰ Set reminder</button>
+  <button class="ghost-btn" id="remList">📋 My reminders</button>
+  <p class="rem-note">Bot off থাকলেও memory থেকে on হলেই miss হওয়া
+    reminder catch-up-এ জানিয়ে দেবে 🧠 Voice note পাঠালেও bot বুঝে নেবে 🎙️</p>`),
 
 time:t=>P("World clock",`<div id="clockList"></div>`),
 
@@ -2288,6 +2412,145 @@ function wxAqi(v){if(v==null)return["—",""];if(v<=50)return[v,"Good 🟢"];
   if(v<=100)return[v,"Moderate 🟡"];if(v<=150)return[v,"Unhealthy (sensitive) 🟠"];
   if(v<=200)return[v,"Unhealthy 🔴"];if(v<=300)return[v,"Very unhealthy 🟣"];
   return[v,"Hazardous 🟤"];}
+function initReminders(){
+  const $=id=>document.getElementById(id);
+  if(!$("remDays"))return;
+  const pad=n=>String(n).padStart(2,"0");
+  const startOfDay=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  let sel=new Date(Date.now()+3600000);
+  sel.setSeconds(0,0);
+  let view=new Date(sel.getFullYear(),sel.getMonth(),1);
+  let repeat="once",mode="h";
+  try{const last=JSON.parse(localStorage.getItem("remLast")||"null");
+    if(last&&last.repeat)$("remWhat").value=last.text||"";
+    if(last&&["once","daily","weekly"].includes(last.repeat))
+      repeat=last.repeat;}catch(e){}
+  function fmtTime(d){let h=d.getHours();const ap=h>=12?"PM":"AM";
+    h=h%12||12;return h+":"+pad(d.getMinutes())+" "+ap;}
+  function fmtDate(d){return d.toLocaleDateString("en-GB",
+    {weekday:"short",day:"numeric",month:"short",year:"numeric"});}
+  function rel(d){let s=Math.round((d-Date.now())/1000);
+    if(s<=0)return "⚠️ এই time পার হয়ে গেছে — future select করো";
+    const dd=Math.floor(s/86400),hh=Math.floor(s%86400/3600),
+      mm=Math.floor(s%3600/60);
+    return "⏳ "+(dd?dd+"d ":"")+(hh?hh+"h ":"")+(mm||(!dd&&!hh)?mm+"m ":"")
+      +"পরে ping করবে";}
+  function paint(){
+    $("remSummary").textContent=fmtDate(sel)+" · "+fmtTime(sel);
+    $("remRel").textContent=rel(sel)
+      +(repeat!=="once"?" · 🔁 "+repeat:"");
+    $("remTimeBig").textContent=fmtTime(sel);
+    $("remMonth").textContent=view.toLocaleDateString("en-GB",
+      {month:"long",year:"numeric"});
+    const today=startOfDay(new Date());
+    $("remPrev").disabled=
+      view<=new Date(today.getFullYear(),today.getMonth(),1);
+    const first=new Date(view.getFullYear(),view.getMonth(),1);
+    const nDays=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+    let html="";
+    for(let i=0;i<first.getDay();i++)html+="<span></span>";
+    for(let d=1;d<=nDays;d++){
+      const dt=new Date(view.getFullYear(),view.getMonth(),d);
+      const cls=["rem-day"];
+      if(dt.getTime()===today.getTime())cls.push("today");
+      if(dt.getTime()===startOfDay(sel).getTime())cls.push("sel");
+      html+=`<button type="button" class="${cls.join(" ")}" data-d="${d}"`
+        +(dt<today?" disabled":"")+`>${d}</button>`;
+    }
+    $("remDays").innerHTML=html;
+    $("remDays").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
+      haptic();
+      sel=new Date(view.getFullYear(),view.getMonth(),+b.dataset.d,
+        sel.getHours(),sel.getMinutes(),0,0);
+      paint();});
+    const dial=$("remDial");
+    dial.querySelectorAll(".rem-num").forEach(n=>n.remove());
+    const vals=mode==="h"
+      ?[12,1,2,3,4,5,6,7,8,9,10,11]
+      :[0,5,10,15,20,25,30,35,40,45,50,55];
+    const cur=mode==="h"?(sel.getHours()%12||12):sel.getMinutes();
+    vals.forEach((v,i)=>{
+      const a=i*Math.PI/6-Math.PI/2;
+      const b=document.createElement("button");
+      b.type="button";b.className="rem-num"+(v===cur?" sel":"");
+      b.textContent=mode==="m"?pad(v):v;
+      b.style.left=(98+76*Math.cos(a))+"px";
+      b.style.top=(98+76*Math.sin(a))+"px";
+      b.onclick=()=>{haptic();
+        if(mode==="h"){const pm=sel.getHours()>=12;
+          sel.setHours((v%12)+(pm?12:0));mode="m";}
+        else sel.setMinutes(v);
+        paint();};
+      dial.appendChild(b);});
+    const handA=mode==="h"
+      ?((sel.getHours()%12)+sel.getMinutes()/60)*30
+      :sel.getMinutes()*6;
+    $("remHand").style.transform=`rotate(${handA}deg)`;
+    $("remHand").style.height=mode==="h"?"58px":"72px";
+    const ap=sel.getHours()>=12?"PM":"AM";
+    $("remAmpm").querySelectorAll("[data-ap]").forEach(b=>{
+      b.classList.toggle("on",b.dataset.ap===ap);
+      b.onclick=()=>{haptic();let h=sel.getHours();
+        if(b.dataset.ap==="PM"&&h<12)sel.setHours(h+12);
+        if(b.dataset.ap==="AM"&&h>=12)sel.setHours(h-12);
+        paint();};});
+    $("remMode").querySelectorAll("[data-m]").forEach(b=>{
+      b.classList.toggle("on",b.dataset.m===mode);
+      b.onclick=()=>{haptic();mode=b.dataset.m;paint();};});
+    let mins="";
+    for(let m=0;m<60;m++)
+      mins+=`<button type="button" class="rem-min`
+        +(m===sel.getMinutes()?" sel":"")+`" data-min="${m}">`
+        +pad(m)+"</button>";
+    $("remMins").innerHTML=mins;
+    $("remMins").querySelectorAll("[data-min]").forEach(b=>b.onclick=()=>{
+      haptic();sel.setMinutes(+b.dataset.min);paint();});
+    $("remRep").querySelectorAll("[data-r]").forEach(b=>{
+      b.classList.toggle("on",b.dataset.r===repeat);
+      b.onclick=()=>{haptic();repeat=b.dataset.r;paint();};});
+  }
+  function setSel(d){sel=new Date(d);sel.setSeconds(0,0);
+    view=new Date(sel.getFullYear(),sel.getMonth(),1);paint();}
+  $("remPrev").onclick=()=>{haptic();
+    view=new Date(view.getFullYear(),view.getMonth()-1,1);paint();};
+  $("remNext").onclick=()=>{haptic();
+    view=new Date(view.getFullYear(),view.getMonth()+1,1);paint();};
+  $("remToday").onclick=()=>{haptic();const d=new Date();
+    setSel(new Date(d.getFullYear(),d.getMonth(),d.getDate(),
+      sel.getHours(),sel.getMinutes()));};
+  $("remTomorrow").onclick=()=>{haptic();const d=new Date();
+    setSel(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,
+      sel.getHours(),sel.getMinutes()));};
+  $("remQuick").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
+    haptic();const q=b.dataset.q;const now=new Date();
+    if(q==="tonight"){const d=new Date(now.getFullYear(),
+        now.getMonth(),now.getDate(),20,0,0,0);
+      if(d<=now)d.setDate(d.getDate()+1);setSel(d);}
+    else if(q==="tom9")setSel(new Date(now.getFullYear(),
+      now.getMonth(),now.getDate()+1,9,0,0,0));
+    else setSel(new Date(Date.now()+ (+q)*60000));});
+  $("remList").onclick=()=>{haptic();toast("📋 Bot chat-এ তোমার reminders");
+    setTimeout(()=>cmdOpen("/reminders"),500);};
+  $("remGo").onclick=()=>{
+    const text=$("remWhat").value.trim();
+    if(!text){toast("📝 আগে লিখো কি মনে করাতে হবে");return;}
+    if(sel.getTime()<=Date.now()){
+      toast("⚠️ Future-এর time select করো");return;}
+    haptic();
+    try{localStorage.setItem("remLast",
+      JSON.stringify({text,repeat}));}catch(e){}
+    const ts=Math.floor(sel.getTime()/1000);
+    toast("⏰ Bot chat-এ reminder set হচ্ছে");
+    const code={once:"o",daily:"d",weekly:"w"}[repeat];
+    const deep="rem_"+ts+"_"+code+"_"+b64urlBytes(utf8Bytes(text));
+    setTimeout(()=>{
+      sendToBot({action:"reminder",text,ts,repeat},()=>{
+        if(deep.length<=64)openBot(deep);
+        else cmdOpen(`/remindat ${ts} ${repeat} ${text}`);});
+    },650);
+  };
+  paint();
+}
 function initWeather(){
   const $=id=>document.getElementById(id);
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
@@ -3042,13 +3305,7 @@ function wireTool(t){
       }catch(e){showRes("prRes","Failed — /prayer in the bot has the card.");}
     });
   }
-  if(t[0]==="reminders"){
-    on("remGo",()=>{
-      const when=$("remWhen").value.trim(),what=$("remWhat").value.trim();
-      if(!when||!what){toast("Fill in when + what first");return;}
-      cmdOpen(`/remind ${when} ${what}`);
-    });
-  }
+  if(t[0]==="reminders"){initReminders();}
   if(t[0]==="time"){
     const cities=[["🇧🇩 Dhaka","Asia/Dhaka"],["🇬🇧 London","Europe/London"],
       ["🇺🇸 New York","America/New_York"],["🇦🇪 Dubai","Asia/Dubai"],
