@@ -2083,27 +2083,45 @@ function wireTool(t){
       html+=`<div style="margin-top:14px"><small>Tap to copy · dictionaryapi.dev + Google Translate</small></div>`;
       showRes("pronRes",html);
       const playUrl=url=>new Promise((res,rej)=>{
-        const a=new Audio(url);let done=false;
+        const a=new Audio();let done=false;
+        a.referrerPolicy="no-referrer";a.preload="auto";a.src=url;
         const ok=()=>{if(!done){done=true;res();}};
         const bad=()=>{if(!done){done=true;rej(new Error("audio"));}};
         a.onplaying=ok;a.onerror=bad;
         const pr=a.play();if(pr&&pr.catch)pr.catch(bad);
-        setTimeout(()=>{if(!done&&a.readyState<3)bad();},5000);});
+        setTimeout(()=>{if(!done&&a.readyState<3)bad();},6000);});
+      const playBlob=async url=>{
+        const r=await fetchT("https://api.allorigins.win/raw?url="
+          +encodeURIComponent(url),15000);
+        const blob=await r.blob();
+        if(blob.size<1000)throw new Error("audio");
+        const obj=URL.createObjectURL(
+          blob.type?blob:new Blob([blob],{type:"audio/mpeg"}));
+        try{await playUrl(obj);}
+        finally{setTimeout(()=>URL.revokeObjectURL(obj),30000);}};
       document.querySelectorAll(".pron-aud").forEach(b=>b.onclick=async()=>{
         const word=b.dataset.say||d.word||d.w,lang=b.dataset.lang||"en-GB";
         const src=String(b.dataset.audio||"").replace(/^\/\//,"https://")
           .replace(/^http:/,"https:");
         const tts="https://translate.google.com/translate_tts?ie=UTF-8&q="
           +encodeURIComponent(word.slice(0,180))+"&tl="+lang+"&client=tw-ob";
-        try{if(src)await playUrl(src);else throw new Error("no audio");}
-        catch(e1){try{await playUrl(tts);}
-          catch(e2){
-            if(window.speechSynthesis){
-              speechSynthesis.cancel();
-              const u=new SpeechSynthesisUtterance(word);
-              u.lang=lang==="bn"?"bn-BD":lang;
-              speechSynthesis.speak(u);
-            }else toast("🔇 Audio could not play here");}}});
+        b.disabled=true;
+        try{
+          if(src){try{await playUrl(src);return;}catch(e){}}
+          try{await playUrl(tts);return;}catch(e){}
+          try{await playBlob(tts);return;}catch(e){}
+          if(src){try{await playBlob(src);return;}catch(e){}}
+          if(window.speechSynthesis){
+            speechSynthesis.cancel();
+            const u=new SpeechSynthesisUtterance(word);
+            u.lang=lang==="bn"?"bn-BD":lang;
+            const v=speechSynthesis.getVoices().find(
+              x=>x.lang&&x.lang.toLowerCase().startsWith(
+                u.lang.slice(0,2)));
+            if(v)u.voice=v;
+            speechSynthesis.speak(u);
+          }else toast("🔇 Audio could not play here");
+        }finally{b.disabled=false;}});
       document.querySelectorAll(".pron-chip").forEach(b=>b.onclick=()=>{
         $("pronWord").value=b.dataset.w;lookup(b.dataset.w);});
     };
