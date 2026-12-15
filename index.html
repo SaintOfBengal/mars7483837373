@@ -2826,10 +2826,12 @@ async function storyOpen(id){
     const meta=d.metadata||{};
     res.innerHTML=`<div class="result" style="display:block">
       📖 <b>${esc(meta.title||id)}</b><br><small>${esc(meta.creator||"")} · ${mb}</small>
-      <button class="big-btn" id="storyDl">⬇️ Download PDF</button></div>`;
+      <button class="big-btn" id="storyDl">⬇️ Download PDF — bot chat-এ পাবে</button></div>`;
     const dl=document.getElementById("storyDl");
-    if(dl)dl.onclick=()=>openExternal(
-      "https://archive.org/download/"+encodeURIComponent(id)+"/"+encodeURIComponent(f.name));
+    if(dl)dl.onclick=()=>{
+      toast("📚 Bot chat-এ পাঠানো হচ্ছে");
+      sendToBot({action:"story",identifier:id},
+        ()=>cmdOpen("/storydl "+id));};
   }catch(e){res.innerHTML=`<div class="result" style="display:block">No free PDF for this book.</div>`;}
 }
 
