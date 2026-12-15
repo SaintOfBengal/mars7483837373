@@ -2289,6 +2289,8 @@ function wxAqi(v){if(v==null)return["—",""];if(v<=50)return[v,"Good 🟢"];
   if(v<=200)return[v,"Unhealthy 🔴"];if(v<=300)return[v,"Very unhealthy 🟣"];
   return[v,"Hazardous 🟤"];}
 function initWeather(){
+  const $=id=>document.getElementById(id);
+  const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
   const body=$("wxBody"),input=$("wxCity"),sugg=$("wxSugg");
   let place=null,days=7,data=null,aqi=null,suggTimer=null;
   try{const last=JSON.parse(localStorage.getItem("wxLast")||"null");
