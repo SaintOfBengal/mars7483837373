@@ -439,8 +439,8 @@
     <h3>🌐 App + Bot, no server</h3>
     <p>Games and tools run right here in the app. AI answers,
       downloads and temp mail are done by the bot and arrive in
-      your bot chat. For one-tap sending, open the app from the
-      🌐 Open MarsAi button in the bot chat.</p>
+      your bot chat — automatically, from any button you
+      opened the app with. Nothing to copy or paste.</p>
   </div>
   <div class="section"><div class="sec-head"><h2>Bot</h2></div></div>
   <div class="set-row" onclick="openBot('')" style="cursor:pointer">
@@ -490,10 +490,14 @@ async function fetchT(url,ms){
   if(!r.ok){const e=new Error("HTTP "+r.status);e.status=r.status;throw e;}
   return r;
 }
-function byteLen(str){
-  if(typeof TextEncoder!=="undefined")return new TextEncoder().encode(str).length;
-  return str.length*3; /* safe over-estimate for old WebViews */
+function utf8Bytes(str){
+  if(typeof TextEncoder!=="undefined")return new TextEncoder().encode(str);
+  const bin=unescape(encodeURIComponent(str));
+  const out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+  return out;
 }
+function byteLen(str){return utf8Bytes(str).length;}
 function openExternal(url){
   if(tg&&tg.openLink){try{tg.openLink(url);return;}catch(e){}}
   window.open(url,"_blank");
@@ -533,7 +537,7 @@ const T=[
 ["weather","Weather","🌦️","#38bdf8,#0369a1","Life","weather","generic","Current weather for any city, Dhaka by default. 7/15-day cards: /weather in the bot.",["/weather","/weather Chittagong"]],
 ["prayer","Prayer Times","🕋","#10b981,#065f46","Life","prayer","generic","Dhaka prayer times with Hijri date. Other cities + countdown: /prayer in the bot.",["/prayer"]],
 ["reminders","Reminders","⏰","#fb923c,#c2410c","Life","reminders","generic","Voice or text reminders and tasks that ping you on time.",["/remind 8pm Call Rahim","/tasks"]],
-["time","World Time","🕐","#7dd3fc,#075985","Life","time","generic","Time anywhere in the world, with a clock card.",["/time JP","/time US"]],
+["time","World Time","🕐","#7dd3fc,#075985","Life","time","generic","World clock for Dhaka, London, New York, Dubai, Tokyo and Sydney.",["/time JP","/time US"]],
 ["games","Free Games","🎁","#8b5cf6,#5b21b6","Fun","games","generic","Free-to-keep game deals here. Epic alerts: /dealswatch in the bot.",["/deals","/dealswatch on"]],
 ["snake","Snake","🐍","#22c55e,#14532d","Fun","games","generic","Play Snake right here — swipe, eat, grow, beat your best score.",["/games"]],
 ["ludo","Ludo-Chase","🎲","#dc2626,#7f1d1d","Fun","games","generic","Ludo vs 3 AI opponents. Capture, chase and race your pawns home.",["/games"]],
@@ -553,8 +557,8 @@ const T=[
 ["doodle","Doodle Army Mars","🪖","#fef9c3,#65a30d","Fun","games","generic","Notebook doodle shooter — hold fire, throw grenades, stop the mini tank!",["/games"]],
 ["blockcraft","BlockCraft 2D","⛏️","#58a83c,#365314","Fun","games","generic","Mine, build and survive the night — zombies, diamonds, day & night cycle!",["/games"]],
 ["roadtrip","Road Trip Mars","🏎️","#f97316,#7c2d12","Fun","games","generic","Sunset pseudo-3D highway racer — overtake traffic, nitro, checkpoints!",["/games"]],
-["fun","Fun","🎲","#f472b6,#be185d","Fun","fun","generic","Jokes, facts and the magic 8-ball.",["/fun","/8ball <question>"]],
-["space","Space","🚀","#4338ca,#1e1b4b","Fun","space","generic","ISS tracker, people in space and NASA photo of the day.",["/space"]],
+["fun","Fun","🎲","#f472b6,#be185d","Fun","fun","generic","Magic 8-ball and jokes.",["/fun","/8ball <question>"]],
+["space","Space","🚀","#4338ca,#1e1b4b","Fun","space","generic","ISS tracker — where the space station is right now.",["/space"]],
 ["style","Fancy Text","🔠","#fb7185,#9f1239","Fun","style","generic","Unicode text styles, tap to copy. 40 styles: /style in the bot.",["/style <text>"]],
 ["pdf","PDF Tools","📄","#dc2626,#7f1d1d","More utilities","pdf","generic","Images to PDF, merge and compress PDFs.",["/pdf"]],
 ["scanner","Document Scanner","🧾","#a3e635,#3f6212","More utilities","scanner","generic","Scan paper documents into clean PDFs with CamScanner filters.",["/scan"]],
@@ -618,11 +622,14 @@ const store={
     if(d&&typeof d==="object")
       return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:d;
     return parsed;}catch(e){return d}},
-  set(k,v){try{localStorage.setItem("marsai_"+k,JSON.stringify(v))}catch(e){}}
+  set(k,v){try{localStorage.setItem("marsai_"+k,JSON.stringify(v))}catch(e){try{toast("Could not save on this device")}catch(_){}}}
 };
 let settings=Object.assign({theme:"telegram",haptic:true,motion:true},store.get("settings",{}));
+if(typeof settings.haptic!=="boolean")settings.haptic=true;
+if(typeof settings.motion!=="boolean")settings.motion=true;
 function saveSettings(){store.set("settings",settings);
 applySettings();}
+if(tg&&tg.onEvent)tg.onEvent("themeChanged",()=>applySettings());
 function applySettings(){
   if(["telegram","light","dark"].indexOf(settings.theme)<0)settings.theme="telegram";
   let light=settings.theme==="light";
@@ -648,8 +655,10 @@ let curPage="home",curTool=null;
 const navStack=[];
 function showPage(name,opts){
   opts=opts||{};
-  if(name!==curPage&&!opts.restore&&!opts.reset)
-    navStack.push({page:curPage,tool:opts.prevTool!==undefined?opts.prevTool:curTool,scroll:window.scrollY||0});
+  const prevToolId=opts.prevTool!==undefined?opts.prevTool:curTool;
+  if(!opts.restore&&!opts.reset&&(name!==curPage||
+      (name==="tool"&&prevToolId&&prevToolId!==curTool)))
+    navStack.push({page:curPage,tool:prevToolId,scroll:window.scrollY||0});
   if(opts.reset)navStack.length=0;
   if(name!=="tool"&&window._gameCleanup){try{window._gameCleanup();}catch(e){}window._gameCleanup=null;}
   if(name!=="tool")curTool=null;
@@ -668,10 +677,13 @@ function showPage(name,opts){
 }
 function goBack(){
   const prev=navStack.pop();
-  if(!prev){showPage("home",{reset:true});return;}
+  if(!prev){showPage("home",{reset:true});
+    try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+    return;}
   if(prev.page==="tool"&&prev.tool&&byId(prev.tool)){
     openTool(byId(prev.tool),{restore:true,scroll:prev.scroll});return;}
   showPage(prev.page,{restore:true,scroll:prev.scroll});
+  try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
 }
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{
   haptic();showPage(b.dataset.nav,{reset:true});
@@ -680,7 +692,7 @@ document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{
 if(tg&&tg.BackButton)tg.BackButton.onClick(goBack);
 
 function openBot(payload){
-  const url=`https://t.me/${BOT}`+(payload?`?start=${payload}`:"");
+  const url=`https://t.me/${BOT}`+(payload?`?start=${encodeURIComponent(payload)}`:"");
   if(tg&&tg.openTelegramLink){tg.openTelegramLink(url);setTimeout(()=>tg.close(),350);}
   else location.href=url;
 }
@@ -692,7 +704,9 @@ function openChannel(){
    that need the bot travel through Telegram. sendData only
    reaches the bot when the app was opened from the bot's
    reply-keyboard button (marked ?src=kb); from inline/menu
-   launches we fall back to a deep link / copied command. */
+   launches the same action rides a t.me deep link and the
+   bot auto-executes it (cmd_/c_ payload, menu.py whitelist).
+   Copy-paste command fallbacks are banned (Mars, webfix3). */
 const FROM_KB=new URLSearchParams(location.search).get("src")==="kb";
 function sendToBot(payload,fallback){
   if(FROM_KB&&tg&&tg.sendData){
@@ -743,12 +757,11 @@ document.getElementById("toolCount").textContent=`${T.length} powerful tools in 
 function renderHome(){
   const body=document.getElementById("homeBody");body.innerHTML="";
   const match=t=>{
-    if(query){ /* searching looks across every section */
-      const hay=(t[1]+" "+t[0]+" "+t[4]+" "+t[7]+" "+
-        (t[8]||[]).join(" ")+" "+(SEARCH_ALIAS[t[0]]||"")).toLowerCase();
-      return hay.indexOf(query)>=0;
-    }
-    return activeChip==="All"||t[4]===activeChip;
+    if(activeChip!=="All"&&t[4]!==activeChip)return false;
+    if(!query)return true;
+    const hay=(t[1]+" "+t[0]+" "+t[4]+" "+t[7]+" "+
+      (t[8]||[]).join(" ")+" "+(SEARCH_ALIAS[t[0]]||"")).toLowerCase();
+    return query.split(/\s+/).every(w=>hay.indexOf(w)>=0);
   };
   let shown=0;
   if(activeChip==="All"&&!query){
@@ -799,6 +812,7 @@ function cleanIds(list){
 function openToolById(id){const t=byId(id);if(t)openTool(t);}
 function openTool(t,opts){
   opts=opts||{};
+  if(!opts.restore&&curPage==="tool"&&curTool===t[0])return;
   if(window._gameCleanup){try{window._gameCleanup();}catch(e){}window._gameCleanup=null;}
   haptic();
   const prevTool=curTool;
@@ -827,6 +841,27 @@ function openTool(t,opts){
   const more=T.filter(x=>x[4]===t[4]&&x[0]!==t[0]).slice(0,4);
   document.getElementById("moreTools").appendChild(grid(more));
   renderToolBody(t);
+  /* Enter submits; editing an input clears its panel's stale
+     result (a changed QR link must not show the old code). */
+  page.querySelectorAll("#toolBody input.txt,#toolBody textarea")
+    .forEach(inp=>{
+      inp.addEventListener("keydown",e=>{
+        if(e.key!=="Enter"||inp.tagName==="TEXTAREA")return;
+        const panel=inp.closest(".panel")||page;
+        const btn=panel.querySelector(".big-btn");
+        if(btn){e.preventDefault();btn.click();}
+      });
+      inp.addEventListener("input",()=>{
+        const panel=inp.closest(".panel");
+        if(!panel)return;
+        panel.querySelectorAll(".result").forEach(r=>{
+          if(["mailRes","dlRes","lawRes"].indexOf(r.id)<0){
+            r.style.display="none";r.innerHTML="";}
+        });
+        const qr=document.getElementById("qrRes");
+        if(qr&&panel.contains(qr))qr.innerHTML="";
+      });
+    });
   showPage("tool",{restore:!!opts.restore,scroll:opts.scroll||0,prevTool:prevTool});
 }
 
@@ -866,7 +901,7 @@ function renderToolBody(t){
         <button class="big-btn" id="trBtn">Translate</button>
         <div class="result" id="trResult"></div>
         <button class="ghost-btn" id="trCopy" style="display:none">📋 Copy translation</button>
-        <button class="ghost-btn" id="trBot" style="display:none">🤖 Translate in bot (/tr)</button>
+        <button class="ghost-btn" id="trBot" style="display:none">🤖 Translate in bot</button>
       </div>`;
     const txt=document.getElementById("trText");
     txt.addEventListener("input",()=>{
@@ -883,6 +918,11 @@ function renderToolBody(t){
       if(!q){toast("Type something to translate first");return;}
       const from=document.getElementById("trFrom").value;
       const to=document.getElementById("trTo").value;
+      if(from!=="autodetect"&&from===to){
+        const r0=document.getElementById("trResult");
+        r0.style.display="block";
+        r0.textContent="Same language on both sides — pick a different target 🙂";
+        return;}
       const res=document.getElementById("trResult");
       const botBtn=document.getElementById("trBot");
       res.style.display="block";res.textContent="Translating…";
@@ -919,7 +959,9 @@ function renderToolBody(t){
           ?"🌍 Free translation quota is finished for today. Use /tr in the bot — it still works."
           :"Translation failed — check your connection, or use /tr in the bot.";
         botBtn.style.display="block";
-        botBtn.onclick=()=>cmdOpen("/tr "+to+" "+q);
+        botBtn.onclick=()=>{const src=from==="autodetect"
+          ?(/[\u0980-\u09FF]/.test(q)?"bn":"en"):from;
+          cmdOpen("/tr "+src+"|"+to+" "+q);};
       }
     };
     document.getElementById("trCopy").onclick=()=>{
@@ -927,9 +969,9 @@ function renderToolBody(t){
     return;
   }
   body.innerHTML=`<div class="panel"><h3>Use it in the bot</h3>
-    <p>This tool lives in the bot chat.</p>
-    ${(t[8]||[]).map(c=>`<div class="cmd" style="cursor:pointer"
-      onclick="copyText(this.dataset.v)" data-v="${esc(c)}">${esc(c)}</div>`).join("")}
+    <p>This tool lives in the bot chat — tap and it runs there.</p>
+    ${(t[8]||[]).filter(c=>c.indexOf("<")<0).map(c=>`<div class="cmd" style="cursor:pointer"
+      onclick="cmdOpen(this.dataset.v)" data-v="${esc(c)}">▶️ ${esc(c)}</div>`).join("")}
     <button class="big-btn" onclick="openBot('${t[5]}')">Open in bot 🚀</button></div>`;
 }
 
@@ -937,7 +979,7 @@ function renderToolBody(t){
 function P(title,inner){return `<div class="panel"><h3>${title}</h3>${inner}</div>`;}
 function copyText(v){
   if(!v){toast("Nothing to copy");return;}
-  const ok=()=>toast("📋 Copied — tap-to-paste ready");
+  const ok=()=>toast("📋 Copied");
   const bad=()=>toast("❌ Copy failed — long-press to copy manually");
   if(navigator.clipboard&&navigator.clipboard.writeText){
     try{
@@ -954,24 +996,155 @@ function copyFallback(v){
     ta.select();const done=document.execCommand("copy");ta.remove();
     return !!done;}catch(e){return false;}
 }
-function cmdOpen(cmd){
-  if(byteLen(cmd)<=42&&typeof TextEncoder!=="undefined"){
-    const bytes=new TextEncoder().encode(cmd);
-    let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
-    openBot("cmd_"+btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""));
-  }else{ /* clipboard first, give it a moment before leaving */
-    copyText(cmd);
-    toast("📋 Copied — opening bot, paste & send");
-    setTimeout(()=>openBot(""),600);
+function b64urlBytes(bytes){
+  let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+async function deflateBytes(bytes){
+  if(typeof CompressionStream==="undefined")return null;
+  try{
+    const stream=new Blob([bytes]).stream()
+      .pipeThrough(new CompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }catch(e){return null;}
+}
+/* Auto-execute a bot command from ANY launch point.
+   Short: cmd_<b64url> (<=45 bytes). Longer text (AI question,
+   reminder, translation): c_<b64url(deflate-raw)> fits far
+   more inside Telegram's 64-char start limit; menu.py
+   whitelists + sanitizes before running anything.
+   LAST RESORT ONLY (enumerated): text so long/random that
+   even deflated it exceeds 64 chars, or a WebView without
+   CompressionStream — then, and only then, copy with a
+   clear reason so the user can paste it in the bot. */
+
+/* Dictionary codec for deep links: common words -> 2 bytes,
+   so a typical AI question / reminder fits the 64-char start
+   limit and auto-runs. menu.py holds the identical list. */
+const DICT_WORDS=["the", "of", "and", "a", "an", "to", "in", "is", "are", "was", "were", "be", "been", "for", "on", "with", "as", "by", "at", "from", "or", "not", "but", "what", "why", "how", "when", "where", "who", "which", "can", "could", "should", "would", "will", "do", "does", "did", "done", "have", "has", "had", "i", "you", "he", "she", "it", "we", "they", "me", "him", "her", "us", "them", "my", "your", "his", "its", "our", "their", "this", "that", "these", "those", "there", "here", "all", "any", "some", "no", "yes", "if", "then", "than", "so", "such", "into", "about", "over", "after", "before", "between", "through", "during", "each", "other", "more", "most", "many", "much", "own", "same", "too", "very", "just", "bangladesh", "dhaka", "bangla", "english", "law", "section", "act", "court", "penal", "code", "constitution", "article", "case", "exam", "study", "question", "answer", "explain", "example", "give", "write", "make", "tell", "list", "difference", "meaning", "history", "government", "people", "country", "city", "today", "tomorrow", "yesterday", "price", "gold", "taka", "money", "bank", "bkash", "nagad", "download", "video", "song", "music", "link", "file", "photo", "image", "pdf", "mail", "email", "reminder", "call", "submit", "assignment", "class", "university", "student", "job", "business", "health", "food", "water", "weather", "rain", "prayer", "time", "day", "night", "morning", "evening", "friday", "saturday", "sunday", "monday", "tuesday", "wednesday", "thursday", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "/ai", "/aipro", "/remind", "/tr", "/coupon", "/info", "/law", "/mail", "/mails", "/yt", "/song", "please", "thanks", "hello", "hi", "good", "bad", "new", "first", "last", "long", "short", "big", "small", "high", "low", "free", "best", "top", "latest", "news", "world", "war", "life", "home", "work", "school", "book", "read", "learn", "speak", "language", "word", "sentence", "grammar", "translate", "summary", "points", "note", "notes", "chapter", "topic", "important", "আমি", "তুমি", "আপনি", "সে", "তারা", "আমরা", "আমার", "তোমার", "তার", "আমাদের", "এই", "সেই", "কি", "কেন", "কিভাবে", "কখন", "কোথায়", "capital", "trade", "economy", "politics", "science", "technology", "computer", "internet", "phone", "game", "games", "play", "player", "team", "match", "football", "cricket", "teacher", "doctor", "hospital", "market", "shop", "buy", "sell", "online", "website", "app", "bot", "telegram", "youtube", "facebook", "already", "এবং", "বা", "কিন্তু", "যদি", "তাহলে", "জন্য", "থেকে", "সাথে", "মধ্যে", "উপর", "আগে", "পরে", "এখন", "আজ", "কাল", "আগামী", "বাংলাদেশ", "ঢাকা", "বাংলা", "ইংরেজি", "আইন", "ধারা", "আদালত", "পরীক্ষা", "পড়া", "প্রশ্ন", "উত্তর", "ব্যাখ্যা", "উদাহরণ", "দাও", "বলো", "লেখো", "জানতে", "চাই", "হয়", "হবে", "আছে", "নেই", "ছিল", "করে", "করা", "করতে", "পারি", "পারে", "মানুষ", "দেশ", "শহর", "টাকা", "দাম", "সোনা", "খাবার", "পানি", "আবহাওয়া", "নামাজ", "সময়", "দিন", "রাত", "সকাল", "বিকাল", "ভালো", "খারাপ", "নতুন", "পুরনো", "বড়", "ছোট", "বেশি", "কম", "সব", "অনেক", "কিছু", "একজন", "দুই", "তিন", "চার", "পাঁচ", "দশ", "শত", "হাজার", "লাখ", "কোটি", "বছর", "মাস", "সপ্তাহ", "ঘণ্টা", "মিনিট", "civil", "criminal", "between", "under", "against", "rights", "right", "power", "powers", "public", "private", "national", "local", "general", "special", "legal", "illegal", "punishment", "offence", "offense", "trial", "judge", "justice", "police", "prison", "contract", "property", "family", "marriage", "divorce", "land", "tax", "election", "parliament", "president", "minister", "article", "chapter", "part", "schedule", "amendment", "fundamental", "freedom", "equality", "citizen", "state", "religion", "education", "health", "environment", "human", "child", "women", "worker", "labour", "company", "bank", "loan", "interest", "agreement", "notice", "application", "order", "decision", "appeal", "writ", "petition", "bail", "arrest", "evidence", "witness", "document", "registration", "licence", "license", "permit", "fee", "cost", "amount", "total", "average", "percent", "সংবিধান", "সংবিধানের", "ধারার", "করো", "করুন", "বলুন", "লিখুন", "অধিকার", "ক্ষমতা", "আদালতে", "মামলা", "বিচার", "শাস্তি", "অপরাধ", "চুক্তি", "সম্পত্তি", "পরিবার", "বিবাহ", "জমি", "কর", "নির্বাচন", "সংসদ", "রাষ্ট্রপতি", "মন্ত্রী", "অধ্যায়", "সংশোধনী", "মৌলিক", "স্বাধীনতা", "নাগরিক", "রাষ্ট্র", "ধর্ম", "শিক্ষা", "স্বাস্থ্য", "পরিবেশ", "মানব", "শিশু", "নারী", "শ্রমিক", "কোম্পানি", "ঋণ", "সুদ", "নোটিশ", "আবেদন", "আদেশ", "সিদ্ধান্ত", "আপিল", "রিট", "জামিন", "গ্রেফতার", "সাক্ষী", "দলিল", "নিবন্ধন", "লাইসেন্স", "ফি", "পরিমাণ", "মোট", "শতাংশ", "বাংলাদেশের", "আইনের", "ধারায়", "সম্পর্কে", "বিষয়ে", "মতো", "করে", "হলে", "থাকলে", "যায়", "পারেন", "করতে", "হয়েছে", "ছিলেন", "তাদের", "তিনি", "যিনি", "যা", "যে", "এবং", "অথবা", "কিন্তু", "কারণ", "তাই", "যদি", "তবে", "আর", "ও", "না", "নয়", "হ্যাঁ", "ঠিক", "ভালো", "খারাপ", "বড়", "ছোট", "নতুন", "পুরনো", "প্রথম", "শেষ", "সবাই", "কেউ", "কিছু", "অনেক", "কম", "বেশি", "আজকে", "আগামীকাল", "গতকাল", "এখনই", "পরে", "আগে", "মধ্যে", "উপরে", "নিচে", "ভিতরে", "বাইরে", "কাছে", "দূরে", "সঙ্গে", "ছাড়া", "দ্বারা", "জন্যে", "হিসেবে", "অনুযায়ী", "বিরুদ্ধে", "পক্ষে"];
+const DICT_INDEX={};
+DICT_WORDS.forEach((w,i)=>DICT_INDEX[w.toLowerCase()]=i);
+function dictEncode(cmd){
+  const out=[];let i=0;
+  const pushBytes=str=>{const b=utf8Bytes(str);
+    b.forEach(x=>{if(x===1)out.push(1,255);else out.push(x);});};
+  while(i<cmd.length){
+    const rest=cmd.slice(i);
+    const m=rest.match(/^\/[a-z]+|^[A-Za-z]+|^[^\sA-Za-z\/]+/);
+    if(m&&DICT_INDEX[m[0].toLowerCase()]!==undefined){
+      const idx=DICT_INDEX[m[0].toLowerCase()];
+      if(idx<255)out.push(1,idx);else out.push(2,idx>>8,idx&255);
+      i+=m[0].length;
+      /* The space after a dictionary word is implicit —
+         the bot re-adds it. Saves ~1 byte per word. */
+      if(cmd[i]===" ")i++;
+    }else if(m){pushBytes(m[0]);i+=m[0].length;}
+    else{pushBytes(cmd[i]);i++;}
   }
+  return new Uint8Array(out);
 }
-/* bot-routed tools: one-tap only from the 🌐 keyboard launch */
-function botBanner(){
-  return FROM_KB?"":`<div class="kb-banner">💡 <b>One-tap tip:</b> open the app
-    from the 🌐 Open MarsAi button in the bot chat and this sends itself.
-    Or continue here — we'll copy it for pasting.</div>`;
+async function cmdOpen(cmd){
+  haptic();
+  const bytes=utf8Bytes(cmd);
+  if(bytes.length<=45){openBot("cmd_"+b64urlBytes(bytes));return;}
+  const dict=dictEncode(cmd);
+  if(dict.length<=46){openBot("d_"+b64urlBytes(dict));return;}
+  const packed=await deflateBytes(bytes);
+  if(packed){
+    const payload="c_"+b64urlBytes(packed);
+    if(payload.length<=64){openBot(payload);return;}
+  }
+  const packedDict=await deflateBytes(dict);
+  if(packedDict){
+    const payload="e_"+b64urlBytes(packedDict);
+    if(payload.length<=64){openBot(payload);return;}
+  }
+  copyText(cmd.replace(/^\/(ai|aipro) /,""));
+  toast("📋 Too long to send itself — copied, paste it in the bot");
+  setTimeout(()=>openBot(""),700);
 }
-function resultBox(id){return `<div class="result" id="${id}"></div>`;}
+function shortLink(link){
+  /* Canonicalize share links so the deep-link command stays
+     short (tracking params dropped, IDs kept). Non-URLs and
+     unknown hosts pass through with tracking stripped. */
+  let u;
+  try{u=new URL(link);}catch(e){return link;}
+  const host=u.hostname.replace(/^www\./,"").toLowerCase();
+  const path=u.pathname;
+  let m;
+  if(host==="youtu.be"&&(m=path.match(/^\/([\w-]{6,})/)))
+    return "https://youtu.be/"+m[1];
+  if((host==="youtube.com"||host==="m.youtube.com"||host==="music.youtube.com")){
+    const v=u.searchParams.get("v");
+    const list=u.searchParams.get("list");
+    if(v)return "https://youtu.be/"+v+(list?"?list="+list:"");
+    if(list)return "https://youtube.com/playlist?list="+list;
+    if((m=path.match(/^\/(?:shorts|live|embed)\/([\w-]{6,})/)))
+      return "https://youtu.be/"+m[1];
+  }
+  if(host==="instagram.com"&&(m=path.match(/^\/(reel|reels|p|tv)\/([\w-]+)/)))
+    return "https://instagram.com/"+(m[1]==="reels"?"reel":m[1])+"/"+m[2];
+  if((host==="x.com"||host==="twitter.com")&&(m=path.match(/\/status\/(\d+)/)))
+    return "https://x.com/i/status/"+m[1];
+  if(host==="tiktok.com"&&(m=path.match(/^\/(@[\w.]+\/video\/\d+)/)))
+    return "https://tiktok.com/"+m[1];
+  if(host==="facebook.com"||host==="m.facebook.com"||host==="web.facebook.com"){
+    const v=u.searchParams.get("v");
+    if(v&&/^\d+$/.test(v))return "https://facebook.com/watch?v="+v;
+    if((m=path.match(/^\/(reel|videos)\/(\d+)/)))
+      return "https://facebook.com/"+m[1]+"/"+m[2];
+  }
+  if(host==="fb.watch"&&(m=path.match(/^\/([\w-]+)/)))
+    return "https://fb.watch/"+m[1];
+  if((host==="threads.net"||host==="threads.com")&&
+     (m=path.match(/^\/(@[\w.]+\/post\/[\w-]+)/)))
+    return "https://threads.net/"+m[1];
+  if(host.indexOf("pinterest.")>=0&&(m=path.match(/^\/pin\/(\d+)/)))
+    return "https://pinterest.com/pin/"+m[1];
+  if(host==="github.com"&&(m=path.match(/^\/([\w.-]+\/[\w.-]+?)(?:\.git)?(?:\/tree\/([\w.\/-]+))?(?:\/|$)/)))
+    return m[1]+(m[2]?"@"+m[2].replace(/\/$/,""):"");
+  ["utm_source","utm_medium","utm_campaign","utm_term","utm_content",
+   "fbclid","igsh","igshid","si","feature","ref","ref_src","s","t",
+   "share_id","_t","_r"].forEach(k=>u.searchParams.delete(k));
+  u.hash="";
+  return u.toString();
+}
+/* bot-routed tools auto-execute from every launch point:
+   sendData from the 🌐 keyboard, deep link otherwise. */
+function botBanner(){return "";}
+function mgmtInfo(kind){
+  const info={
+    ban:"🔨 <b>Ban / kick / mute</b><br>Reply to a user (or @username) with /ban, /kick, /mute 1h — /unban and /unmute undo it.",
+    warn:"⚠️ <b>Warn system</b><br>/warn adds a warning — hitting the warn limit punishes automatically. /warns shows the count, /rmwarn removes one.",
+    purge:"🧹 <b>Purge & locks</b><br>Reply + /purge deletes a range. /lock links, /lock stickers and friends stop spam types.",
+    welcome:"👋 <b>Welcome & captcha</b><br>/setwelcome sets the greeting; /setcaptcha makes new members prove they're human."};
+  const r=document.getElementById("mgmtRes");
+  if(r)r.innerHTML=`<div class="result" style="display:block">${info[kind]||""}</div>`;
+  haptic();
+}
+function resultBox(id,copy){
+  return `<div class="result${copy?" copyable":""}" id="${id}"${copy?' title="Tap to copy"':""}></div>`;}
+/* Significant-digit formatting: a real price must never render
+   as 0 (XRP/BTC ~0.000015) or lose its value to rounding. */
+function fmtNum(v){
+  if(!isFinite(v))return "—";
+  const a=Math.abs(v);
+  if(a!==0&&a<0.0001)return v.toPrecision(4);
+  if(a<1)return v.toLocaleString(undefined,{maximumFractionDigits:6});
+  if(a<100)return v.toLocaleString(undefined,{maximumFractionDigits:4});
+  return v.toLocaleString(undefined,{maximumFractionDigits:2});
+}
+const _reqSeq={};
+function reqToken(id){return _reqSeq[id]=(_reqSeq[id]||0)+1;}
+function reqFresh(id,tok){return _reqSeq[id]===tok;}
+document.addEventListener("click",e=>{
+  const box=e.target.closest&&e.target.closest(".result.copyable");
+  if(!box||e.target.closest("button,a,input,select,textarea"))return;
+  let text=box.dataset.copy||(box.innerText||box.textContent||"");
+  text=text.replace(/\n?Tap to copy\s*$/,"").trim();
+  if(text&&!/^(Loading|Converting|Looking|Tracking|Searching)/.test(text))
+    copyText(text);
+});
 function showRes(id,html){const r=document.getElementById(id);
   if(!r)return false; /* user navigated away mid-request */
   r.style.display="block";r.innerHTML=html;return true;}
@@ -979,7 +1152,7 @@ function showRes(id,html){const r=document.getElementById(id);
 const BUILDERS={
 summary:t=>P("How it works",`<p>Add MarsAi to your group. When the chat gets busy, send
   <b>/summary</b> — key messages with links, cached so repeat taps cost nothing.</p>
-  <button class="big-btn" onclick="openBot('summary')">Open in bot 🚀</button>`),
+  <button class="big-btn" onclick="cmdOpen('/summary')">📝 Open summary in bot</button><p>Summary works inside your group chat — the bot will guide you.</p>`),
 
 
 crypto:t=>P("Live price",`
@@ -987,23 +1160,23 @@ crypto:t=>P("Live price",`
     ${["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","TRX","LTC","TON"].map(c=>`<option>${c}</option>`).join("")}
   </select></div><button class="swap" id="coinGo">↻</button>
   <div><label>Against</label><select id="coinQuote"><option>USDT</option><option>BTC</option></select></div></div>
-  ${resultBox("coinRes")}`),
+  ${resultBox("coinRes",1)}`),
 
 swap:t=>P("Convert",`
   <label style="font-size:13px;color:var(--muted)">Amount</label>
   <input class="txt" id="swAmt" type="number" inputmode="decimal" min="0" value="1" style="margin:6px 0 12px">
   <div class="row2"><div><label>From</label><select id="swFrom">
-    ${["BTC","ETH","USDT","BNB","SOL","XRP","DOGE"].map(c=>`<option>${c}</option>`).join("")}</select></div>
+    ${["BTC","ETH","USDT","BNB","SOL","XRP","DOGE","BDT"].map(c=>`<option>${c}</option>`).join("")}</select></div>
   <button class="swap" id="swSwap">⇄</button>
   <div><label>To</label><select id="swTo">
-    ${["USDT","BTC","ETH","BNB","SOL","XRP","DOGE"].map(c=>`<option>${c}</option>`).join("")}</select></div></div>
-  <button class="big-btn" id="swGo">Convert</button>${resultBox("swRes")}`),
+    ${["USDT","BTC","ETH","BNB","SOL","XRP","DOGE","BDT"].map(c=>`<option>${c}</option>`).join("")}</select></div></div>
+  <button class="big-btn" id="swGo">Convert</button>${resultBox("swRes",1)}`),
 
 mfs:t=>P("Cash-out calculator",`
   <label style="font-size:13px;color:var(--muted)">Amount (৳)</label>
   <input class="txt" id="mfsAmt" type="number" inputmode="decimal" min="0" value="10000" style="margin:6px 0 12px">
   <button class="big-btn" id="mfsGo">Calculate charges</button>
-  ${resultBox("mfsRes")}
+  ${resultBox("mfsRes",1)}
   <p style="margin-top:10px">Rates per ৳1,000, VAT included. Confirm in your app before a big cash-out.</p>`),
 
 zakat:t=>P("Zakat calculator",`
@@ -1014,16 +1187,16 @@ zakat:t=>P("Zakat calculator",`
   <label style="font-size:13px;color:var(--muted)">Silver (vori)</label>
   <input class="txt" id="zkSilver" type="number" inputmode="decimal" min="0" value="0" style="margin:6px 0 12px">
   <button class="big-btn" id="zkGo">Calculate Zakat</button>
-  ${resultBox("zkRes")}
+  ${resultBox("zkRes",1)}
   <p style="margin-top:10px">Estimate with fixed rates (gold ৳155,000/vori, silver ৳2,600/vori) —
-  Nisab 52.5 vori silver. Use /zakat in the bot for live gold rates.</p>`),
+  Nisab = 85g gold / 595g silver, same as the bot. Use /zakat in the bot for live rates + debts/assets.</p>`),
 
 
 
 education:t=>P("Look up a word",`
   <input class="txt" id="pronWord" placeholder="e.g. schedule">
   <button class="big-btn" id="pronGo">🔊 Pronunciation & meaning</button>
-  ${resultBox("pronRes")}`),
+  ${resultBox("pronRes",1)}`),
 
 
 
@@ -1034,18 +1207,18 @@ sports:t=>P("Live football",`
        ["ger.1","Bundesliga"],["fra.1","Ligue 1"],["uefa.champions","Champions League"]]
        .map(l=>`<option value="${l[0]}">${l[1]}</option>`).join("")}</select>
   <button class="big-btn" id="spGo">⚽ Show matches</button>
-  ${resultBox("spRes")}
+  ${resultBox("spRes",1)}
   <p style="margin-top:10px">🔔 Turn on <b>/matchalerts</b> in the bot — big-match alerts in
   Bangladesh time, live goals when you follow.</p>`),
 
 weather:t=>P("Weather now",`
   <input class="txt" id="wxCity" placeholder="City (default Dhaka)">
   <button class="big-btn" id="wxGo">🌦️ Get weather</button>
-  ${resultBox("wxRes")}`),
+  ${resultBox("wxRes",1)}`),
 
 prayer:t=>P("Today's prayer times",`
   <button class="big-btn" id="prGo">🕋 Dhaka prayer times</button>
-  ${resultBox("prRes")}`),
+  ${resultBox("prRes",1)}`),
 
 reminders:t=>P("Set a reminder",`
   <label style="font-size:13px;color:var(--muted)">When</label>
@@ -1059,18 +1232,18 @@ time:t=>P("World clock",`<div id="clockList"></div>`),
 
 games:t=>P("Free-to-keep deals",`
   <button class="big-btn" id="gmGo">🎮 Load deals</button>
-  ${resultBox("gmRes")}
+  ${resultBox("gmRes",1)}
   <p style="margin-top:10px">CheapShark freebies here. 🔔 /dealswatch on in the bot — free Epic games alert you themselves.</p>`),
 
 fun:t=>P("Magic 8-ball",`
   <input class="txt" id="ballQ" placeholder="Ask a yes/no question">
-  <button class="big-btn" id="ballGo">🎱 Shake</button>${resultBox("ballRes")}`)
+  <button class="big-btn" id="ballGo">🎱 Shake</button>${resultBox("ballRes",1)}`)
   +P("Joke & fact",`<button class="big-btn" id="jokeGo">😂 Tell me a joke</button>
-  ${resultBox("jokeRes")}`),
+  ${resultBox("jokeRes",1)}`),
 
 space:t=>P("ISS tracker",`
   <button class="big-btn" id="issGo">🛰️ Where is the ISS now?</button>
-  ${resultBox("issRes")}`),
+  ${resultBox("issRes",1)}`),
 
 style:t=>P("Style your text",`
   <input class="txt" id="styText" placeholder="Type something">
@@ -1090,10 +1263,12 @@ style:t=>P("Style your text",`
 
 
 qr:t=>P("Make a QR code",`
-  <input class="txt" id="qrText" placeholder="Text, link or WiFi">
+  <input class="txt" id="qrText" placeholder="Text or link">
   <button class="big-btn" id="qrGo">🔳 Generate</button>
   <div id="qrRes" style="text-align:center;margin-top:14px"></div>
-  <p style="margin-top:10px">Logo, colours and labels live in the bot with /qr.</p>`),
+  <button class="ghost-btn" id="qrDl" style="display:none">📤 Send QR PNG to bot</button>
+  <p style="margin-top:10px">Generated on your device — nothing is sent anywhere.
+  Logo, colours and labels live in the bot with /qr.</p>`),
 
 rich:t=>P("Rich editor",`
   <textarea id="richText" placeholder="Write something…"></textarea>
@@ -1101,8 +1276,8 @@ rich:t=>P("Rich editor",`
     <button class="choice" id="richBold"><span class="ic">𝗕</span>Bold</button>
     <button class="choice" id="richItalic"><span class="ic">𝘐</span>Italic</button>
   </div>
-  <button class="big-btn" id="richCopy">📋 Copy formatted text</button>
-  <p style="margin-top:10px">Full editor with spoiler, strike and links: /rich in the bot.</p>`),
+  <button class="big-btn" id="richCopy">📋 Copy with **bold** / __italic__ marks</button>
+  <p style="margin-top:10px">Marks paste as-is — apps that read Markdown show the formatting. Full editor with spoiler, strike and links: /rich in the bot.</p>`),
 
 decoder:t=>P("Encode / decode",`
   <textarea id="decText" placeholder="Type or paste text"></textarea>
@@ -1111,17 +1286,17 @@ decoder:t=>P("Encode / decode",`
     <button class="choice" id="decDec"><span class="ic">🔓</span>Base64 decode</button>
     <button class="choice" id="decUrlE"><span class="ic">🔗</span>URL encode</button>
     <button class="choice" id="decUrlD"><span class="ic">🌐</span>URL decode</button>
-  </div>${resultBox("decRes")}`),
+  </div>${resultBox("decRes",1)}`),
 
 ip:t=>P("IP lookup",`
   <input class="txt" id="ipAddr" placeholder="IP address (blank = yours)">
   <button class="big-btn" id="ipGo">🌐 Look up</button>
-  ${resultBox("ipRes")}`),
+  ${resultBox("ipRes",1)}`),
 
 domain:t=>P("Domain WHOIS",`
   <input class="txt" id="dmnName" placeholder="example.com">
   <button class="big-btn" id="dmnGo">🗂️ Look up</button>
-  ${resultBox("dmnRes")}`),
+  ${resultBox("dmnRes",1)}`),
 
 coupon:t=>P("Find coupons",`
   <input class="txt" id="cpStore" placeholder="Store name, e.g. Daraz">
@@ -1137,9 +1312,13 @@ info:t=>P("Look someone up",`
   <button class="big-btn" id="infoGo">ℹ️ Get info in bot</button>`),
 
 management:t=>P("Group moderation",`<div class="suggest">
-  ${[["🔨","Ban / kick / mute"],["⚠️","Warn system"],["🧹","Purge & locks"],["👋","Welcome & captcha"]]
-    .map(x=>`<button onclick="openBot('management')"><span class="ic" style="background:linear-gradient(145deg,#6366f1,#3730a3)">${x[0]}</span>${x[1]}</button>`).join("")}
-  </div><p style="margin-top:12px">Add MarsAi to your group, make it admin, send /settings.</p>`),
+  ${[["🔨","Ban / kick / mute","ban"],["⚠️","Warn system","warn"],
+     ["🧹","Purge & locks","purge"],["👋","Welcome & captcha","welcome"]]
+    .map(x=>`<button onclick="mgmtInfo('${x[2]}')"><span class="ic" style="background:linear-gradient(145deg,#6366f1,#3730a3)">${x[0]}</span>${x[1]}</button>`).join("")}
+  </div><div id="mgmtRes"></div>
+  <p style="margin-top:12px">Add MarsAi to your group, make it admin, then send
+  <b>/settings</b> in the group.</p>
+  <button class="big-btn" onclick="openBot('management')">🛡️ Open management help</button>`),
 };
 
 function wireTool(t){
@@ -1172,22 +1351,21 @@ function wireTool(t){
       }
       showRes("mailRes","✉️ Sent to bot — your mailbox will arrive in chat.");
       sendToBot({action:"mail_new",username},()=>{
-        copyText(username?"/mail "+username:"/mail");
-        showRes("mailRes","📋 Command copied — opening the bot, paste and send it. Tip: open the app from the 🌐 button in the bot chat for one-tap mail.");
-        setTimeout(()=>openBot("mail"),600);
+        showRes("mailRes","✉️ Opening the bot — your mailbox will arrive in chat.");
+        cmdOpen(username?"/mail "+username:"/mail");
       });
     });
     on("mailInbox",()=>{
       showRes("mailRes","📥 Sent to bot — your inbox will arrive in chat.");
       sendToBot({action:"mail_inbox"},()=>{
-        copyText("/mails");
-        showRes("mailRes","📋 Command copied — opening the bot, paste and send it.");
-        setTimeout(()=>openBot("mail"),600);
+        showRes("mailRes","📥 Opening the bot — your inbox will arrive in chat.");
+        cmdOpen("/mails");
       });
     });
   }
   if(t[0]==="crypto"){
     const load=async()=>{
+      const tok=reqToken("crypto");
       const coin=$("coinSel").value,quote=$("coinQuote").value;
       if(coin===quote){
         showRes("coinRes",`<b style="font-size:22px">1</b> ${quote}<br><small>Same coin — pick a different pair.</small>`);
@@ -1197,12 +1375,14 @@ function wireTool(t){
       showRes("coinRes","Loading…");
       try{
         const d=await (await fetchT("https://data-api.binance.vision/api/v3/ticker/24hr?symbol="+sym)).json();
+        if(!reqFresh("crypto",tok))return;
         if(!isFinite(parseFloat(d.lastPrice)))throw new Error("bad price");
         const ch=parseFloat(d.priceChangePercent);
-        showRes("coinRes",`<b style="font-size:22px">${parseFloat(d.lastPrice).toLocaleString()}</b> ${$("coinQuote").value}
+        showRes("coinRes",`<b style="font-size:22px">${fmtNum(parseFloat(d.lastPrice))}</b> ${quote}
           <br>${ch>=0?"🟢":"🔴"} ${ch.toFixed(2)}% (24h)<br>
-          <small>High ${parseFloat(d.highPrice).toLocaleString()} · Low ${parseFloat(d.lowPrice).toLocaleString()}</small>`);
-      }catch(e){showRes("coinRes","Price failed — use /price in the bot.");}
+          <small>High ${fmtNum(parseFloat(d.highPrice))} · Low ${fmtNum(parseFloat(d.lowPrice))} · tap to copy</small>`);
+      }catch(e){if(reqFresh("crypto",tok))
+        showRes("coinRes","Price failed — check connection, or /price in the bot.");}
     };
     on("coinGo",load);$("coinSel").onchange=load;$("coinQuote").onchange=load;load();
   }
@@ -1214,13 +1394,22 @@ function wireTool(t){
       if(amt>1e12){showRes("swRes","That amount is too large.");return;}
       showRes("swRes","Converting…");
       try{
-        const price=async c=>c==="USDT"?1:parseFloat((await
-          (await fetchT("https://data-api.binance.vision/api/v3/ticker/price?symbol="+c+"USDT")).json()).price);
+        const tok=reqToken("swap");
+        const price=async c=>{
+          if(c==="USDT")return 1;
+          if(c==="BDT"){ /* 1 BDT in USD terms */
+            const fx=await (await fetchT("https://open.er-api.com/v6/latest/USD")).json();
+            const rate=fx&&fx.rates&&parseFloat(fx.rates.BDT);
+            if(!isFinite(rate)||rate<=0)throw new Error("fx");
+            return 1/rate;}
+          return parseFloat((await
+            (await fetchT("https://data-api.binance.vision/api/v3/ticker/price?symbol="+c+"USDT")).json()).price);};
         const [pf,pt]=await Promise.all([price($("swFrom").value),price($("swTo").value)]);
         if(!isFinite(pf)||!isFinite(pt)||pf<=0||pt<=0)throw new Error("bad price");
+        if(!reqFresh("swap",tok))return;
         const out=amt*pf/pt;
-        showRes("swRes",`<b style="font-size:20px">${out.toLocaleString(undefined,{maximumFractionDigits:6})} ${$("swTo").value}</b>`);
-      }catch(e){showRes("swRes","Convert failed — use /swap in the bot.");}
+        showRes("swRes",`<b style="font-size:20px">${fmtNum(out)} ${$("swTo").value}</b><br><small>Tap to copy</small>`);
+      }catch(e){showRes("swRes","Convert failed — check connection, or /swap in the bot.");}
     });
   }
   if(t[0]==="mfs"){
@@ -1228,12 +1417,16 @@ function wireTool(t){
       const amt=parseFloat($("mfsAmt").value);
       if(!isFinite(amt)||amt<=0){showRes("mfsRes","Enter an amount above ৳0.");return;}
       if(amt>1e9){showRes("mfsRes","That amount is too large.");return;}
-      const rows=[["bKash Priyo Agent",13.95,0],["bKash ATM",14.90,0],["bKash Any agent",18.50,0],
-        ["Nagad App",12.99,0],["Nagad USSD",15.00,0],["Rocket DBBL ATM",9.00,0],
-        ["Rocket branch",9.00,10],["Rocket Agent",18.00,0]]
-        .map(r=>[r[0],Math.max(amt*r[1]/1000,r[2])]).sort((a,b)=>a[1]-b[1]);
+      const rows=[["bKash Priyo Agent",13.95,0,"2 agents, first ৳50,000/month"],
+        ["bKash ATM",14.90,0,""],["bKash Any agent",18.50,0,""],
+        ["Nagad App",12.99,0,""],["Nagad USSD",15.00,0,"also Islamic app"],
+        ["Rocket DBBL ATM",9.00,0,""],["Rocket branch",9.00,10,"min fee ৳10"],
+        ["Rocket Agent",18.00,0,""]]
+        .map(r=>[r[0],Math.max(amt*r[1]/1000,r[2]),r[3]]).sort((a,b)=>a[1]-b[1]);
       showRes("mfsRes",rows.map((r,i)=>
-        `${i===0?"🏆":"·"} ${r[0]} — <b>৳${r[1].toFixed(2)}</b>`).join("<br>"));
+        `${i===0?"🏆 ":""}${r[0]} — fee <b>৳${r[1].toFixed(2)}</b>, you get ৳${Math.max(0,amt-r[1]).toFixed(2)}${r[2]?` <small>(${r[2]})</small>`:""}`).join("<br>")
+        +(amt>30000?`<br><br>⚠️ Per-transaction cash-out limit is ৳30,000 — split this into smaller cash-outs.`:"")
+        +`<br><small>Tap to copy</small>`);
     });
   }
   if(t[0]==="zakat"){
@@ -1244,10 +1437,10 @@ function wireTool(t){
         showRes("zkRes","Amounts can't be negative.");return;}
       if(vals.some(v=>v>1e12)){showRes("zkRes","That amount is too large.");return;}
       const total=vals[0]+vals[1]*155000+vals[2]*2600;
-      const nisab=52.5*2600;
+      const nisab=Math.min(85/11.664*155000,595/11.664*2600);
       showRes("zkRes",total>=nisab
-        ?`Total wealth ≈ <b>৳${total.toLocaleString()}</b><br>Zakat due (2.5%): <b style="font-size:20px">৳${(total*0.025).toLocaleString()}</b>`
-        :`Total wealth ≈ <b>৳${total.toLocaleString()}</b><br>Below Nisab (৳${nisab.toLocaleString()}) — no Zakat due.`);
+        ?`Total wealth ≈ <b>৳${fmtNum(total)}</b><br>Zakat due (2.5%): <b style="font-size:20px">৳${fmtNum(total*0.025)}</b><br><small>Tap to copy</small>`
+        :`Total wealth ≈ <b>৳${fmtNum(total)}</b><br>Below Nisab (৳${fmtNum(nisab)}) — no Zakat due.`);
     });
   }
   if(t[0]==="education"){
@@ -1270,7 +1463,9 @@ function wireTool(t){
           try{const pr=new Audio(audio.audio).play();
             if(pr&&pr.catch)pr.catch(()=>toast("🔇 Audio could not play here"));
           }catch(_){toast("🔇 Audio could not play here");}};
-      }catch(err){showRes("pronRes","Word not found — try /pron in the bot.");}
+      }catch(err){showRes("pronRes",(err&&err.status===404)
+          ?"Word not found — check the spelling (single English words work best)."
+          :"Lookup failed — check connection, or /pron in the bot.");}
     });
   }
   if(t[0]==="sports"){
@@ -1281,14 +1476,17 @@ function wireTool(t){
           +$("spLeague").value+"/scoreboard")).json();
         if(!d||!Array.isArray(d.events))throw new Error("bad shape");
         const lines=d.events.filter(e=>e.competitions&&e.competitions[0]&&
-          e.competitions[0].competitors&&e.status&&e.status.type).map(e=>{
+          Array.isArray(e.competitions[0].competitors)&&e.status&&e.status.type&&
+          e.competitions[0].competitors.some(x=>x.homeAway==="home"&&x.team)&&
+          e.competitions[0].competitors.some(x=>x.homeAway==="away"&&x.team)).map(e=>{
           const c=e.competitions[0].competitors;
           const h=c.find(x=>x.homeAway==="home"),a=c.find(x=>x.homeAway==="away");
           const st=e.status.type;
           const when=st.state==="pre"
             ?new Date(e.date).toLocaleString("en-GB",{timeZone:"Asia/Dhaka",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})
             :st.shortDetail;
-          return `${st.state==="in"?"🔴":"⚽"} <b>${esc(h.team.shortDisplayName)} ${esc(h.score||"")} - ${esc(a.score||"")} ${esc(a.team.shortDisplayName)}</b><br><small>${esc(when)} (BD)</small>`;
+          const score=st.state==="pre"?"vs":`${esc(h.score||"")} - ${esc(a.score||"")}`;
+          return `${st.state==="in"?"🔴":"⚽"} <b>${esc(h.team.shortDisplayName)} ${score} ${esc(a.team.shortDisplayName)}</b><br><small>${esc(when)}${st.state==="pre"?" (BD)":""}</small>`;
         });
         showRes("spRes",lines.length?lines.join("<br><br>"):"No matches in this league right now — /sports in the bot has cricket & WWE too.");
       }catch(e){showRes("spRes","Scores failed here — /sports in the bot has them live.");}
@@ -1299,16 +1497,20 @@ function wireTool(t){
       showRes("wxRes","Loading…");
       try{
         const city=$("wxCity").value.trim()||"Dhaka";
+        const tok=reqToken("weather");
         const g=await (await fetchT("https://geocoding-api.open-meteo.com/v1/search?name="
           +encodeURIComponent(city)+"&count=1")).json();
-        if(!g.results||!g.results.length)throw 0;
+        if(!reqFresh("weather",tok))return;
+        if(!g.results||!g.results.length){
+          showRes("wxRes",`City "${esc(city)}" not found — check the spelling.`);
+          return;}
         const p=g.results[0];
         const w=await (await fetchT(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
         if(!w.current||!w.daily)throw new Error("bad shape");
-        showRes("wxRes",`<b style="font-size:22px">${Math.round(w.current.temperature_2m)}°C</b> ${esc(p.name)}
+        showRes("wxRes",`<b style="font-size:22px">${Math.round(w.current.temperature_2m)}°C</b> ${esc(p.name)}${p.country?", "+esc(p.country):""}
           <br>💧 Humidity ${w.current.relative_humidity_2m}% · 🌬️ Wind ${Math.round(w.current.wind_speed_10m)} km/h
           <br><small>Today ${Math.round(w.daily.temperature_2m_min[0])}° – ${Math.round(w.daily.temperature_2m_max[0])}°</small>`);
-      }catch(e){showRes("wxRes","City not found — try /weather in the bot.");}
+      }catch(e){showRes("wxRes","Weather failed — check connection, or /weather in the bot.");}
     });
   }
   if(t[0]==="prayer"){
@@ -1318,9 +1520,10 @@ function wireTool(t){
         const d=await (await fetchT("https://api.aladhan.com/v1/timingsByCity?city=Dhaka&country=Bangladesh&method=1")).json();
         if(!d.data||!d.data.timings||!d.data.date)throw new Error("bad shape");
         const tm=d.data.timings,hj=d.data.date.hijri;
-        const fmt=s=>{let[h,m]=s.split(":").map(Number);
+        const fmt=s=>{let[h,m]=String(s).slice(0,5).split(":").map(Number);
+          if(!isFinite(h)||!isFinite(m))return esc(s);
           const ap=h>=12?"PM":"AM";h=h%12||12;return `${h}:${String(m).padStart(2,"0")} ${ap}`;};
-        showRes("prRes",`🌙 ${hj.day} ${hj.month.en} ${hj.year} AH<br><br>`+
+        showRes("prRes",`🌙 ${esc(hj.day)} ${esc(hj.month.en)} ${esc(hj.year)} AH<br><br>`+
           ["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"]
           .map(k=>`${k}: <b>${fmt(tm[k])}</b>`).join("<br>"));
       }catch(e){showRes("prRes","Failed — /prayer in the bot has the card.");}
@@ -1353,7 +1556,7 @@ function wireTool(t){
         const d=await (await fetchT("https://www.cheapshark.com/api/1.0/deals?upperPrice=0&pageSize=8&sortBy=DealRating")).json();
         if(!Array.isArray(d))throw new Error("bad shape");
         showRes("gmRes",d.length?d.filter(g=>g&&g.title).map(g=>
-          `🎮 <b>${esc(g.title)}</b><br><small>$${esc(g.normalPrice)} → FREE</small>`).join("<br><br>")
+          `🎮 <b>${esc(g.title)}</b><br><small>$${esc(g.normalPrice)} → FREE</small>${g.dealID?`<br><a href="https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(g.dealID)}" target="_blank" rel="noopener">Claim / view deal ↗</a>`:""}`).join("<br><br>")
           :"No free deals right now — /dealswatch will alert you.");
       }catch(e){showRes("gmRes","Deals failed — /deals in the bot has them.");}
     });
@@ -1361,7 +1564,9 @@ function wireTool(t){
   if(t[0]==="fun"){
     const answers=["Yes, definitely 🔥","No way blud ☠️","Ask again later 🤔",
       "Signs point to yes ✨","Very doubtful 🥲","Absolutely! 💯","Maybe… 🌙","Don't count on it 😅"];
-    on("ballGo",()=>showRes("ballRes","🎱 <b>"+answers[Math.floor(Math.random()*answers.length)]+"</b>"));
+    on("ballGo",()=>{if(!$("ballQ").value.trim()){
+        toast("Ask a yes/no question first");return;}
+        showRes("ballRes","🎱 <b>"+answers[Math.floor(Math.random()*answers.length)]+"</b>");});
     on("jokeGo",async()=>{
       showRes("jokeRes","Loading…");
       try{
@@ -1405,30 +1610,50 @@ function wireTool(t){
       Object.entries(maps).forEach(([name,fn])=>{
         const out=[...text].map(fn).join("");
         if(seen[out])return;seen[out]=1;
-        rows.push(`<div class="cmd" style="cursor:pointer" onclick="copyText(this.dataset.v)" data-v="${esc(out)}">${esc(out)}</div>`);
+        rows.push(`<div class="cmd" style="cursor:pointer" onclick="copyText(this.dataset.v)" data-v="${esc(out)}"><small>${esc(name)}</small><br>${esc(out)}</div>`);
       });
       $("styRes").innerHTML=rows.join("")+
         (rows.length<4?`<p style="margin-top:10px">Some styles match for this text (Latin letters/digits only) — duplicates hidden.</p>`:"");
     });
   }
   if(t[0]==="qr"){
-    on("qrGo",()=>{
+    let qrDataUrl="";
+    on("qrGo",async()=>{
       const v=$("qrText").value.trim();
       const box=$("qrRes");
+      qrDataUrl="";$("qrDl").style.display="none";
       if(!v){box.innerHTML="";toast("Type text or a link first");return;}
-      if(v.length>900){box.innerHTML="";toast("Too long for a QR code — shorten it");return;}
-      box.innerHTML=`<img alt="QR code" style="width:220px;height:220px;border-radius:16px;background:#fff;padding:10px"
-        src="https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=8&data=${encodeURIComponent(v)}">`;
-      const img=box.querySelector("img");
-      img.onerror=()=>{box.innerHTML=`<div class="result" style="display:block">QR failed to load — check connection, or use /qr in the bot.</div>`;};
+      if(byteLen(v)>1500){box.innerHTML="";
+        toast("Too long for a QR code — shorten it");return;}
+      box.innerHTML=`<div class="result" style="display:block">Generating…</div>`;
+      try{
+        await loadScript("https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js");
+        if(typeof QRCode==="undefined"||!QRCode.toDataURL)
+          throw new Error("qr lib missing");
+        qrDataUrl=await QRCode.toDataURL(v,{width:440,margin:2,
+          errorCorrectionLevel:"M"});
+        box.innerHTML=`<img alt="QR code" style="width:220px;height:220px;border-radius:16px;background:#fff;padding:10px" src="${qrDataUrl}">`;
+        $("qrDl").style.display="block";
+      }catch(e){
+        box.innerHTML=`<div class="result" style="display:block">QR failed — check connection (first run loads the generator), or use /qr in the bot.</div>`;}
+    });
+    on("qrDl",async()=>{
+      if(!qrDataUrl){toast("Generate a QR code first");return;}
+      try{
+        const blob=await (await fetch(qrDataUrl)).blob();
+        await deliverBlob(blob,"marsai-qr.png",m=>toast(m));
+      }catch(e){toast("❌ Download failed — long-press the QR to save it");}
     });
     $("qrText").addEventListener("input",e=>{
-      if(!e.target.value.trim())$("qrRes").innerHTML="";});
+      if(!e.target.value.trim()){$("qrRes").innerHTML="";
+        $("qrDl").style.display="none";qrDataUrl="";}});
   }
   if(t[0]==="rich"){
     const wrap=(a,b)=>{const ta=$("richText");
       const s=ta.selectionStart,e=ta.selectionEnd;
-      ta.value=ta.value.slice(0,s)+a+ta.value.slice(s,e)+b+ta.value.slice(e);};
+      if(s===e){toast("Select some text first, then tap Bold/Italic");return;}
+      ta.value=ta.value.slice(0,s)+a+ta.value.slice(s,e)+b+ta.value.slice(e);
+      ta.focus();ta.setSelectionRange(s+a.length,e+a.length);};
     on("richBold",()=>wrap("**","**"));
     on("richItalic",()=>wrap("__","__"));
     on("richCopy",()=>{const v=$("richText").value;
@@ -1438,10 +1663,11 @@ function wireTool(t){
     const run=fn=>{
       if(!$("decText").value.trim()){showRes("decRes","Type or paste text first.");return;}
       try{const out=fn($("decText").value);
-        showRes("decRes",out?esc(out):"Nothing to show — check the input.");}
+        showRes("decRes",out?esc(out)+"<br><small>Tap to copy</small>":"Nothing to show — check the input.");}
       catch(e){showRes("decRes","Could not process that text.");}};
     on("decEnc",()=>run(v=>btoa(unescape(encodeURIComponent(v)))));
-    on("decDec",()=>run(v=>decodeURIComponent(escape(atob(v.trim())))));
+    on("decDec",()=>run(v=>decodeURIComponent(escape(atob(
+        v.trim().replace(/-/g,"+").replace(/_/g,"/"))))));
     on("decUrlE",()=>run(v=>encodeURIComponent(v)));
     on("decUrlD",()=>run(v=>decodeURIComponent(v)));
   }
@@ -1461,7 +1687,7 @@ function wireTool(t){
   }
   if(t[0]==="domain"){
     on("dmnGo",async()=>{
-      const name=$("dmnName").value.trim().replace(/^https?:\/\//,"").split("/")[0].toLowerCase();
+      const name=$("dmnName").value.trim().replace(/^https?:\/\//,"").split("/")[0].split(":")[0].replace(/^www\./,"").replace(/\.$/,"").toLowerCase();
       if(!name){showRes("dmnRes","Type a domain first, e.g. example.com");return;}
       showRes("dmnRes","Looking up…");
       try{
@@ -1493,15 +1719,19 @@ function wireTool(t){
     on("fakeGo",()=>{
       const fn=pick(first),ln=pick(last),c=pick(cities);
       const fields=[["Name",fn+" "+ln],
+        ["Gender",["James","Robert","John","Michael","David"].includes(fn)?"Male":"Female"],
         ["Username",(fn+ln).toLowerCase()+Math.floor(Math.random()*900+100)],
         ["Street",(Math.floor(Math.random()*9000+100))+" "+pick(streets)],
         ["City",c[0]],["State",c[1]],["Postal",c[2]],
-        ["Phone","+1 "+(Math.floor(Math.random()*900+100))+"-"+(Math.floor(Math.random()*900+100))+"-"+(Math.floor(Math.random()*9000+1000))],
+        ["Phone","+1 "+(Math.floor(Math.random()*800+200))+"-"+(Math.floor(Math.random()*800+200))+"-"+(Math.floor(Math.random()*9000+1000))],
         ["Password",Math.random().toString(36).slice(2,10)+"!"+Math.floor(Math.random()*90+10)],
         ["Country","United States"]];
-      $("fakeRes").innerHTML=fields.map(f=>
+      $("fakeRes").innerHTML=`<button class="ghost-btn" id="fakeCopyAll" style="display:block">📋 Copy all fields</button>`
+        +fields.map(f=>
         `<div class="cmd" style="cursor:pointer;display:flex;justify-content:space-between"
-          onclick="copyText(this.dataset.v)" data-v="${f[1]}"><span>${f[0]}</span><b>${f[1]}</b></div>`).join("");
+          onclick="copyText(this.dataset.v)" data-v="${esc(f[1])}"><span>${f[0]}</span><b>${f[1]}</b></div>`).join("");
+      const ca=$("fakeCopyAll");
+      if(ca)ca.onclick=()=>copyText(fields.map(f=>f[0]+": "+f[1]).join("\n"));
     });
   }
   if(t[0]==="info"){
@@ -1551,6 +1781,7 @@ function downloadBlob(blob,name){
      failure via callback — then we fall back to anchor download,
      which some Android WebViews swallow, hence the honest toast. */
   if(tg&&tg.downloadFile){
+    setTimeout(()=>{if(!settled){anchorSave();finish(false);}},8000);
     try{
       tg.downloadFile({url:url,file_name:name},ok=>{
         if(ok)finish(true);
@@ -1560,6 +1791,47 @@ function downloadBlob(blob,name){
     }catch(e){/* fall through to anchor */}
   }
   anchorSave();finish(false);haptic();
+}
+/* Generated-file delivery (webfix3): blob downloads die
+   silently in Telegram WebView, so finished files go to the
+   BOT CHAT. The file uploads to tmpfiles.org (CORS-enabled,
+   temporary, auto-expires), then a deep link tells the bot
+   to fetch it (host-whitelisted there) and send it as a
+   document. Success is claimed only after upload + handoff.
+   Fallback: local blob download + honest message. */
+async function deliverBlob(blob,name,onStatus){
+  const say=m=>{if(onStatus)onStatus(m);};
+  const safeName=name.replace(/[^A-Za-z0-9._-]+/g,"_").slice(0,80);
+  if(blob.size>49*1024*1024){
+    say("❌ File is over Telegram's 50 MB bot limit — make it smaller, or use /pdf in the bot.");
+    toast("❌ Over 50 MB — too big for the bot");
+    return false;
+  }
+  say("📤 Sending your file to the bot…");
+  try{
+    const form=new FormData();
+    form.append("file",blob,safeName);
+    const ctrl=typeof AbortController!=="undefined"?new AbortController():null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),90000):null;
+    let r;
+    try{
+      r=await fetch("https://tmpfiles.org/api/v1/upload",
+        {method:"POST",body:form,signal:ctrl?ctrl.signal:undefined});
+    }finally{if(timer)clearTimeout(timer);}
+    if(!r.ok)throw new Error("upload HTTP "+r.status);
+    const d=await r.json();
+    const url=d&&d.data&&d.data.url;
+    const m=url&&String(url).match(/tmpfiles\.org\/([A-Za-z0-9]{6,32})\//);
+    if(!m)throw new Error("upload response");
+    say("✅ Sent — opening the bot, your file arrives in chat 📄");
+    toast("📤 File sent to bot");
+    await cmdOpen("/file "+m[1]+" "+safeName);
+    return true;
+  }catch(e){
+    say("⚠️ Couldn't send it to the bot — saving on this device instead. If no file appears, use the same tool in the bot chat (/pdf, /img, /con).");
+    downloadBlob(blob,safeName);
+    return false;
+  }
 }
 function toast(msg){
   let t=document.getElementById("toast");
@@ -1574,6 +1846,10 @@ function toast(msg){
 BUILDERS.ai=t=>botBanner()+`
   <div id="chatLog" style="padding:18px 20px 0;display:flex;flex-direction:column;gap:12px"></div>
   <div class="section" id="aiSuggestWrap"><div class="suggest" id="suggest"></div></div>
+  <div class="seg" id="aiTierSeg" style="margin:14px 20px 0">
+    <button data-tier="fast" class="active">⚡ Fast</button>
+    <button data-tier="pro">🧠 Pro</button>
+  </div>
   <div class="ask-row">
     <input class="txt" id="askInput" placeholder="Ask anything" maxlength="1200">
     <button id="askBtn" aria-label="Ask">↑</button>
@@ -1598,9 +1874,12 @@ function askInApp(q){
   if(wrap)wrap.style.display="none";
   chatBubble(q,true);
   const wait=chatBubble("🤖 Sent to bot — the answer will arrive in your bot chat.",false);
-  sendToBot({action:"ai",question:q},()=>{
-    wait.textContent="🤖 Opening the bot — your answer will arrive in chat. Tip: open the app from the 🌐 button in the bot chat for one-tap asking.";
-    setTimeout(()=>askAI(q),600);
+  const seg=document.getElementById("aiTierSeg");
+  const tier=seg&&seg.querySelector("button.active")&&
+    seg.querySelector("button.active").dataset.tier==="pro"?"pro":"fast";
+  sendToBot({action:"ai",question:q,tier:tier},()=>{
+    wait.textContent="🤖 Opening the bot — your answer will arrive in chat.";
+    setTimeout(()=>askAI(q,tier),600);
   });
 }
 
@@ -1642,7 +1921,10 @@ BUILDERS.speech=t=>P("Send a voice message",`
 
 /* PDF tools — pdf-lib + jsPDF in-app */
 BUILDERS.pdf=t=>P("PDF tools",`
-  <div class="suggest">
+    <p>Finished PDFs are <b>sent to your bot chat</b> 📄
+    (via a temporary upload link that auto-expires).
+    Prefer no upload? <button class="ghost-btn" style="display:inline-block;width:auto;padding:6px 14px;margin:0" onclick="cmdOpen('/pdf')">Use /pdf in bot</button></p>
+  <div class="suggest" style="margin-top:12px">
     <label class="choice" style="min-height:104px"><span class="ic">🖼️</span>Images to PDF
       <input type="file" accept="image/*" multiple id="pdfImgs" class="vh-file"></label>
     <label class="choice" style="min-height:104px"><span class="ic">🔗</span>Merge PDFs
@@ -1680,7 +1962,7 @@ BUILDERS.scanner=t=>P("Scan a document",`
     <button class="choice" data-filter="gray"><span class="ic">🌫️</span>Grayscale</button>
     <button class="choice" data-filter="orig"><span class="ic">↩️</span>Original</button>
   </div>
-  <button class="big-btn" id="scanPdf" style="display:none">📄 Download as PDF</button>`);
+  <button class="big-btn" id="scanPdf" style="display:none">📄 Send PDF to bot</button>`);
 
 /* Converter — image formats in-app */
 BUILDERS.converter=t=>P("Convert image",`
@@ -1698,8 +1980,8 @@ BUILDERS.sticker=t=>P("Make a sticker",`
   <label class="choice primary" style="min-height:96px"><span class="ic">🖼️</span>Choose photo
     <input type="file" accept="image/*" id="stkFile" class="vh-file"></label>
   <div id="stkPreview" style="text-align:center;margin-top:14px"></div>
-  <button class="big-btn" id="stkDl" style="display:none">🌟 Download 512px sticker PNG</button>
-  <p style="margin-top:10px">Send the PNG to @Stickers bot to add it to your pack.</p>`);
+  <button class="big-btn" id="stkDl" style="display:none">🌟 Send 512px sticker PNG to bot</button>
+  <p style="margin-top:10px">The PNG arrives in your bot chat — forward it to @Stickers to add it to your pack, or reply /kang to it.</p>`);
 
 /* Story — Internet Archive search in-app */
 BUILDERS.story=t=>P("Search Bengali books",`
@@ -1723,7 +2005,7 @@ BUILDERS.law=t=>botBanner()+P("Find a section",`
        ["companies","Companies Act"],["nari","Nari O Shishu"],["cyber","Cyber Surokkha"],
        ["mfla","Muslim Family Laws"]]
        .map(a=>`<option value="${a[0]}">${a[1]}</option>`).join("")}</select></div>
-  <button class="swap">⚖️</button>
+  <span class="swap" aria-hidden="true" style="display:grid;place-items:center">⚖️</span>
   <div><label>Section</label><input class="txt" id="lawSec" placeholder="302" maxlength="8"></div></div>
   <div id="lawSel"></div>
   <label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Language</label>
@@ -1778,7 +2060,7 @@ async function storySearch(q){
   res.innerHTML=`<div class="result" style="display:block">Searching…</div>`;
   try{
     const url="https://archive.org/advancedsearch.php?q="+
-      encodeURIComponent(`(${q}) AND language:(ben) AND mediatype:(texts)`)+
+      encodeURIComponent(`(${q.replace(/([+\-!(){}[\]^"~*?:\\\/])/g,"\\$1")}) AND language:(ben) AND mediatype:(texts)`)+
       "&fl[]=identifier&fl[]=title&fl[]=creator&rows=12&output=json";
     const d=await (await fetchT(url)).json();
     const docs=(d.response&&d.response.docs)||[];
@@ -1796,8 +2078,9 @@ async function storyOpen(id){
   res.innerHTML=`<div class="result" style="display:block">Loading book…</div>`;
   try{
     const d=await (await fetchT("https://archive.org/metadata/"+encodeURIComponent(id))).json();
-    const pdfs=(d.files||[]).filter(f=>f.name&&f.name.toLowerCase().endsWith(".pdf"))
-      .sort((a,b)=>(a.size||0)-(b.size||0));
+    const pdfs=(d.files||[]).filter(f=>f.name&&f.name.toLowerCase().endsWith(".pdf")
+        &&!/_text\.pdf$/i.test(f.name)&&(!f.size||f.size<49*1048576))
+      .sort((a,b)=>(b.size||0)-(a.size||0));
     if(!pdfs.length)throw 0;
     const f=pdfs[0];
     const mb=f.size?(f.size/1048576).toFixed(1)+" MB":"";
@@ -1833,13 +2116,12 @@ function lawRequest(payload,fallbackCmd,officialUrl,label){
       setTimeout(()=>cmdOpen(fallbackCmd),500);
     }else{
       lawNote(`⚖️ <b>${esc(label)}</b><br>
-        For one-tap reading open the app from the 🌐 button in the bot chat.
-        <button class="big-btn" id="lawOfficial">🔗 Open official source</button>
-        <button class="ghost-btn" id="lawCopyCmd">📋 Copy /law search command</button>`);
+        <button class="big-btn" id="lawAuto">⚖️ Read in bot</button>
+        <button class="ghost-btn" id="lawOfficial">🔗 Open official source</button>`);
       const ob=document.getElementById("lawOfficial");
       if(ob)ob.onclick=()=>openExternal(officialUrl);
-      const cb=document.getElementById("lawCopyCmd");
-      if(cb)cb.onclick=()=>copyText(copyCmd||"/law");
+      const ab=document.getElementById("lawAuto");
+      if(ab)ab.onclick=()=>cmdOpen(copyCmd||"/law");
     }
   });
   if(sent)lawNote(`⚖️ Sent to bot — ${esc(label)} will arrive in your bot chat`+
@@ -1904,6 +2186,9 @@ function wireV4(t){
       if(!q){toast("Ask something first");return;}
       if(q.length>1200){toast("Question too long — shorten it");return;}
       $("askInput").value="";askInApp(q);};
+    document.querySelectorAll("#aiTierSeg button").forEach(b=>{
+      b.onclick=()=>{document.querySelectorAll("#aiTierSeg button")
+        .forEach(x=>x.classList.toggle("active",x===b));haptic();};});
     on("askBtn",send);
     $("askInput").addEventListener("keydown",e=>{if(e.key==="Enter")send();});
   }
@@ -1914,6 +2199,7 @@ function wireV4(t){
       const prev=$("ocrPreview");
       if(prev)prev.innerHTML=`<img src="${URL.createObjectURL(file)}"
         style="max-width:100%;border-radius:16px">`;
+      const _cb=$("ocrCopy");if(_cb)_cb.style.display="none";
       const langEl=$("ocrLang");
       const lang=langEl?langEl.value:"eng";
       showRes("ocrRes","⏳ Loading OCR engine… first run downloads it "+
@@ -1959,8 +2245,7 @@ function wireV4(t){
           else doc.addPage([img.width,img.height],orient);
           doc.addImage(img,"JPEG",0,0,img.width,img.height);
         }
-        downloadBlob(doc.output("blob"),"marsai-images.pdf");
-        done("✅ PDF ready — check your downloads.");
+        await deliverBlob(doc.output("blob"),"marsai-images.pdf",done);
       }catch(err){done("❌ Could not build PDF from those images.");}
     };
     const pdfLib=async()=>{await loadScript(
@@ -1981,8 +2266,7 @@ function wireV4(t){
           const pages=await out.copyPages(src,src.getPageIndices());
           pages.forEach(p=>out.addPage(p));
         }
-        downloadBlob(new Blob([await out.save()],{type:"application/pdf"}),"marsai-merged.pdf");
-        done("✅ Merged PDF ready — check your downloads.");
+        await deliverBlob(new Blob([await out.save()],{type:"application/pdf"}),"marsai-merged.pdf",done);
       }catch(err){done("❌ Merge failed — a file may be protected.");}
     };
     $("pdfComp").onchange=async e=>{
@@ -1992,8 +2276,8 @@ function wireV4(t){
         const {PDFDocument}=await pdfLib();
         const doc=await PDFDocument.load(await fileBytes(f));
         const bytes=await doc.save({useObjectStreams:true});
-        downloadBlob(new Blob([bytes],{type:"application/pdf"}),"marsai-compressed.pdf");
-        done(`✅ ${(f.size/1048576).toFixed(2)} MB → ${(bytes.length/1048576).toFixed(2)} MB`);
+        const sentOk=await deliverBlob(new Blob([bytes],{type:"application/pdf"}),"marsai-compressed.pdf",done);
+        if(sentOk)done(`✅ ${(f.size/1048576).toFixed(2)} MB → ${(bytes.length/1048576).toFixed(2)} MB — sent to bot chat 📄`);
       }catch(err){done("❌ Compress failed.");}
     };
     $("pdfInfo").onchange=async e=>{
@@ -2013,7 +2297,9 @@ function wireV4(t){
     i.src=URL.createObjectURL(file);});
   const canvasBlob=(img,w,h,type,q)=>new Promise(res=>{
     const c=document.createElement("canvas");c.width=w;c.height=h;
-    c.getContext("2d").drawImage(img,0,0,w,h);
+    const ctx=c.getContext("2d");
+    if(type==="image/jpeg"){ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);}
+    ctx.drawImage(img,0,0,w,h);
     c.toBlob(res,type,q);});
 
   if(t[0]==="image"||t[0]==="converter"||t[0]==="sticker"||t[0]==="scanner"){
@@ -2057,8 +2343,8 @@ function wireV4(t){
           name=imgName+"."+realExt;
           note=`<br><small>⚠️ This WebView can't make ${type.split("/")[1].toUpperCase()} — saved as ${realExt.toUpperCase()} instead.</small>`;
         }
-        downloadBlob(blob,name);
-        showRes("imgRes",`✅ Ready ${w}×${h} (${(blob.size/1024).toFixed(0)} KB) — check downloads.${note}`);
+        const okImg=await deliverBlob(blob,name,m=>showRes("imgRes",m));
+        if(okImg)showRes("imgRes",`✅ ${w}×${h} (${(blob.size/1024).toFixed(0)} KB) — sent to bot chat 🖼️${note}`);
       };
       const needImg=fn=>()=>{if(!img){toast("Choose an image first");
         showRes("imgRes","Choose an image first.");return;}fn();};
@@ -2081,8 +2367,8 @@ function wireV4(t){
           note=`<br><small>⚠️ This WebView can't make ${ext.toUpperCase()} — saved as ${realExt.toUpperCase()} instead.</small>`;
           ext=realExt;
         }
-        downloadBlob(blob,imgName+"."+ext);
-        showRes("convRes",`✅ Converted to ${ext.toUpperCase()} (${(blob.size/1024).toFixed(0)} KB) — check downloads.${note}`);
+        const okConv=await deliverBlob(blob,imgName+"."+ext,m=>showRes("convRes",m));
+        if(okConv)showRes("convRes",`✅ Converted to ${ext.toUpperCase()} (${(blob.size/1024).toFixed(0)} KB) — sent to bot chat.${note}`);
       });
     }
     if(t[0]==="sticker"){
@@ -2091,7 +2377,7 @@ function wireV4(t){
         const scale=512/Math.max(img.width,img.height);
         const blob=await canvasBlob(img,Math.round(img.width*scale),
           Math.round(img.height*scale),"image/png",1);
-        if(blob)downloadBlob(blob,"marsai-sticker.png");
+        if(blob)await deliverBlob(blob,"marsai-sticker.png",m=>toast(m));
         else toast("❌ Sticker export failed");
       });
     }
@@ -2115,7 +2401,7 @@ function wireV4(t){
         const doc=new jsPDF({orientation:img.width>img.height?"landscape":"portrait",
           unit:"px",format:[img.width,img.height]});
         doc.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,img.width,img.height);
-        downloadBlob(doc.output("blob"),"marsai-scan.pdf");
+        await deliverBlob(doc.output("blob"),"marsai-scan.pdf",m=>toast(m));
         }catch(e){toast("❌ Scan PDF failed — check connection");}
       });
     }
@@ -2142,12 +2428,15 @@ function wireV4(t){
         lawActRequest(window._lawSel.act,window._lawSel.name,sec);
       else lawRead($("lawAct").value,sec);
     });
-    const lawLower=LAW_ACTS.map(a=>a[1].toLowerCase());
+    const LAW_ALIAS={952:"labour labor workers employment sramo",788:"companies company corporate kompani",835:"nari shishu women children oppression",957:"constitution songbidhan",11:"penal code pc crime punishment",75:"crpc criminal procedure",86:"cpc civil procedure",24:"evidence sakkho",26:"contract chukti",36:"specific relief sra",48:"transfer property tpa",88:"limitation tamadi",90:"registration nibondhon",305:"muslim family mfla marriage divorce",354:"customs shulko"};
+    const lawLower=LAW_ACTS.map(a=>(a[1]+" "+(LAW_ALIAS[a[0]]||"")+" "+(a[2]||"")).toLowerCase());
     $("lawSearch").addEventListener("input",e=>{
       const q=e.target.value.trim().toLowerCase();
       const box=$("lawSearchRes");
       if(q.length<3){box.innerHTML="";return;}
-      const hits=LAW_ACTS.filter((a,i)=>lawLower[i].includes(q)).slice(0,12);
+      const hits=LAW_ACTS.map((a,i)=>[a,lawLower[i]]).filter(x=>x[1].includes(q))
+        .sort((x,y)=>((x[0][3]?1:0)-(y[0][3]?1:0))||((x[1].startsWith(q)?0:1)-(y[1].startsWith(q)?0:1))||(x[0][1].length-y[0][1].length))
+        .slice(0,12).map(x=>x[0]);
       box.innerHTML=hits.length?hits.map(a=>`
         <div class="cmd" style="cursor:pointer" data-act="${a[0]}"
           data-name="${esc(a[1])}">${a[3]?"⚠️ ":"⚖️ "}<b>${esc(a[1])}</b>${a[3]?" (repealed)":""}</div>`).join("")
@@ -2181,28 +2470,34 @@ function wireV4(t){
       const res=$("dlRes");
       if(!link){res.innerHTML=`<div class="result" style="display:block">Paste a link first.</div>`;return;}
       if(link.length>1000){res.innerHTML=`<div class="result" style="display:block">Link is too long — paste the short share link.</div>`;return;}
+      if(t[0]!=="ytmusic"&&!/^https?:\/\/[^\s]+\.[^\s]+/i.test(link)
+         &&!(t[0]==="gitrepo"&&/^[\w.-]+\/[\w.-]+(@[\w.\/-]+)?$/.test(link))){
+        res.innerHTML=`<div class="result" style="display:block">That doesn't look like a link — paste the full https:// share link.</div>`;return;}
       const qEl=$("dlQuality");
       const quality=qEl?parseInt(qEl.value,10)||720:720;
       const audioEl=$("dlAudio");
       const audioOnly=t[0]==="ytmusic"||!!(audioEl&&audioEl.checked);
       res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — the ${audioOnly?"audio":quality+"p file"} will arrive in your bot chat.</div>`;
-      sendToBot({action:"download",url:link,tool:t[0],
+      sendToBot({action:"download",url:shortLink(link),tool:t[0],
                  audio_only:audioOnly,quality:quality},()=>{
-        /* Non-keyboard launch: carry quality + audio mode in a
-           real command (bare link used to mean always 720p).
-           Short commands auto-run via deep link; long ones are
-           copied whole for pasting. */
+        /* Non-keyboard launch: quality + audio mode ride a
+           real command; shortLink canonicalizes the URL and
+           cmdOpen deflates if needed — always auto-runs. */
         const cmdMap={yt:"/yt",ytmusic:"/song",x:"/x",tiktok:"/tik",
           instagram:"/ig",facebook:"/fb",linkedin:"/li",
           pinterest:"/pn",threads:"/tdl",thumb:"/thumb",
           gitrepo:"/git",dl:"/dl",song:"/song"};
+        /* Scheme-less in the deep link (bot re-adds https://):
+           saves 8+ bytes so TikTok/Threads links fit the
+           64-char start limit and auto-run. */
+        const short=shortLink(link).replace(/^https:\/\/(www\.)?/,"");
         let cmd;
         if(audioOnly&&(t[0]==="yt"||t[0]==="ytmusic"))
-          cmd="/song "+link;
-        else if(t[0]==="yt"||t[0]==="dl")
-          cmd=(cmdMap[t[0]]||"/dl")+" "+quality+" "+link;
-        else cmd=(cmdMap[t[0]]||"/dl")+" "+link;
-        res.innerHTML=`<div class="result" style="display:block">⬇️ Opening the bot — ${audioOnly?"audio":quality+"p"} download starts there. If it asks, paste the copied command. Tip: open the app from the 🌐 button in the bot chat for one-tap downloads.</div>`;
+          cmd="/song "+short;
+        else if(t[0]!=="thumb"&&t[0]!=="gitrepo")
+          cmd=(cmdMap[t[0]]||"/dl")+" "+quality+" "+short;
+        else cmd=(cmdMap[t[0]]||"/dl")+" "+short;
+        res.innerHTML=`<div class="result" style="display:block">⬇️ Opening the bot — ${audioOnly?"audio":quality+"p"} download starts there automatically.</div>`;
         cmdOpen(cmd);
       });
     });
@@ -2210,20 +2505,9 @@ function wireV4(t){
 }
 
 
-function askAI(q){
-  haptic();
-  // Short questions ride the deep-link payload; the bot answers
-  // directly. Longer ones are copied for pasting in the chat.
-  if(byteLen(q)<=42&&typeof TextEncoder!=="undefined"){
-    const bytes=new TextEncoder().encode(q);
-    let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
-    const payload="ask_"+btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-    openBot(payload);
-  }else{
-    copyText(q);
-    toast("📋 Copied — opening bot, paste & send");
-    setTimeout(()=>openBot("ai"),600);
-  }
+function askAI(q,tier){
+  /* Same auto-execute bridge as every bot-routed tool. */
+  cmdOpen((tier==="pro"?"/aipro ":"/ai ")+q);
 }
 
 /* ===== Games: Snake, Ludo-Chase (vs 3 AI), 2048 — fully client-side ===== */
