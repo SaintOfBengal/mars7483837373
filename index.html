@@ -421,6 +421,75 @@
   #tripLeft,#tripRight{background:linear-gradient(180deg,#7c3aed,#4c1d95);font-size:24px}
   #tripBrake{background:linear-gradient(180deg,#ef4444,#7f1d1d)}
   #tripNitro{background:linear-gradient(180deg,#f59e0b,#c2410c)}
+
+  .sp-panel{overflow:hidden}
+  .sp-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card2);
+    border:1px solid var(--line);border-radius:16px;padding:5px}
+  .sp-tabs button{border:0;background:none;color:var(--muted);font:inherit;font-weight:800;
+    font-size:14.5px;padding:12px 4px;border-radius:12px;cursor:pointer}
+  .sp-tabs button.on{background:linear-gradient(145deg,#22c55e,#0e7a3d);color:#fff;
+    box-shadow:0 6px 16px rgba(34,197,94,.35)}
+  .sp-league-btn{margin-top:12px}
+  .sp-search{margin-top:12px;position:relative}
+  .sp-search span{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+  .sp-search input{width:100%;background:var(--card2);border:1px solid var(--line);
+    border-radius:14px;color:var(--text);font:inherit;font-size:15px;
+    padding:13px 14px 13px 42px;outline:0;box-sizing:border-box}
+  .sp-meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;
+    margin-top:12px;min-height:20px}
+  .sp-meta span{flex:1}
+  .sp-refresh{border:1px solid var(--line);background:var(--card2);color:var(--text);
+    border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  .sp-progress{height:4px;border-radius:99px;background:var(--card2);overflow:hidden;
+    margin-top:8px;opacity:0;transition:opacity .2s}
+  .sp-progress.on{opacity:1}
+  .sp-progress i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#22c55e,#4ade80);transition:width .25s}
+  .sp-sec{display:flex;align-items:center;gap:8px;margin:20px 0 10px;font-size:16px;font-weight:800}
+  .sp-sec b{background:var(--card2);border:1px solid var(--line);color:var(--muted);
+    font-size:12px;border-radius:999px;padding:2px 9px}
+  .sp-sec.live{color:#f87171}
+  .sp-card{background:var(--card2);border:1px solid var(--line);border-radius:18px;
+    padding:14px;margin-bottom:12px}
+  .sp-card.live{border-color:rgba(248,113,113,.55);
+    box-shadow:0 0 0 1px rgba(248,113,113,.25),0 10px 26px rgba(0,0,0,.25)}
+  .sp-card-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .sp-league{flex:1;min-width:0;color:var(--muted);font-size:12.5px;font-weight:700;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sp-status{flex:none;font-size:12px;font-weight:900;border-radius:999px;padding:4px 10px;
+    background:var(--card);border:1px solid var(--line);color:var(--muted)}
+  .sp-status.live{background:#dc2626;border-color:#dc2626;color:#fff;animation:spPulse 1.6s infinite}
+  .sp-status.pre{color:var(--accent);border-color:var(--accent)}
+  @keyframes spPulse{0%,100%{opacity:1}50%{opacity:.65}}
+  .sp-team{display:flex;align-items:center;gap:11px;padding:5px 0}
+  .sp-logo{width:34px;height:34px;flex:none;border-radius:50%;object-fit:contain;
+    background:rgba(255,255,255,.08);padding:3px;box-sizing:border-box}
+  .sp-logo-fb{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;
+    background:var(--card);border:1px solid var(--line);font-size:17px}
+  .sp-name{flex:1;min-width:0;font-size:15.5px;font-weight:700;line-height:1.3}
+  .sp-name.win{color:var(--accent)}
+  .sp-score{flex:none;font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
+  .sp-score.long{font-size:13.5px;font-weight:800;text-align:right;max-width:46%;line-height:1.35}
+  .sp-vs{color:var(--muted);font-size:12px;font-weight:800;padding-left:45px}
+  .sp-title{font-size:18px;font-weight:900;line-height:1.3}
+  .sp-when{color:var(--muted);font-size:13px;margin-top:10px;line-height:1.55}
+  .sp-note{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.55}
+  .sp-result{margin-top:8px;color:var(--muted);font-size:13px;line-height:1.6}
+  .sp-result summary{cursor:pointer;font-weight:800;color:var(--text)}
+  .sp-actions{display:flex;gap:9px;margin-top:13px}
+  .sp-sub{flex:1;border:0;border-radius:13px;padding:13px;cursor:pointer;font:inherit;
+    font-size:14.5px;font-weight:900;background:linear-gradient(145deg,#22c55e,#0e7a3d);color:#fff;
+    box-shadow:0 8px 20px rgba(34,197,94,.3)}
+  .sp-sub:active{transform:scale(.98)}
+  .sp-stream{flex:1;border:1px solid var(--accent);border-radius:13px;padding:13px;cursor:pointer;
+    font:inherit;font-size:14.5px;font-weight:900;background:var(--card);color:var(--accent)}
+  .sp-empty{text-align:center;color:var(--muted);padding:30px 18px;line-height:1.6;font-size:14.5px}
+  .sp-empty .big{font-size:44px;display:block;margin-bottom:8px}
+  .sp-skel{height:132px;border-radius:18px;margin-bottom:12px;border:1px solid var(--line);
+    background:linear-gradient(100deg,var(--card2) 40%,var(--card) 50%,var(--card2) 60%);
+    background-size:200% 100%;animation:spShimmer 1.2s infinite}
+  @keyframes spShimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+  .sp-note-foot{color:var(--muted);font-size:13px;line-height:1.6;margin-top:16px}
 </style>
 </head>
 <body>
@@ -557,7 +626,7 @@ const T=[
 ["law","BD Law","⚖️","#16a34a,#14532d","Study & Law","law","generic","Every law of Bangladesh, section by section — official text arrives in your bot chat, in the language you pick.",["/law pc 302","/law const 102","/law search labour"]],
 ["education","Pronunciation","🔊","#818cf8,#4338ca","Study & Law","education","generic","Full dictionary: Bangla meaning, pronunciation, examples, synonyms — English or বাংলা word.",["/pron <word>"]],
 ["story","Bengali Story","📖","#a855f7,#6b21a8","Study & Law","story","generic","Classic Bengali গল্প / উপন্যাস as free PDFs — 113 authors.",["/story","/story Gora"]],
-["sports","Live Sports","⚽","#22c55e,#15803d","Life","sports","generic","Football league scores here. Cricket, WWE and Big Match Alerts: /sports in the bot.",["/sports","/live","/matchalerts on"]],
+["sports","Live Sports","⚽","#22c55e,#15803d","Life","sports","generic","Football, cricket & WWE live scores, fixtures and results in Bangladesh time. 🔔 Subscribe to a match — alerts arrive in your bot chat.",["/sports","/live","/matchalerts on"]],
 ["weather","Weather","🌦️","#38bdf8,#0369a1","Life","weather","generic","Current weather for any city, Dhaka by default. 7/15-day cards: /weather in the bot.",["/weather","/weather Chittagong"]],
 ["prayer","Prayer Times","🕋","#10b981,#065f46","Life","prayer","generic","Dhaka prayer times with Hijri date. Other cities + countdown: /prayer in the bot.",["/prayer"]],
 ["reminders","Reminders","⏰","#fb923c,#c2410c","Life","reminders","generic","Voice or text reminders and tasks that ping you on time.",["/remind 8pm Call Rahim","/tasks"]],
@@ -615,7 +684,7 @@ const SEARCH_ALIAS={
   swap:"convert exchange রূপান্তর",mfs:"bkash nagad rocket cash out টাকা বিকাশ নগদ",
   zakat:"যাকাত টাকা gold",law:"আইন ধারা section act court আদালত সংবিধান",
   education:"pronunciation meaning dictionary শব্দ উচ্চারণ অর্থ",
-  story:"book pdf গল্প উপন্যাস বই",sports:"football cricket score খেলা ফুটবল ক্রিকেট",
+  story:"book pdf গল্প উপন্যাস বই",sports:"football cricket wwe wrestling score live খেলা ফুটবল ক্রিকেট রেসলিং",
   weather:"আবহাওয়া বৃষ্টি temperature",prayer:"namaz নামাজ আজান hijri",
   reminders:"alarm task মনে করিয়ে",time:"clock world সময় ঘড়ি",
   games:"free deals epic অফার",fun:"joke 8ball মজা কৌতুক",
@@ -1523,16 +1592,21 @@ education:t=>P("Look up a word",`
   ${resultBox("pronRes",1)}
   <p style="margin-top:10px">🇧🇩 বাংলা অর্থ, উদাহরণ বাক্য, synonym — সব এক জায়গায়। Tap result to copy.</p>`),
 
-sports:t=>P("Live football",`
-  <label style="font-size:13px;color:var(--muted)">League</label>
-  <select id="spLeague" style="margin:6px 0 12px">
-    ${[["eng.1","Premier League"],["esp.1","La Liga"],["ita.1","Serie A"],
-       ["ger.1","Bundesliga"],["fra.1","Ligue 1"],["uefa.champions","Champions League"]]
-       .map(l=>`<option value="${l[0]}">${l[1]}</option>`).join("")}</select>
-  <button class="big-btn" id="spGo">⚽ Show matches</button>
-  ${resultBox("spRes",1)}
-  <p style="margin-top:10px">🔔 Turn on <b>/matchalerts</b> in the bot — big-match alerts in
-  Bangladesh time, live goals when you follow.</p>`),
+sports:t=>P("Live scores & fixtures",`
+  <div class="sp-tabs" id="spTabs">
+    <button type="button" data-sport="football">⚽ Football</button>
+    <button type="button" data-sport="cricket">🏏 Cricket</button>
+    <button type="button" data-sport="wwe">🤼 WWE</button>
+  </div>
+  <button class="pick-btn sp-league-btn" id="spLeagueBtn" type="button"></button>
+  <div class="sp-search"><span>🔍</span>
+    <input id="spSearch" type="search" placeholder="Search team or match…" autocomplete="off"></div>
+  <div class="sp-meta"><span id="spMeta">Loading…</span>
+    <button class="sp-refresh" id="spRefresh" type="button">↻ Refresh</button></div>
+  <div class="sp-progress" id="spProg"><i></i></div>
+  <div id="spList"></div>
+  <p class="sp-note-foot">🕐 সব সময় Bangladesh time (Asia/Dhaka).<br>
+  🔔 <b>Subscribe</b> চাপলে match alert bot chat-এ যাবে — kick-off, goal/wicket আর result.</p>`),
 
 weather:t=>P("Weather now",`
   <input class="txt" id="wxCity" placeholder="City (default Dhaka)">
@@ -1633,6 +1707,495 @@ management:t=>P("Group moderation",`<div class="suggest">
   <b>/settings</b> in the group.</p>
   <button class="big-btn" onclick="openBot('management')">🛡️ Open management help</button>`),
 };
+
+const SP_LEAGUES={
+  football:[
+    {v:"eng.1",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",name:"Premier League",sub:"England"},
+    {v:"esp.1",flag:"🇪🇸",name:"La Liga",sub:"Spain"},
+    {v:"ita.1",flag:"🇮🇹",name:"Serie A",sub:"Italy"},
+    {v:"ger.1",flag:"🇩🇪",name:"Bundesliga",sub:"Germany"},
+    {v:"fra.1",flag:"🇫🇷",name:"Ligue 1",sub:"France"},
+    {v:"uefa.champions",flag:"🏆",name:"Champions League",sub:"UEFA"},
+    {v:"uefa.europa",flag:"🏆",name:"Europa League",sub:"UEFA"},
+    {v:"fifa.world",flag:"🌍",name:"FIFA World Cup",sub:"FIFA"},
+    {v:"uefa.euro",flag:"🇪🇺",name:"UEFA Euro",sub:"UEFA"},
+    {v:"bd.1",flag:"🇧🇩",name:"Bangladesh Premier League",sub:"Bangladesh · TheSportsDB"}],
+  cricket:[
+    {v:"all",flag:"🌍",name:"All Cricket",sub:"Live series worldwide · ESPN"},
+    {v:"bd",flag:"🇧🇩",name:"Bangladesh",sub:"Bangladesh matches · ESPN"},
+    {v:"8653",flag:"🇧🇩",name:"Bangladesh Premier League",sub:"BPL · ESPN"},
+    {v:"8048",flag:"🇮🇳",name:"Indian Premier League",sub:"IPL · ESPN"},
+    {v:"8044",flag:"🇦🇺",name:"Big Bash League",sub:"Australia · ESPN"},
+    {v:"8623",flag:"🌴",name:"Caribbean Premier League",sub:"CPL · ESPN"},
+    {v:"21275",flag:"🇿🇦",name:"SA20",sub:"South Africa · ESPN"},
+    {v:"21266",flag:"🇺🇸",name:"Major League Cricket",sub:"USA · ESPN"}],
+  wwe:[
+    {v:"all",flag:"🤼",name:"All Shows",sub:"RAW · SmackDown · NXT · PLE"},
+    {v:"raw",flag:"🔴",name:"RAW",sub:"Monday Night RAW"},
+    {v:"smackdown",flag:"🔵",name:"SmackDown",sub:"Friday Night SmackDown"},
+    {v:"nxt",flag:"🟡",name:"NXT",sub:"WWE NXT"},
+    {v:"ple",flag:"🏆",name:"PLE & Specials",sub:"Premium Live Events"}]};
+const SP_CACHE={};
+function spFnv(str){
+  let h=2166136261;
+  const bytes=utf8Bytes(String(str));
+  for(let i=0;i<bytes.length;i++){h^=bytes[i];h=Math.imul(h,16777619);}
+  return ("0000000"+(h>>>0).toString(16)).slice(-8);
+}
+function spOfficialStream(url){
+  if(!url||typeof url!=="string")return "";
+  let u;try{u=new URL(url);}catch(e){return "";}
+  if(u.protocol!=="https:")return "";
+  const host=u.hostname.replace(/^www\./,"").toLowerCase();
+  if(["plus.fifa.com","uefa.tv","icc.tv"].indexOf(host)>=0)return url;
+  if((host==="youtube.com"||host==="m.youtube.com")&&
+     /^\/@(fifa|uefa|icc)/i.test(u.pathname))return url;
+  return "";
+}
+function spBdYmd(offset){
+  const parts={};
+  new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",
+    month:"2-digit",day:"2-digit"}).formatToParts(new Date())
+    .forEach(p=>parts[p.type]=p.value);
+  const d=new Date(Date.UTC(+parts.year,+parts.month-1,+parts.day+(offset||0)));
+  const y=d.getUTCFullYear(),m=String(d.getUTCMonth()+1).padStart(2,"0"),
+    dd=String(d.getUTCDate()).padStart(2,"0");
+  return {compact:""+y+m+dd,iso:y+"-"+m+"-"+dd};
+}
+function spFmtWhen(m){
+  if(!isFinite(m.date))return "";
+  const opt={timeZone:"Asia/Dhaka",weekday:"short",day:"numeric",month:"short"};
+  if(!m.timeTbc){opt.hour="numeric";opt.minute="2-digit";opt.hour12=true;}
+  let out=new Date(m.date).toLocaleString("en-GB",opt);
+  out+=m.timeTbc?" · time TBC":" BD";
+  if(m.state==="pre"&&!m.timeTbc){
+    const diff=m.date-Date.now();
+    if(diff>0){
+      const mins=Math.round(diff/60000);
+      out+=" · in "+(mins<60?mins+"m":mins<2880
+        ?Math.floor(mins/60)+"h"+(mins%60?" "+mins%60+"m":"")
+        :Math.round(mins/1440)+"d");
+    }
+  }
+  return out;
+}
+function spTimePill(m){
+  if(m.timeTbc)return "TBC";
+  return new Date(m.date).toLocaleTimeString("en-GB",
+    {timeZone:"Asia/Dhaka",hour:"numeric",minute:"2-digit",hour12:true});
+}
+async function spFetchJson(url,ttl,force){
+  const c=SP_CACHE[url];
+  if(!force&&ttl&&c&&Date.now()-c.t<ttl)return c.data;
+  const data=await (await fetchT(url)).json();
+  if(ttl)SP_CACHE[url]={t:Date.now(),data};
+  return data;
+}
+async function spFetchAll(urls,ttl,force,onProg){
+  let done=0;
+  const out=await Promise.all(urls.map(async u=>{
+    try{return await spFetchJson(u,ttl,force);}
+    catch(e){return null;}
+    finally{done++;if(onProg)onProg(done,urls.length);}
+  }));
+  return out;
+}
+function spLogo(url,emoji){
+  if(url&&/^https:\/\//.test(url))
+    return `<img class="sp-logo" src="${esc(url)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+  return `<span class="sp-logo-fb">${emoji}</span>`;
+}
+function spEspnFootball(d,meta){
+  if(!d||!Array.isArray(d.events))return [];
+  return d.events.filter(e=>e&&e.id&&e.competitions&&e.competitions[0]&&
+    Array.isArray(e.competitions[0].competitors)).map(e=>{
+    const c=e.competitions[0],comp=c.competitors;
+    const h=comp.find(x=>x.homeAway==="home")||comp[0];
+    const a=comp.find(x=>x.homeAway==="away")||comp[1];
+    if(!h||!a||!h.team||!a.team)return null;
+    const st=(e.status&&e.status.type)||{},state=st.state||"pre";
+    const clock=(e.status&&e.status.displayClock)||"";
+    const links=(e.links||[]).map(l=>spOfficialStream(l&&l.href)).filter(Boolean);
+    return {key:"football:"+meta.v+":"+e.id,sport:"football",league:meta.v,
+      eventId:String(e.id),leagueName:meta.name,flag:meta.flag,
+      home:h.team.displayName||h.team.shortDisplayName||"",away:a.team.displayName||a.team.shortDisplayName||"",
+      hLogo:h.team.logo||"",aLogo:a.team.logo||"",
+      hScore:state==="pre"?"":String(h.score==null?"":h.score),
+      aScore:state==="pre"?"":String(a.score==null?"":a.score),
+      hWin:!!h.winner,aWin:!!a.winner,state,
+      status:state==="in"?"🔴 "+(clock.indexOf("'")>=0?clock:(st.shortDetail||"LIVE"))
+        :state==="post"?(st.shortDetail||"FT"):"",
+      note:c.altGameNote&&c.altGameNote.toLowerCase().indexOf(meta.name.toLowerCase())<0?c.altGameNote:"",
+      venue:c.venue?[c.venue.fullName,c.venue.address&&c.venue.address.city]
+        .filter(Boolean).join(", "):"",
+      date:Date.parse(e.date),stream:links[0]||""};
+  }).filter(Boolean);
+}
+function spCricketMatch(o){
+  const bd=/bangladesh/i.test(o.leagueName+" "+o.home+" "+o.away);
+  return {key:"cricket:"+o.series+":"+o.eventId,sport:"cricket",league:"major",
+    eventId:o.eventId,leagueName:o.leagueName,flag:bd?"🇧🇩":"🏏",
+    home:o.home,away:o.away,hLogo:o.hLogo||"",aLogo:o.aLogo||"",
+    hScore:o.state==="pre"?"":(o.hScore||"—"),aScore:o.state==="pre"?"":(o.aScore||"—"),
+    hWin:!!o.hWin,aWin:!!o.aWin,state:o.state,
+    status:o.state==="in"?"🔴 "+(o.statusText||"LIVE")
+      :o.state==="post"?(o.statusText||"Result"):"",
+    note:o.note||"",venue:o.venue||"",date:o.date,stream:o.stream||"",
+    hashSource:"espn:"+o.series+":"+o.eventId+"|"+new Date(o.date).toISOString()};
+}
+function spEspnCricketHeader(d,bdOnly){
+  if(!d||!Array.isArray(d.sports))return [];
+  const out=[];
+  d.sports.forEach(sp=>(sp.leagues||[]).forEach(lg=>{
+    (lg.events||[]).forEach(e=>{
+      const comp=e.competitors||[];
+      if(comp.length<2)return;
+      const h=comp.find(x=>x.homeAway==="home")||comp[0];
+      const a=comp.find(x=>x.homeAway==="away")||comp[1];
+      const fs=e.fullStatus||{},type=fs.type||{};
+      const state=e.status||type.state||"pre";
+      const m=spCricketMatch({series:String(lg.id),eventId:String(e.id),
+        leagueName:lg.name||"Cricket",home:h.displayName||h.name||"",
+        away:a.displayName||a.name||"",hLogo:h.logo,aLogo:a.logo,
+        hScore:h.score,aScore:a.score,hWin:h.winner,aWin:a.winner,state,
+        statusText:state==="in"?(e.summary||type.description||"LIVE")
+          :(fs.longSummary||e.summary||type.description||""),
+        note:[e.title,fs.longSummary].filter(Boolean).join(" · "),
+        venue:e.location||"",date:Date.parse(e.date)});
+      if(bdOnly&&!/bangladesh/i.test(m.leagueName+" "+m.home+" "+m.away))return;
+      out.push(m);
+    });
+  }));
+  return out;
+}
+function spEspnCricketBoard(d,meta){
+  if(!d||!Array.isArray(d.events))return [];
+  return d.events.filter(e=>e&&e.id&&e.competitions&&e.competitions[0]).map(e=>{
+    const c=e.competitions[0],comp=c.competitors||[];
+    const h=comp.find(x=>x.homeAway==="home")||comp[0];
+    const a=comp.find(x=>x.homeAway==="away")||comp[1];
+    if(!h||!a)return null;
+    const st=(e.status&&e.status.type)||{},state=st.state||"pre";
+    const team=x=>x.team||x;
+    const logo=x=>team(x).logo||x.logo||
+      (team(x).logos&&team(x).logos[0]&&team(x).logos[0].href)||"";
+    return spCricketMatch({series:meta.v,eventId:String(e.id),
+      leagueName:meta.name,home:team(h).displayName||team(h).name||"",
+      away:team(a).displayName||team(a).name||"",hLogo:logo(h),aLogo:logo(a),
+      hScore:h.score,aScore:a.score,hWin:h.winner===true||h.winner==="true",
+      aWin:a.winner===true||a.winner==="true",state,
+      statusText:st.description||st.shortDetail||"",
+      note:c.description||"",venue:c.venue?c.venue.fullName||"":"",
+      date:Date.parse(e.date)});
+  }).filter(Boolean);
+}
+function spNormName(n){
+  return String(n||"").toLowerCase().replace(/&/g," and ")
+    .replace(/under[-\s]?19s?/g,"u19").replace(/[^a-z0-9 ]/g," ")
+    .replace(/\s+/g," ").trim();
+}
+function spNameSim(a,b){
+  a=spNormName(a);b=spNormName(b);
+  if(!a||!b)return 0;
+  if(a===b)return 1;
+  if(a.indexOf(b)>=0||b.indexOf(a)>=0)return .9;
+  const ta=new Set(a.split(" ")),tb=new Set(b.split(" "));
+  let hit=0;ta.forEach(t=>{if(tb.has(t))hit++;});
+  return hit/Math.max(ta.size,tb.size);
+}
+function spMatchSportScore(matches,ss){
+  if(!Array.isArray(ss))return;
+  matches.forEach(m=>{
+    let best=null,bestScore=0;
+    ss.forEach(x=>{
+      if(!x||!x.url||!x.time)return;
+      const diff=Math.abs(Date.parse(x.time)-m.date);
+      if(!isFinite(diff)||diff>36*3600000)return;
+      const direct=spNameSim(m.home,x.home)+spNameSim(m.away,x.away);
+      const swapped=spNameSim(m.home,x.away)+spNameSim(m.away,x.home);
+      const score=Math.max(direct,swapped);
+      const pair=direct>=swapped
+        ?[spNameSim(m.home,x.home),spNameSim(m.away,x.away)]
+        :[spNameSim(m.home,x.away),spNameSim(m.away,x.home)];
+      if(pair[0]<.45||pair[1]<.45||score<1.3)return;
+      const rank=score-diff/(36*3600000)*.2;
+      if(rank>bestScore){bestScore=rank;best=x;}
+    });
+    if(best)m.hashSource=best.url+"|"+best.time;
+  });
+}
+function spTsdb(d,sport,leagueCode,flag){
+  const evs=d&&Array.isArray(d.events)?d.events:[];
+  return evs.filter(e=>e&&e.idEvent).map(e=>{
+    const ts=e.strTimestamp?e.strTimestamp.replace(" ","T")+"Z"
+      :(e.dateEvent||"")+"T"+(e.strTime||"00:00:00")+"Z";
+    const date=Date.parse(ts),raw=String(e.strStatus||"").toUpperCase();
+    const live=["1H","2H","HT","ET","P","LIVE","IN PLAY"].indexOf(raw)>=0;
+    const done=["FT","AET","PEN","AP","MATCH FINISHED"].indexOf(raw)>=0;
+    const state=live?"in":done||(isFinite(date)&&date<Date.now()-4*3600000)
+      ?"post":"pre";
+    const home=e.strHomeTeam||"",away=e.strAwayTeam||"";
+    return {key:sport+":"+leagueCode+":"+e.idEvent,sport,league:leagueCode,
+      eventId:String(e.idEvent),leagueName:e.strLeague||"",flag,
+      home,away,title:home&&away?"":(e.strEvent||""),
+      hLogo:e.strHomeTeamBadge||"",aLogo:e.strAwayTeamBadge||"",
+      hScore:state==="pre"||e.intHomeScore==null?"":String(e.intHomeScore),
+      aScore:state==="pre"||e.intAwayScore==null?"":String(e.intAwayScore),
+      state,status:state==="in"?"🔴 "+(raw||"LIVE")
+        :state==="post"?(raw||"Finished"):"",
+      note:raw==="CANC"?"❌ Cancelled":raw==="POSTP"?"⏸️ Postponed":"",
+      result:e.strResult||"",
+      venue:[e.strVenue,e.strCity,e.strCountry].filter(Boolean).join(", "),
+      date,timeTbc:e.strTime==="00:00:00",
+      stream:spOfficialStream(e.strVideo||"")};
+  });
+}
+function spSubId(m){
+  if(m.sport==="cricket")return "cricket:major:"+spFnv(m.hashSource||m.key);
+  if(m.sport==="wwe")return "wwe:wwe:"+m.eventId;
+  return "football:"+m.league+":"+m.eventId;
+}
+function initSports(){
+  const $=id=>document.getElementById(id);
+  if(!$("spList"))return;
+  const saved=store.get("spSel",{});
+  const state={sport:["football","cricket","wwe"].indexOf(saved.sport)>=0
+      ?saved.sport:"football",
+    league:{football:"eng.1",cricket:"all",wwe:"all"},
+    matches:[],query:"",loading:false,token:0,source:"",failed:0};
+  ["football","cricket","wwe"].forEach(sp=>{
+    if(saved[sp]&&SP_LEAGUES[sp].some(l=>l.v===saved[sp]))
+      state.league[sp]=saved[sp];});
+  const meta=()=>SP_LEAGUES[state.sport]
+    .find(l=>l.v===state.league[state.sport])||SP_LEAGUES[state.sport][0];
+  const persist=()=>store.set("spSel",{sport:state.sport,
+    football:state.league.football,cricket:state.league.cricket,
+    wwe:state.league.wwe});
+  const isTsdb=()=>state.sport==="wwe"||
+    (state.sport==="football"&&state.league.football==="bd.1");
+  function paintHead(){
+    document.querySelectorAll("#spTabs button").forEach(b=>
+      b.classList.toggle("on",b.dataset.sport===state.sport));
+    const l=meta();
+    $("spLeagueBtn").innerHTML=`<span class="pi">${l.flag}</span>`
+      +`<span class="pt"><b>${esc(l.name)}</b><small>${esc(l.sub)}</small></span>`
+      +`<span class="chev">▾</span>`;
+  }
+  function setProg(done,total){
+    const bar=$("spProg");if(!bar)return;
+    bar.classList.toggle("on",done<total);
+    bar.querySelector("i").style.width=(total?Math.round(done/total*100):0)+"%";
+    if(done<total)$("spMeta").textContent="Loading matches… "+done+"/"+total;
+  }
+  function visible(){
+    let list=state.matches.slice();
+    if(state.sport==="wwe"){
+      const f=state.league.wwe;
+      if(f!=="all")list=list.filter(m=>{
+        const t=(m.title||m.home+" "+m.away).toLowerCase();
+        if(f==="raw")return /\braw\b/.test(t);
+        if(f==="smackdown")return /smackdown/.test(t);
+        if(f==="nxt")return /\bnxt\b/.test(t);
+        return !/\braw\b|smackdown|\bnxt\b/.test(t);});
+    }
+    if(state.query){
+      const words=state.query.toLowerCase().split(/\s+/).filter(Boolean);
+      list=list.filter(m=>{
+        const hay=(m.home+" "+m.away+" "+(m.title||"")+" "+m.leagueName
+          +" "+m.venue+" "+m.note).toLowerCase();
+        return words.every(w=>hay.indexOf(w)>=0);});
+    }
+    return list;
+  }
+  function card(m){
+    const emoji=m.sport==="cricket"?"🏏":m.sport==="wwe"?"🤼":"⚽";
+    const pill=m.state==="pre"?spTimePill(m):m.status;
+    let body="";
+    if(m.title){
+      body=`<div class="sp-title">${esc(m.title)}</div>`;
+    }else{
+      const score=s=>s===""?"":`<span class="sp-score${s.length>7?" long":""}">${esc(s)}</span>`;
+      body=`<div class="sp-team">${spLogo(m.hLogo,emoji)}`
+        +`<span class="sp-name${m.hWin?" win":""}">${esc(m.home)}</span>${score(m.hScore)}</div>`
+        +(m.state==="pre"?`<div class="sp-vs">VS</div>`:"")
+        +`<div class="sp-team">${spLogo(m.aLogo,emoji)}`
+        +`<span class="sp-name${m.aWin?" win":""}">${esc(m.away)}</span>${score(m.aScore)}</div>`;
+    }
+    const result=m.result&&m.state==="post"
+      ?`<details class="sp-result"><summary>📋 Match card / result</summary>`
+        +esc(m.result).replace(/\r?\n/g,"<br>")+"</details>":"";
+    return `<article class="sp-card${m.state==="in"?" live":""}">`
+      +`<div class="sp-card-top"><span class="sp-league">${m.flag} ${esc(m.leagueName)}</span>`
+      +`<span class="sp-status ${m.state}">${esc(pill)}</span></div>`
+      +body
+      +`<div class="sp-when">🕐 ${esc(spFmtWhen(m))}`
+      +(m.venue?`<br>📍 ${esc(m.venue)}`:"")+"</div>"
+      +(m.note?`<div class="sp-note">${esc(m.note)}</div>`:"")
+      +result
+      +`<div class="sp-actions">`
+      +`<button class="sp-sub" type="button" data-act="sub" data-key="${esc(m.key)}">🔔 Subscribe</button>`
+      +(m.stream?`<button class="sp-stream" type="button" data-act="stream" data-key="${esc(m.key)}">▶️ Official stream</button>`:"")
+      +"</div></article>";
+  }
+  function render(){
+    const list=visible();
+    const secs=[["in","🔴 Live"],["pre","📅 Upcoming"],["post","✅ Recent"]];
+    let html="";
+    secs.forEach(([st,label])=>{
+      const items=list.filter(m=>m.state===st)
+        .sort((a,b)=>st==="post"?b.date-a.date:a.date-b.date);
+      if(!items.length)return;
+      html+=`<div class="sp-sec${st==="in"?" live":""}">${label}<b>${items.length}</b></div>`
+        +items.map(card).join("");
+    });
+    if(!html){
+      const msg=state.query
+        ?"No match found for “"+esc(state.query)+"” — try another team."
+        :state.failed&&!state.matches.length
+        ?"Scores could not load — check connection and tap ↻ Refresh."
+        :"No matches right now — season may be off, or the next fixture is not listed yet. Try another league above.";
+      html=`<div class="sp-empty"><span class="big">${state.sport==="cricket"?"🏏":state.sport==="wwe"?"🤼":"⚽"}</span>${msg}</div>`;
+    }
+    $("spList").innerHTML=html;
+  }
+  function skeleton(){
+    $("spList").innerHTML='<div class="sp-sec">Loading…</div>'
+      +'<div class="sp-skel"></div><div class="sp-skel"></div><div class="sp-skel"></div>';
+  }
+  async function fetchMatches(refreshOnly,force){
+    const sport=state.sport,league=state.league[sport],l=meta();
+    const prog=(done,total)=>{if(state.token===fetchMatches._tok)setProg(done,total);};
+    let matches=[],source="ESPN",failed=0;
+    const espn="https://site.api.espn.com/apis/site/v2/sports/";
+    const tsdb="https://www.thesportsdb.com/api/v1/json/123/";
+    if(sport==="football"&&league!=="bd.1"){
+      const offs=refreshOnly?[-1,0,1]:[-3,-2,-1,0,1,2,3,4,5,6,7];
+      const urls=offs.map(o=>espn+"soccer/"+league+"/scoreboard?dates="+spBdYmd(o).compact);
+      const data=await spFetchAll(urls,0,force,prog);
+      failed=data.filter(d=>!d).length;
+      data.forEach(d=>matches.push(...spEspnFootball(d,l)));
+    }else if(sport==="football"){
+      source="TheSportsDB";
+      const urls=[-3,-2,-1,0,1,2,3,4].map(o=>
+        tsdb+"eventsday.php?d="+spBdYmd(o).iso+"&l=5078")
+        .concat([tsdb+"eventsnextleague.php?id=5078",
+                 tsdb+"eventspastleague.php?id=5078"]);
+      const data=await spFetchAll(urls,300000,force,prog);
+      failed=data.filter(d=>!d).length;
+      data.forEach(d=>matches.push(...spTsdb(d,"football","bd.1","🇧🇩")));
+    }else if(sport==="cricket"){
+      source="ESPN + SportScore";
+      const ssUrl="https://sportscore.com/api/widget/matches/?sport=cricket&limit=30";
+      let urls,parse;
+      if(league==="all"||league==="bd"){
+        urls=["https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=cricket",ssUrl];
+        parse=d=>spEspnCricketHeader(d,league==="bd");
+      }else{
+        const offs=refreshOnly?[-1,0,1]:[-2,-1,0,1,2,3,5,7];
+        urls=[espn+"cricket/"+league+"/scoreboard"]
+          .concat(offs.map(o=>espn+"cricket/"+league+"/scoreboard?dates="+spBdYmd(o).compact))
+          .concat([ssUrl]);
+        parse=d=>spEspnCricketBoard(d,l);
+      }
+      const data=await spFetchAll(urls,55000,force,prog);
+      failed=data.slice(0,-1).filter(d=>!d).length;
+      data.slice(0,-1).forEach(d=>matches.push(...parse(d)));
+      const ss=data[data.length-1];
+      spMatchSportScore(matches,ss&&ss.matches);
+    }else{
+      source="TheSportsDB";
+      const urls=[-2,-1,0,1,2,3,4,5].map(o=>
+        tsdb+"eventsday.php?d="+spBdYmd(o).iso+"&s=Fighting")
+        .concat([tsdb+"eventsnextleague.php?id=4444",
+                 tsdb+"eventspastleague.php?id=4444"]);
+      const data=await spFetchAll(urls,300000,force,prog);
+      failed=data.filter(d=>!d).length;
+      data.forEach(d=>{
+        const evs=d&&Array.isArray(d.events)
+          ?{events:d.events.filter(e=>e&&e.idLeague==="4444")}:d;
+        matches.push(...spTsdb(evs,"wwe","wwe","🤼"));});
+    }
+    const seen={};
+    matches=matches.filter(m=>m&&isFinite(m.date)&&!seen[m.key]&&(seen[m.key]=1));
+    return {matches,source,failed};
+  }
+  async function load(refreshOnly,force){
+    if(state.loading&&refreshOnly)return;
+    const tok=++state.token;fetchMatches._tok=tok;
+    state.loading=true;
+    if(!refreshOnly)skeleton();
+    setProg(0,1);
+    try{
+      const r=await fetchMatches(refreshOnly,force);
+      if(tok!==state.token||!$("spList"))return;
+      if(refreshOnly&&state.matches.length){
+        const byKey={};
+        state.matches.forEach(m=>byKey[m.key]=m);
+        r.matches.forEach(m=>byKey[m.key]=m);
+        state.matches=Object.values(byKey);
+      }else state.matches=r.matches;
+      state.source=r.source;state.failed=r.failed;
+      render();
+      const now=new Date().toLocaleTimeString("en-GB",
+        {timeZone:"Asia/Dhaka",hour:"numeric",minute:"2-digit",hour12:true});
+      $("spMeta").textContent="Updated "+now+" BD · "+r.source
+        +(isTsdb()?"":" · auto-refresh 60s")
+        +(r.failed?" · some data failed":"");
+    }catch(e){
+      if(tok!==state.token||!$("spList"))return;
+      state.failed=1;render();
+      $("spMeta").textContent="Load failed — tap ↻ Refresh";
+    }finally{
+      if(tok===state.token){state.loading=false;setProg(1,1);}
+    }
+  }
+  document.querySelectorAll("#spTabs button").forEach(b=>{
+    b.onclick=()=>{
+      if(state.sport===b.dataset.sport)return;
+      state.sport=b.dataset.sport;state.matches=[];haptic();persist();
+      paintHead();load(false,false);
+    };});
+  $("spLeagueBtn").onclick=()=>{
+    const label=state.sport==="football"?"⚽ Football leagues"
+      :state.sport==="cricket"?"🏏 Cricket":"🤼 WWE shows";
+    openPick(label,"Search league…",
+      [{label,items:SP_LEAGUES[state.sport].map(l=>
+        ({v:l.v,code:l.name,name:l.sub,icon:l.flag}))}],
+      state.league[state.sport],v=>{
+        if(v===state.league[state.sport])return;
+        state.league[state.sport]=v;haptic();persist();paintHead();
+        if(state.sport==="wwe"&&state.matches.length)render();
+        else{state.matches=[];load(false,false);}
+      });
+  };
+  $("spSearch").addEventListener("input",e=>{
+    state.query=e.target.value.trim();
+    if(!state.loading)render();
+  });
+  $("spRefresh").onclick=()=>{haptic();load(false,true);};
+  $("spList").addEventListener("click",e=>{
+    const btn=e.target.closest&&e.target.closest("[data-act]");
+    if(!btn)return;
+    const m=state.matches.find(x=>x.key===btn.dataset.key);
+    if(!m)return;
+    if(btn.dataset.act==="stream"){openExternal(m.stream);return;}
+    const id=spSubId(m);
+    const deep="spsub_"+id.replace(/:/g,"-").replace(/\./g,"_");
+    toast("🔔 Bot chat-এ subscribe হচ্ছে");haptic();
+    setTimeout(()=>{
+      if(!document.getElementById("spList"))return;
+      sendToBot({action:"sports_sub",id},()=>openBot(deep));
+    },650);
+  });
+  const iv=setInterval(()=>{
+    if(document.hidden||state.loading||isTsdb())return;
+    if(!document.getElementById("spList")){clearInterval(iv);return;}
+    load(true,true);
+  },60000);
+  setGameCleanup(()=>clearInterval(iv));
+  paintHead();
+  load(false,false);
+}
 
 function wireTool(t){
   if(t[0]==="snake"){initSnake();return;}
@@ -2204,30 +2767,7 @@ function wireTool(t){
     $("pronWord").addEventListener("keydown",e=>{
       if(e.key==="Enter")lookup(e.target.value);});
   }
-  if(t[0]==="sports"){
-    on("spGo",async()=>{
-      showRes("spRes","Loading matches…");
-      try{
-        const d=await (await fetchT("https://site.web.api.espn.com/apis/site/v2/sports/soccer/"
-          +$("spLeague").value+"/scoreboard")).json();
-        if(!d||!Array.isArray(d.events))throw new Error("bad shape");
-        const lines=d.events.filter(e=>e.competitions&&e.competitions[0]&&
-          Array.isArray(e.competitions[0].competitors)&&e.status&&e.status.type&&
-          e.competitions[0].competitors.some(x=>x.homeAway==="home"&&x.team)&&
-          e.competitions[0].competitors.some(x=>x.homeAway==="away"&&x.team)).map(e=>{
-          const c=e.competitions[0].competitors;
-          const h=c.find(x=>x.homeAway==="home"),a=c.find(x=>x.homeAway==="away");
-          const st=e.status.type;
-          const when=st.state==="pre"
-            ?new Date(e.date).toLocaleString("en-GB",{timeZone:"Asia/Dhaka",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})
-            :st.shortDetail;
-          const score=st.state==="pre"?"vs":`${esc(h.score||"")} - ${esc(a.score||"")}`;
-          return `${st.state==="in"?"🔴":"⚽"} <b>${esc(h.team.shortDisplayName)} ${score} ${esc(a.team.shortDisplayName)}</b><br><small>${esc(when)}${st.state==="pre"?" (BD)":""}</small>`;
-        });
-        showRes("spRes",lines.length?lines.join("<br><br>"):"No matches in this league right now — /sports in the bot has cricket & WWE too.");
-      }catch(e){showRes("spRes","Scores failed here — /sports in the bot has them live.");}
-    });
-  }
+  if(t[0]==="sports"){initSports();}
   if(t[0]==="weather"){
     on("wxGo",async()=>{
       showRes("wxRes","Loading…");
