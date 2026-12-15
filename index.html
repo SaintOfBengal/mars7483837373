@@ -121,6 +121,44 @@
   .row2 label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
   .swap{width:44px;height:48px;border-radius:14px;border:1px solid var(--line);
     background:var(--card2);color:var(--text);font-size:18px;cursor:pointer}
+  .pick-btn{width:100%;display:flex;align-items:center;gap:9px;background:var(--card2);
+    border:1px solid var(--line);border-radius:14px;color:var(--text);font:inherit;
+    padding:9px 12px;cursor:pointer;text-align:left;min-height:52px}
+  .pick-btn .pi{font-size:24px;line-height:1;flex:none}
+  .pick-btn .pt{flex:1;min-width:0}
+  .pick-btn b{display:block;font-size:15px}
+  .pick-btn small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .pick-btn .chev{color:var(--muted);flex:none}
+  .coin-ic{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;
+    color:#fff;font-weight:900;font-size:14px;flex:none;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .pick-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;display:flex;
+    align-items:flex-end;justify-content:center}
+  .pick-sheet{background:var(--card);color:var(--text);width:100%;max-width:560px;
+    max-height:84vh;border-radius:24px 24px 0 0;border:1px solid var(--line);
+    display:flex;flex-direction:column;overflow:hidden}
+  .pick-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px}
+  .pick-head h3{flex:1;font-size:17px}
+  .pick-x{border:0;background:var(--card2);color:var(--text);width:36px;height:36px;
+    border-radius:50%;font-size:16px;cursor:pointer;flex:none}
+  .pick-search{margin:0 16px 10px;position:relative}
+  .pick-search input{width:100%;background:var(--card2);border:1px solid var(--line);
+    border-radius:14px;color:var(--text);font:inherit;font-size:15px;
+    padding:13px 14px 13px 42px;outline:0;box-sizing:border-box}
+  .pick-search span{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+  .pick-list{overflow-y:auto;padding:0 10px 16px;-webkit-overflow-scrolling:touch}
+  .pick-sec{color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.6px;
+    text-transform:uppercase;padding:14px 8px 6px}
+  .pick-item{width:100%;display:flex;align-items:center;gap:12px;border:0;background:none;
+    color:var(--text);font:inherit;padding:10px 8px;border-radius:14px;cursor:pointer;text-align:left}
+  .pick-item:active,.pick-item.sel{background:var(--card2)}
+  .pick-item .pi{font-size:26px;line-height:1;flex:none;width:36px;text-align:center}
+  .pick-item .pt{flex:1;min-width:0}
+  .pick-item b{font-size:15px}
+  .pick-item small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .pick-item .tick{color:var(--accent);font-weight:900;flex:none}
+  .pick-none{color:var(--muted);text-align:center;padding:28px 0;display:none}
   .set-row{display:flex;align-items:center;gap:14px;background:var(--card);
     border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 20px 0}
   .set-row .ic{width:46px;height:46px;flex:none;border-radius:15px;display:grid;place-items:center;font-size:22px}
@@ -503,7 +541,7 @@ const T=[
 ["thumb","YT Thumbnail","🖼️","#f43f5e,#9f1239","Downloaders","youtube","download","Grab any YouTube thumbnail in full size.",["/thumb <link>"]],
 ["gitrepo","GitHub Repository","🐙","#64748b,#1e293b","Downloaders","github","download","Download a whole GitHub repo as ZIP.",["/git <repo link>"]],
 ["mail","Temporary Email","✉️","#f59e0b,#b45309","Temp mail","mail","generic","Disposable inbox for sign-ups and OTPs. Private chat only.",["/mail"]],
-["crypto","Price Ticker","📈","#22c55e,#166534","Crypto & money","crypto","generic","Live crypto price in BDT 🇧🇩, USD and 160+ world currencies. Charts, market and P2P rates: /price, /mkt, /p2p in the bot.",["/price btc","/mkt","/p2p"]],
+["crypto","Price Ticker","📈","#22c55e,#166534","Crypto & money","crypto","generic","Live price for 128 coins in BDT 🇧🇩 and all 166 world currencies — flag icons + search. Charts, market and P2P rates: /price, /mkt, /p2p in the bot.",["/price btc","/mkt","/p2p"]],
 ["swap","Crypto Converter","⇄","#3b82f6,#1d4ed8","Crypto & money","crypto","generic","Convert between coins and Taka instantly.",["/swap 1 btc usdt"]],
 ["mfs","bKash / Nagad","💸","#e2136e,#9d174d","Crypto & money","mfs","generic","Cash-out charge calculator for bKash, Nagad and Rocket.",["/bkash 28000","/nagad 5000"]],
 ["zakat","Zakat","🕌","#059669,#064e3b","Crypto & money","zakat","generic","Zakat calculator (fixed gold/silver estimate). Live rates: /zakat in the bot.",["/zakat"]],
@@ -1166,22 +1204,11 @@ summary:t=>P("How it works",`<p>Add MarsAi to your group. When the chat gets bus
   <button class="big-btn" onclick="cmdOpen('/summary')">📝 Open summary in bot</button><p>Summary works inside your group chat — the bot will guide you.</p>`),
 
 crypto:t=>P("Live price",`
-  <div class="row2"><div><label>Coin</label><select id="coinSel">
-    ${["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","TRX","LTC","TON"].map(c=>`<option>${c}</option>`).join("")}
-  </select></div><button class="swap" id="coinGo">↻</button>
-  <div><label>Against</label><select id="coinQuote">
-    <optgroup label="Popular">
-      <option value="BDT">🇧🇩 BDT — Bangladeshi Taka</option>
-      <option value="USD">USD — US Dollar</option>
-      <option value="EUR">EUR — Euro</option>
-      <option value="GBP">GBP — British Pound</option>
-      <option value="INR">INR — Indian Rupee</option>
-    </optgroup>
-    <optgroup label="Crypto">
-      <option>USDT</option><option>BTC</option><option>ETH</option><option>BNB</option>
-    </optgroup>
-    <optgroup label="All currencies" id="coinQuoteAll"></optgroup>
-  </select></div></div>
+  <div class="row2"><div><label>Coin</label>
+    <button class="pick-btn" id="coinSel" type="button"></button></div>
+  <button class="swap" id="coinGo">↻</button>
+  <div><label>Against</label>
+    <button class="pick-btn" id="coinQuote" type="button"></button></div></div>
   ${resultBox("coinRes",1)}${resultBox("coinStats",1)}`),
 
 swap:t=>P("Convert",`
@@ -1372,7 +1399,7 @@ function wireTool(t){
     });
   }
   if(t[0]==="crypto"){
-    const CRYPTO_Q=["USDT","BTC","ETH","BNB"];
+    const CRYPTO_Q=["USDT","BTC","ETH","BNB","SOL","XRP","DOGE","ADA","LTC","TON"];
     const SYM={BDT:"৳",USD:"$",EUR:"€",GBP:"£",INR:"₹",JPY:"¥",CNY:"¥",
       PKR:"₨",AED:"د.إ ",AUD:"A$",CAD:"C$",CHF:"CHF ",SGD:"S$",
       MYR:"RM",THB:"฿",KRW:"₩",RUB:"₽",TRY:"₺",SAR:"﷼ ",QAR:"﷼ ",
@@ -1405,27 +1432,161 @@ function wireTool(t){
     };
     let fxPromise=null;
     const getFx=()=>fxPromise||(fxPromise=fxRates());
-    const fillQuotes=rates=>{
-      const grp=$("coinQuoteAll");
-      if(!grp||grp.childElementCount||!rates)return;
-      const pop=["BDT","USD","EUR","GBP","INR"];
-      let names=null;
-      try{names=new Intl.DisplayNames(["en"],{type:"currency"});}
-      catch(e){}
-      Object.keys(rates).sort().forEach(code=>{
-        if(pop.indexOf(code)>=0)return;
-        const o=document.createElement("option");
-        o.value=code;
-        let nm="";try{nm=names?names.of(code):"";}catch(e){}
-        o.textContent=code+(nm&&nm!==code?" — "+nm:"");
-        grp.appendChild(o);});
-    };
-    const savedQ=store.get("coinQuote","USDT");
-    let pendingQ=(typeof savedQ==="string"&&savedQ)?savedQ:"USDT";
-    $("coinQuote").value=pendingQ;
-    const CG_ID={BTC:"bitcoin",ETH:"ethereum",BNB:"binancecoin",
-      SOL:"solana",XRP:"ripple",DOGE:"dogecoin",ADA:"cardano",
-      TRX:"tron",LTC:"litecoin",TON:"the-open-network"};
+    const COINS=("BTC|Bitcoin|#f7931a|₿|bitcoin;ETH|Ethereum|#627eea|Ξ|ethereum;"
+      +"BNB|BNB Chain|#f0b90b|◆|binancecoin;SOL|Solana|#9945ff|◎|solana;"
+      +"XRP|XRP|#25a4e8|✕|ripple;DOGE|Dogecoin|#c2a633|Ð|dogecoin;"
+      +"ADA|Cardano|#0033ad|₳|cardano;TRX|TRON|#eb0029|T|tron;"
+      +"LTC|Litecoin|#345d9d|Ł|litecoin;TON|Toncoin|#0098ea|✈|the-open-network;"
+      +"AVAX|Avalanche|#e84142|A|avalanche-2;LINK|Chainlink|#2a5ada|⬡|chainlink;"
+      +"DOT|Polkadot|#e6007a|●|polkadot;NEAR|NEAR Protocol|#00ec97|N|near;"
+      +"UNI|Uniswap|#ff007a|🦄|uniswap;ATOM|Cosmos|#2e3148|⚛|cosmos;"
+      +"XLM|Stellar|#14b6e7|✦|stellar;ETC|Ethereum Classic|#328332|Ξ|ethereum-classic;"
+      +"FIL|Filecoin|#0090ff|ƒ|filecoin;APT|Aptos|#4da2ff|A|aptos;"
+      +"ARB|Arbitrum|#28a0f0|A|arbitrum;OP|Optimism|#ff0420|O|optimism;"
+      +"INJ|Injective|#0082fa|I|injective-protocol;SUI|Sui|#4da2ff|S|sui;"
+      +"SEI|Sei|#9e1b32|S|sei-network;TIA|Celestia|#7b2bf9|T|celestia;"
+      +"PEPE|Pepe|#3d8130|🐸|pepe;SHIB|Shiba Inu|#ffa409|🐕|shiba-inu;"
+      +"WIF|dogwifhat|#c89b6a|🐶|dogwifcoin;BONK|Bonk|#f5a623|🐕|bonk;"
+      +"FLOKI|Floki|#d9a441|🐕|floki;POL|Polygon|#8247e5|⬣|polygon-ecosystem-token;"
+      +"ICP|Internet Computer|#29abe2|∞|internet-computer;HBAR|Hedera|#3b3b3b|ℏ|hedera-hashgraph;"
+      +"VET|VeChain|#15bdff|V|vechain;ALGO|Algorand|#3b3b3b|A|algorand;"
+      +"S|Sonic|#f66649|S|sonic-3;IMX|Immutable|#00d0b6|I|immutable-x;"
+      +"GRT|The Graph|#6747ed|G|the-graph;SAND|The Sandbox|#04adef|⏳|the-sandbox;"
+      +"MANA|Decentraland|#ff2d55|M|decentraland;AXS|Axie Infinity|#0055d5|A|axie-infinity;"
+      +"THETA|Theta Network|#2ab8e6|Θ|theta-token;XTZ|Tezos|#2c7df7|ꜩ|tezos;"
+      +"AAVE|Aave|#b6509e|A|aave;SNX|Synthetix|#00d1ff|S|havven;"
+      +"CRV|Curve DAO|#f00000|C|curve-dao-token;LDO|Lido DAO|#00a3ff|L|lido-dao;"
+      +"RENDER|Render|#e42575|R|render-token;FET|Artificial Superintelligence|#1d4ed8|F|fetch-ai;"
+      +"WLD|Worldcoin|#3b3b3b|◎|worldcoin-wld;PYTH|Pyth Network|#7c3aed|P|pyth-network;"
+      +"JUP|Jupiter|#16c784|J|jupiter-exchange-solana;ENA|Ethena|#3b3b3b|E|ethena;"
+      +"ONDO|Ondo|#1d4ed8|O|ondo-finance;PENDLE|Pendle|#00b8a9|P|pendle;"
+      +"ETHFI|ether.fi|#2563eb|E|ether-fi;STRK|Starknet|#ec796b|S|starknet;"
+      +"ZK|ZKsync|#3b3b3b|Z|zksync;IO|io.net|#2563eb|I|io;"
+      +"ZRO|LayerZero|#3b3b3b|Z|layerzero;NOT|Notcoin|#3b3b3b|N|notcoin;"
+      +"DOGS|Dogs|#8b5e34|🐕|dogs-2;HMSTR|Hamster Kombat|#d97706|🐹|hamster-kombat;"
+      +"CATI|Catizen|#f59e0b|🐱|catizen;NEIRO|Neiro|#d97706|🐕|neiro-3;"
+      +"TURBO|Turbo|#16a34a|🐸|turbo;ACT|Act I: The AI Prophecy|#7c3aed|A|act-i-the-ai-prophecy;"
+      +"PNUT|Peanut the Squirrel|#b45309|🐿|peanut-the-squirrel;"
+      +"VIRTUAL|Virtuals Protocol|#16a34a|V|virtual-protocol;"
+      +"TRUMP|Official Trump|#b91c1c|T|official-trump;HYPE|Hyperliquid|#0f766e|H|hyperliquid;"
+      +"PENGU|Pudgy Penguins|#0284c7|🐧|pudgy-penguins;BOME|Book of Meme|#65a30d|🐸|book-of-meme;"
+      +"USDC|USD Coin|#2775ca|$|usd-coin;TUSD|TrueUSD|#1a5aff|$|true-usd;"
+      +"FDUSD|First Digital USD|#0e7a3d|$|first-digital-usd;"
+      +"NMR|Numeraire|#3b3b3b|N|numeraire;JASMY|JasmyCoin|#2563eb|J|jasmycoin;"
+      +"GALA|Gala|#3b3b3b|G|gala;APE|ApeCoin|#0054f9|🦍|apecoin;"
+      +"CHZ|Chiliz|#cd0124|C|chiliz;ENJ|Enjin Coin|#624dbf|E|enjincoin;"
+      +"BAT|Basic Attention|#ff5000|🦁|basic-attention-token;ZIL|Zilliqa|#49c1bf|Z|zilliqa;"
+      +"ONE|Harmony|#00aee9|1|harmony;IOTA|IOTA|#3b3b3b|I|iota;"
+      +"NEO|Neo|#58bf00|N|neo;QTUM|Qtum|#2e9ad0|Q|qtum;"
+      +"DASH|Dash|#008de4|D|dash;ZEC|Zcash|#f4b728|ⓩ|zcash;"
+      +"BCH|Bitcoin Cash|#0ac18e|₿|bitcoin-cash;COMP|Compound|#00d395|C|compound-governance-token;"
+      +"YFI|yearn.finance|#006ae3|Y|yearn-finance;SUSHI|SushiSwap|#fa52a0|🍣|sushi;"
+      +"1INCH|1inch|#1b314f|1|1inch;CAKE|PancakeSwap|#d1884f|🥞|pancakeswap-token;"
+      +"RUNE|THORChain|#23dcc8|ᚱ|thorchain;KAVA|Kava|#ff433e|K|kava;"
+      +"ROSE|Oasis Network|#0092f6|🌹|oasis-network;CELO|Celo|#35d07f|C|celo;"
+      +"FLOW|Flow|#00ef8b|F|flow;EGLD|MultiversX|#23f7dd|E|elrond-erd-2;"
+      +"KSM|Kusama|#3b3b3b|K|kusama;MINA|Mina Protocol|#e83e8c|M|mina-protocol;"
+      +"STX|Stacks|#5546ff|S|blockstack;CFX|Conflux|#3b3b3b|C|conflux-token;"
+      +"BLUR|Blur|#ff8700|B|blur;DYDX|dYdX|#6966ff|D|dydx-chain;"
+      +"GMX|GMX|#2d42fc|G|gmx;LUNC|Terra Luna Classic|#f5c542|L|terra-luna;"
+      +"LUNA|Terra|#f5c542|L|terra-luna-2;BTTC|BitTorrent|#3b3b3b|B|bittorrent;"
+      +"HOT|Holo|#00c4d7|H|holotoken;WIN|WINkLink|#e60012|W|wink;"
+      +"SUN|Sun|#f5c542|☀|sun-token;JST|JUST|#3b3b3b|J|just;"
+      +"TWT|Trust Wallet Token|#3375bb|T|trust-wallet-token;ONT|Ontology|#32a4be|O|ontology;"
+      +"SC|Siacoin|#1ed660|S|siacoin;RVN|Ravencoin|#384182|R|ravencoin;"
+      +"DGB|DigiByte|#006ad2|D|digibyte;XVG|Verge|#00cbff|V|verge;"
+      +"STEEM|Steem|#06d6a9|S|steem;HIVE|Hive|#e31337|H|hive;"
+      +"WAXP|WAX|#f68b1f|W|wax;ARK|Ark|#fe2c2c|A|ark;LSK|Lisk|#4070f4|L|lisk")
+      .split(";").map(r=>{const a=r.split("|");
+        return {v:a[0],name:a[1],color:a[2],glyph:a[3],cg:a[4]};});
+    const CG_ID={};COINS.forEach(c=>{if(c.cg)CG_ID[c.v]=c.cg;});
+    const coinIcon=c=>`<span class="coin-ic" style="background:${c.color}">${esc(c.glyph||c.v[0])}</span>`;
+    const CUR=("AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL "
+      +"BSD BTN BWP BYN BZD CAD CDF CHF CLF CLP CNH CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP "
+      +"ERN ETB EUR FJD FKP FOK GBP GEL GGP GHS GIP GMD GNF GTQ GYD HKD HNL HRK HTG HUF IDR ILS IMP INR "
+      +"IQD IRR ISK JEP JMD JOD JPY KES KGS KHR KID KMF KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD "
+      +"MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB "
+      +"PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SLL SOS SRD "
+      +"SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD TVD TWD TZS UAH UGX USD UYU UZS VES VND VUV "
+      +"WST XAF XCD XCG XDR XOF XPF YER ZAR ZMW ZWG ZWL").split(" ");
+    const FLAG_X={EUR:"🇪🇺",XAF:"🌍",XOF:"🌍",XCD:"🏝️",XDR:"🌐",XPF:"🇵🇫",XCG:"🇨🇼",
+      ANG:"🇨🇼",CLF:"🇨🇱",CNH:"🇨🇳",SLE:"🇸🇱",SLL:"🇸🇱",ZWG:"🇿🇼",ZWL:"🇿🇼"};
+    const flag=code=>FLAG_X[code]||code.slice(0,2).split("")
+      .map(ch=>String.fromCodePoint(127397+ch.charCodeAt(0))).join("");
+    let curNames=null;
+    try{curNames=new Intl.DisplayNames(["en"],{type:"currency"});}catch(e){}
+    const curName=code=>{try{const n=curNames?curNames.of(code):"";
+      return n&&n!==code?n:code;}catch(e){return code;}};
+    const curItem=code=>({v:code,name:curName(code),icon:flag(code)});
+    const coinItem=c=>({v:c.v,name:c.name,icon:coinIcon(c)});
+    let selCoin=store.get("coinSel","BTC");
+    if(!COINS.some(c=>c.v===selCoin))selCoin="BTC";
+    let selQuote=store.get("coinQuote","BDT");
+    if(typeof selQuote!=="string"||!selQuote)selQuote="BDT";
+    const paintBtns=()=>{
+      const c=COINS.find(x=>x.v===selCoin)||COINS[0];
+      $("coinSel").innerHTML=coinIcon(c)
+        +`<span class="pt"><b>${esc(c.v)}</b><small>${esc(c.name)}</small></span>`
+        +`<span class="chev">▾</span>`;
+      const qc=COINS.find(x=>x.v===selQuote);
+      const qIcon=CRYPTO_Q.indexOf(selQuote)>=0
+        ?(selQuote==="USDT"?`<span class="coin-ic" style="background:#26a17b">₮</span>`
+          :qc?coinIcon(qc):"🪙")
+        :`<span class="pi">${flag(selQuote)}</span>`;
+      const qName=selQuote==="USDT"?"Tether":qc&&CRYPTO_Q.indexOf(selQuote)>=0
+        ?qc.name:curName(selQuote);
+      $("coinQuote").innerHTML=qIcon
+        +`<span class="pt"><b>${esc(selQuote)}</b><small>${esc(qName)}</small></span>`
+        +`<span class="chev">▾</span>`;};
+    const openPick=(title,placeholder,sections,current,onPick)=>{
+      document.querySelectorAll(".pick-ov").forEach(e=>e.remove());
+      const ov=document.createElement("div");ov.className="pick-ov";
+      ov.innerHTML=`<div class="pick-sheet"><div class="pick-head"><h3>${esc(title)}</h3>`
+        +`<button class="pick-x" type="button">✕</button></div>`
+        +`<div class="pick-search"><span>🔍</span>`
+        +`<input type="search" placeholder="${esc(placeholder)}" autocomplete="off"></div>`
+        +`<div class="pick-list"></div></div>`;
+      document.body.appendChild(ov);
+      const list=ov.querySelector(".pick-list"),input=ov.querySelector("input");
+      const close=()=>ov.remove();
+      ov.onclick=e=>{if(e.target===ov)close();};
+      ov.querySelector(".pick-x").onclick=close;
+      const render=q=>{
+        q=(q||"").trim().toLowerCase();
+        let html="",shown=0;
+        sections.forEach(sec=>{
+          const items=sec.items.filter(it=>!q
+            ||it.v.toLowerCase().indexOf(q)>=0
+            ||it.name.toLowerCase().indexOf(q)>=0);
+          if(!items.length)return;
+          html+=`<div class="pick-sec">${esc(sec.label)}</div>`;
+          items.forEach(it=>{shown++;
+            html+=`<button class="pick-item${it.v===current?" sel":""}" type="button" data-v="${esc(it.v)}">`
+              +`<span class="pi">${it.icon}</span><span class="pt"><b>${esc(it.v)}</b>`
+              +`<small>${esc(it.name)}</small></span>`
+              +(it.v===current?`<span class="tick">✓</span>`:"")+`</button>`;});});
+        list.innerHTML=html
+          +`<div class="pick-none" style="display:${shown?"none":"block"}">No results — try another name or code.</div>`;
+        list.querySelectorAll(".pick-item").forEach(b=>b.onclick=()=>{
+          close();onPick(b.dataset.v);});};
+      input.oninput=()=>render(input.value);
+      render("");
+      setTimeout(()=>{try{input.focus();}catch(e){}},50);};
+    const pickCoin=()=>openPick("Select coin","Search coin — e.g. bitcoin, SOL…",
+      [{label:"⭐ Popular",items:COINS.slice(0,10).map(coinItem)},
+       {label:"🪙 All coins ("+COINS.length+")",items:COINS.slice(10).map(coinItem)}],
+      selCoin,v=>{selCoin=v;store.set("coinSel",v);paintBtns();load();});
+    const pickQuote=()=>{
+      const pop=["BDT","USD","EUR","GBP","INR","AED","SAR","PKR","JPY","CNY","AUD","CAD"];
+      const cryptoQ=CRYPTO_Q.map(code=>code==="USDT"
+        ?{v:"USDT",name:"Tether",icon:`<span class="coin-ic" style="background:#26a17b">₮</span>`}
+        :coinItem(COINS.find(c=>c.v===code)));
+      openPick("Select currency","Search currency — e.g. taka, dollar, BDT…",
+        [{label:"⭐ Popular",items:pop.map(curItem)},
+         {label:"🪙 Crypto",items:cryptoQ},
+         {label:"🌍 All currencies ("+CUR.length+")",
+          items:CUR.filter(c=>pop.indexOf(c)<0).map(curItem)}],
+        selQuote,v=>{selQuote=v;store.set("coinQuote",v);paintBtns();load();});};
     const pct=v=>{
       if(!isFinite(v))return "—";
       const c=v>=0?"#22c55e":"#ef4444";
@@ -1497,8 +1658,8 @@ function wireTool(t){
     };
     const load=async()=>{
       const tok=reqToken("crypto");
-      const coin=$("coinSel").value;
-      let quote=$("coinQuote").value||pendingQ||"USDT";
+      const coin=selCoin;
+      let quote=selQuote||"BDT";
       store.set("coinQuote",quote);
       if(coin===quote){
         showRes("coinRes",`<b style="font-size:22px">1</b> ${quote}<br><small>Same coin — pick a different pair.</small>`);
@@ -1511,12 +1672,6 @@ function wireTool(t){
           (await fetchT("https://data-api.binance.vision/api/v3/ticker/24hr?symbol="+coin+"USDT")).json(),
           getFx()]);
         if(!reqFresh("crypto",tok))return;
-        fillQuotes(rates);
-        if($("coinQuote").value!==quote){
-          $("coinQuote").value=quote;
-          if($("coinQuote").value!==quote)quote="USDT";
-          else return load();
-        }
         const last=parseFloat(d.lastPrice),hi=parseFloat(d.highPrice),
           lo=parseFloat(d.lowPrice),ch=parseFloat(d.priceChangePercent);
         if(!isFinite(last)||last<=0)throw new Error("bad price");
@@ -1535,7 +1690,7 @@ function wireTool(t){
             ?`<br><small>1 USD = ৳${fmtQ(factor,"BDT")} · official rate — Binance P2P rate may differ, see /p2p in the bot</small>`
             :`<br><small>1 USD = ${show(factor,quote)} · live FX rate</small>`;
         }else{
-          quote="USDT";factor=1;
+          quote="USDT";selQuote="USDT";paintBtns();factor=1;
           note=`<br><small>⚠️ Currency rate unavailable right now — showing USDT. Try again in a bit.</small>`;
         }
         showRes("coinRes",`<b style="font-size:22px">${show(last*factor,quote)}</b> ${quote}
@@ -1546,9 +1701,8 @@ function wireTool(t){
         showRes("coinRes","Price failed — check connection, or /price in the bot.");
         const st=$("coinStats");if(st)st.style.display="none";}}
     };
-    on("coinGo",load);$("coinSel").onchange=load;
-    $("coinQuote").onchange=()=>{pendingQ=$("coinQuote").value;load();};
-    load();
+    on("coinGo",load);on("coinSel",pickCoin);on("coinQuote",pickQuote);
+    paintBtns();load();
   }
   if(t[0]==="swap"){
     on("swSwap",()=>{const a=$("swFrom").value;$("swFrom").value=$("swTo").value;$("swTo").value=a;});
