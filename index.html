@@ -1354,18 +1354,14 @@ function openBot(payload){
   payload=String(payload||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,64);
   const url=`https://t.me/${BOT}`+(payload?`?start=${payload}`:"");
   if(tg&&tg.openTelegramLink){tg.openTelegramLink(url);
-    setTimeout(()=>{try{tg.close();}catch(e){}},350);}
+    if(payload)toast("✅ Sent to bot — app stays open");}
   else location.href=url;
 }
 function openChannel(){
   if(tg&&tg.openTelegramLink)tg.openTelegramLink(CHANNEL);else location.href=CHANNEL;
 }
 
-const FROM_KB=new URLSearchParams(location.search).get("src")==="kb";
 function sendToBot(payload,fallback){
-  if(FROM_KB&&tg&&tg.sendData){
-    try{tg.sendData(JSON.stringify(payload));return true;}catch(e){}
-  }
   if(fallback)fallback();
   return false;
 }
@@ -3512,14 +3508,14 @@ function wireTool(t){
       }
       showRes("mailRes","✉️ Sent to bot — your mailbox will arrive in chat.");
       sendToBot({action:"mail_new",username},()=>{
-        showRes("mailRes","✉️ Opening the bot — your mailbox will arrive in chat.");
+        showRes("mailRes","✉️ Sent to bot — your mailbox will arrive in chat.");
         cmdOpen(username?"/mail "+username:"/mail");
       });
     });
     on("mailInbox",()=>{
       showRes("mailRes","📥 Sent to bot — your inbox will arrive in chat.");
       sendToBot({action:"mail_inbox"},()=>{
-        showRes("mailRes","📥 Opening the bot — your inbox will arrive in chat.");
+        showRes("mailRes","📥 Sent to bot — your inbox will arrive in chat.");
         cmdOpen("/mails");
       });
     });
@@ -4307,7 +4303,6 @@ function wireTool(t){
       const sent=sendToBot({action:"rich",html:h},async()=>{
         await cmdOpen("/richsend "+h.replace(/<br>/g," "));
       });
-      if(sent)setTimeout(()=>{try{tg.close();}catch(e){}},450);
     });
   }
   if(t[0]==="decoder"){
@@ -4592,7 +4587,7 @@ async function deliverBlob(blob,name,onStatus){
     const url=d&&d.data&&d.data.url;
     const m=url&&String(url).match(/tmpfiles\.org\/([A-Za-z0-9]{6,32})\//);
     if(!m)throw new Error("upload response");
-    say("✅ Sent — opening the bot, your file arrives in chat 📄");
+    say("✅ Sent — sent to bot, your file arrives in chat 📄");
     toast("📤 File sent to bot");
     if(await cmdOpen("/file "+m[1]+" "+safeName))return true;
     downloadBlob(blob,safeName);
@@ -4648,7 +4643,7 @@ function askInApp(q){
   const tier=seg&&seg.querySelector("button.active")&&
     seg.querySelector("button.active").dataset.tier==="pro"?"pro":"fast";
   sendToBot({action:"ai",question:q,tier:tier},()=>{
-    wait.textContent="🤖 Opening the bot — your answer will arrive in chat.";
+    wait.textContent="🤖 Sent to bot — your answer will arrive in chat.";
     setTimeout(()=>askAI(q,tier),600);
   });
 }
@@ -4884,7 +4879,7 @@ function lawRequest(payload,fallbackCmd,label){
   const lang=payload.lang||"orig";
   const langLabel=lang==="bn"?"🇧🇩 বাংলা":lang==="en"?"🇬🇧 English":"";
   const sent=sendToBot(payload,()=>{
-    lawNote(`⚖️ Opening the bot — ${esc(label)} will arrive in chat`+
+    lawNote(`⚖️ Sent to bot — ${esc(label)} will arrive in chat`+
       (langLabel?` in ${langLabel}.`:"."));
     setTimeout(()=>cmdOpen(fallbackCmd),500);
   });
@@ -5278,7 +5273,7 @@ function wireV4(t){
           cmd=(cmdMap[t[0]]||"/dl")+" "+quality+" "+
             (dlDeepArg(t[0],link)||short);
         else cmd=(cmdMap[t[0]]||"/dl")+" "+short;
-        res.innerHTML=`<div class="result" style="display:block">⬇️ Opening the bot — ${what} download starts there automatically.</div>`;
+        res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — ${what} download starts there automatically.</div>`;
         cmdOpen(cmd);
       });
     });
