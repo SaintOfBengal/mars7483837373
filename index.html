@@ -16,7 +16,13 @@
     --line:#cfe3d5;--hero1:#16a34a;--hero2:#0b5c2e;
   }
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    background:var(--bg);color:var(--text);padding-bottom:104px;min-height:100vh}
+    background:var(--bg);color:var(--text);padding-bottom:104px;min-height:100vh;
+    -webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+  input,textarea,select,[contenteditable],[contenteditable] *{
+    -webkit-touch-callout:default;user-select:text;-webkit-user-select:text}
+  button,canvas,img,.game-wrap,.game-wrap *{
+    -webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+  .game-wrap canvas,.game-wrap button{touch-action:none}
   body.no-motion *{transition:none!important;animation:none!important}
   .page{display:none}.page.on{display:block}
   .hero{position:relative;overflow:hidden;border-radius:0 0 28px 28px;color:#fff;
@@ -724,6 +730,13 @@
 const BOT="MarsAi_X_Bot", CHANNEL="https://t.me/nmb_xD";
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){tg.ready();tg.expand();}
+["contextmenu","selectstart","dragstart"].forEach(ev=>
+  document.addEventListener(ev,e=>{
+    if(e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]"))return;
+    if(document.body.classList.contains("in-game")||
+      (e.target.closest&&e.target.closest(".game-wrap,button,canvas,img")))
+      e.preventDefault();
+  }));
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
   CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
     r=Math.min(r||0,Math.abs(w)/2,Math.abs(h)/2);
