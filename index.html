@@ -92,6 +92,41 @@
   .tool-hero .tile{width:72px;height:72px;font-size:36px;margin:22px 0 14px}
   .tool-hero h1{font-size:30px;font-weight:800;margin-bottom:6px}
   .tool-hero p{color:#c9e7d4;font-size:15px;line-height:1.45}
+
+  .hero::after,.tool-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-conic-gradient(from -90deg at 88% 30%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 14deg)}
+  .hero>*{position:relative;z-index:1}
+  .tool-hero{position:relative;overflow:hidden}
+  .tool-hero>*{position:relative;z-index:1}
+  .tool .tstar{position:absolute;top:-7px;right:calc(50% - 42px);width:25px;height:25px;
+    display:grid;place-items:center;font-size:15px;color:var(--muted);z-index:2}
+  .tool .tstar.on{color:#facc15;text-shadow:0 2px 8px rgba(250,204,21,.6)}
+  .fancy-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+    background:var(--card2);border:1px solid var(--line);border-radius:16px;color:var(--text);
+    font:inherit;padding:13px 15px;margin-top:10px}
+  .fancy-row:active{transform:scale(.99)}
+  .fancy-row .fstar{font-size:19px;color:var(--muted);flex:none;padding:4px}
+  .fancy-row .fstar.on{color:#facc15}
+  .fancy-row .fmain{flex:1;min-width:0}
+  .fancy-row small{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+  .fancy-row .fprev{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fancy-row .fcopy{color:var(--muted);flex:none;font-size:16px}
+  .rich-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .rich-tools button{border:1px solid var(--line);background:var(--card2);color:var(--text);
+    border-radius:12px;padding:10px 13px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+  .rich-tools button:active{background:var(--accent);color:#04150a}
+  .rich-ed{min-height:130px;background:var(--card2);border:1px solid var(--line);border-radius:14px;
+    padding:14px;font-size:16px;line-height:1.55;outline:0;word-break:break-word}
+  .rich-ed:empty::before{content:attr(data-ph);color:var(--muted)}
+  .rich-ed blockquote{border-left:3px solid var(--accent);padding-left:10px;margin:6px 0;color:var(--muted)}
+  .rich-ed code{background:rgba(127,127,127,.25);border-radius:6px;padding:1px 5px;font-family:ui-monospace,monospace}
+  .rich-ed .spoiler{background:var(--muted);color:transparent;border-radius:5px;padding:0 4px}
+  .rich-prev{background:var(--card2);border:1px dashed var(--line);border-radius:14px;
+    padding:14px;margin-top:12px;font-size:15px;line-height:1.55;word-break:break-word}
+  .rich-prev:empty::before{content:"Preview — Telegram-এ এমন দেখাবে";color:var(--muted)}
+  .rich-prev blockquote{border-left:3px solid var(--accent);padding-left:10px;margin:6px 0}
+  .rich-prev code{background:rgba(127,127,127,.25);border-radius:6px;padding:1px 5px}
+  .rich-prev .spoiler{background:var(--muted);color:transparent;border-radius:5px;padding:0 4px}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;
     margin:18px 20px 0;padding:18px}
   .panel h3{font-size:17px;margin-bottom:12px}
@@ -803,7 +838,7 @@ const T=[
 ["reminders","Reminders","⏰","#fb923c,#c2410c","Life","reminders","generic","Voice or text reminders and tasks that ping you on time.",["/remind 8pm Call Rahim","/tasks"]],
 ["time","World Time","🕐","#7dd3fc,#075985","Life","time","generic","সব দেশের live time — flag emoji, search, favorites pin, Dhaka থেকে difference.",["/time Japan","/time BD","/time fav"]],
 ["games","Free Games","🎁","#8b5cf6,#5b21b6","Life","games","generic","Free-to-keep game deals here. Epic alerts: /dealswatch in the bot.",["/deals","/dealswatch on"]],
-["style","Fancy Text","🔠","#fb7185,#9f1239","Life","style","generic","Unicode text styles, tap to copy. 40 styles: /style in the bot.",["/style <text>"]],
+["style","Fancy Text","🔠","#fb7185,#9f1239","Life","style","generic","Restyle any text in 44 Unicode font styles — live preview, ⭐ favorites, tap to copy.",["/style <text>"]],
 ["snake","Snake","🐍","#22c55e,#14532d","Games","games","generic","Play Snake right here — swipe, eat, grow, beat your best score.",["/games"]],
 ["ludo","Ludo-Chase","🎲","#dc2626,#7f1d1d","Games","games","generic","Ludo vs 3 AI opponents. Capture, chase and race your pawns home.",["/games"]],
 ["game2048","2048","🔢","#f59e0b,#92400e","Games","games","generic","Swipe and merge tiles to reach 2048. Simple to start, hard to master.",["/games"]],
@@ -830,7 +865,7 @@ const T=[
 ["image","Image Toolkit","🪄","#ec4899,#9d174d","More utilities","image","generic","Resize, compress and convert images here. Upscale / remove background: /img in the bot.",["/img","/res"]],
 ["sticker","Stickers","🌟","#facc15,#a16207","More utilities","sticker","generic","Kang stickers and photos into your own packs.",["/kang","/q"]],
 ["qr","QR Code Generator","🔳","#334155,#0f172a","More utilities","qrcode","generic","QR codes for text and links. Logo and styles: /qr in the bot.",["/qr <text>"]],
-["rich","Rich Text Editor","✨","#e879f9,#a21caf","More utilities","rich","generic","Compose richly formatted messages and send them.",["/rich"]],
+["rich","Rich Text Editor","✨","#e879f9,#a21caf","More utilities","rich","generic","Bold, italic, spoiler, code, quote & links — copy as Telegram HTML/Markdown or send via bot.",["/rich"]],
 ["decoder","Encode and Decode","🔓","#94a3b8,#334155","More utilities","decoder","generic","Decode and encode text in common formats.",["/de <text>","/b64e <text>"]],
 ["ip","IP Lookup","🌐","#4ade80,#166534","More utilities","network","generic","IP address details. Proxy checker: /px in the bot.",["/ip <address>","/px <proxy>"]],
 ["domain","Domain WHOIS","🗂️","#22d3ee,#155e75","More utilities","domain","generic","Domain registration and WHOIS lookup.",["/dmn <domain>"]],
@@ -971,13 +1006,25 @@ function sendToBot(payload,fallback){
 
 function tile(t,plus){
   const b=document.createElement("button");b.className="tool";
-  b.innerHTML=`${plus?'<span class="plus">'+(isSaved(t[0])?"−":"+")+"</span>":""}
+  b.innerHTML=`${plus?'<span class="plus">'+(isSaved(t[0])?"−":"+")+"</span>":
+    '<span class="tstar'+(isSaved(t[0])?" on":"")+'">'+(isSaved(t[0])?"⭐":"☆")+"</span>"}
     <div class="tile" style="background:linear-gradient(145deg,${t[3]})">${t[2]}</div>
     <span>${t[1]}</span>`;
   b.onclick=()=>openTool(t);
-  if(plus){const p=b.querySelector(".plus");
-    if(p)p.onclick=e=>{e.stopPropagation();toggleSaved(t[0]);renderSaved();};}
+  const p=b.querySelector(".plus,.tstar");
+  if(p)p.onclick=e=>{e.stopPropagation();toggleSaved(t[0]);
+    if(plus)renderSaved();
+    else{p.textContent=isSaved(t[0])?"⭐":"☆";
+      p.classList.toggle("on",isSaved(t[0]));
+      toast(isSaved(t[0])?"⭐ Saved":"Removed from Saved");}};
   return b;
+}
+function popularTools(){
+  const usage=store.get("usage",{});
+  const ids=[...new Set([...Object.keys(usage)
+    .filter(id=>byId(id)&&usage[id]>0)
+    .sort((a,b)=>usage[b]-usage[a]),...POPULAR])];
+  return ids.slice(0,8).map(byId).filter(Boolean);
 }
 function grid(list,plus){
   const g=document.createElement("div");g.className="grid";
@@ -1018,7 +1065,7 @@ function renderHome(){
   if(activeChip==="All"&&!query){
     const recent=cleanIds(store.get("recent",[])).map(byId);
     if(recent.length)body.appendChild(sectionEl("Jump back in",recent));
-    body.appendChild(sectionEl("Popular",POPULAR.map(byId)));
+    body.appendChild(sectionEl("Popular",popularTools()));
     shown=T.length;
   }
   SECTIONS.forEach(sec=>{
@@ -1069,6 +1116,8 @@ function openTool(t,opts){
   try{history.replaceState(null,"","#tool/"+t[0]);}catch(e){}
   let recent=cleanIds(store.get("recent",[])).filter(k=>k!==t[0]);
   recent.unshift(t[0]);store.set("recent",recent.slice(0,8));
+  if(!opts.restore){const usage=store.get("usage",{});
+    usage[t[0]]=(usage[t[0]]||0)+1;store.set("usage",usage);}
   const page=document.getElementById("page-tool");
   const saved=isSaved(t[0]);
   page.innerHTML=`
@@ -1876,13 +1925,13 @@ space:t=>P("ISS tracker",`
   <button class="big-btn" id="issGo">🛰️ Where is the ISS now?</button>
   ${resultBox("issRes",1)}`),
 
-style:t=>P("Style your text",`
-  <input class="txt" id="styText" placeholder="Type something">
-  <button class="big-btn" id="styGo">🔠 Make styles</button>
+style:t=>P("Fancy Text",`
+  <textarea id="styText" placeholder="Type your name or a message" style="min-height:74px"></textarea>
+  <input class="txt" id="stySearch" placeholder="🔍 Search styles — script, bubble, tiny…" style="margin-top:12px">
+  <p id="styCount" style="margin-top:12px"></p>
   <div id="styRes"></div>
-  <p style="margin-top:10px">Tap any style to copy. Styles use Latin letters/digits —
-  Bangla text stays unchanged. 40 styles live in the bot with /style.</p>`),
-
+  <p style="margin-top:12px">Tap a style to copy · ⭐ favorite উপরে থাকবে, মনে থাকবে 🧠
+  Latin letters/digits style হয়, বাংলা অপরিবর্তিত থাকে। Bot-এও: <b>/style</b></p>`),
 qr:t=>P("Make a QR code",`
   <input class="txt" id="qrText" placeholder="Text or link">
   <button class="big-btn" id="qrGo">🔳 Generate</button>
@@ -1892,14 +1941,29 @@ qr:t=>P("Make a QR code",`
   Logo, colours and labels live in the bot with /qr.</p>`),
 
 rich:t=>P("Rich editor",`
-  <textarea id="richText" placeholder="Write something…"></textarea>
-  <div class="two" style="margin-top:12px">
-    <button class="choice" id="richBold"><span class="ic">𝗕</span>Bold</button>
-    <button class="choice" id="richItalic"><span class="ic">𝘐</span>Italic</button>
+  <div class="rich-tools" id="richTools">
+    <button data-r="bold"><b>B</b> Bold</button>
+    <button data-r="italic"><i>I</i> Italic</button>
+    <button data-r="underline"><u>U</u> Underline</button>
+    <button data-r="strikeThrough"><s>S</s> Strike</button>
+    <button data-r="code">⌨️ Code</button>
+    <button data-r="spoiler">🫥 Spoiler</button>
+    <button data-r="quote">❝ Quote</button>
+    <button data-r="link">🔗 Link</button>
+    <button data-r="clear">🧹 Clear</button>
   </div>
-  <button class="big-btn" id="richCopy">📋 Copy with **bold** / __italic__ marks</button>
-  <p style="margin-top:10px">Marks paste as-is — apps that read Markdown show the formatting. Full editor with spoiler, strike and links: /rich in the bot.</p>`),
-
+  <div class="rich-ed" id="richEd" contenteditable="true" data-ph="Write something… select text, then tap a style"></div>
+  <div id="richLinkRow" style="display:none;margin-top:12px">
+    <input class="txt" id="richUrl" placeholder="https://example.com">
+    <button class="ghost-btn" id="richUrlGo">🔗 Apply link to selected text</button>
+  </div>
+  <div class="rich-prev" id="richPrev"></div>
+  <button class="big-btn" id="richSend">📤 Send to bot chat</button>
+  <div class="two" style="margin-top:12px">
+    <button class="choice" id="richCopyHtml"><span class="ic">📋</span>Copy Telegram HTML</button>
+    <button class="choice" id="richCopyMd"><span class="ic">📋</span>Copy MarkdownV2</button>
+  </div>
+  <p style="margin-top:12px">Draft মনে থাকবে 🧠 Bot-এ full editor: <b>/rich</b></p>`),
 decoder:t=>P("Encode / decode",`
   <textarea id="decText" placeholder="Type or paste text"></textarea>
   <div class="two" style="margin-top:12px">
@@ -3449,33 +3513,144 @@ function wireTool(t){
     });
   }
   if(t[0]==="style"){
-    const maps={
-      "𝗕𝗼𝗹𝗱":c=>{const n=c.charCodeAt(0);
-        if(n>=65&&n<=90)return String.fromCodePoint(0x1D5D4+n-65);
-        if(n>=97&&n<=122)return String.fromCodePoint(0x1D5EE+n-97);
-        if(n>=48&&n<=57)return String.fromCodePoint(0x1D7EC+n-48);return c;},
-      "𝘐𝘵𝘢𝘭𝘪𝘤":c=>{const n=c.charCodeAt(0);
-        if(n>=65&&n<=90)return String.fromCodePoint(0x1D608+n-65);
-        if(n>=97&&n<=122)return String.fromCodePoint(0x1D622+n-97);return c;},
-      "𝙼𝚘𝚗𝚘":c=>{const n=c.charCodeAt(0);
-        if(n>=65&&n<=90)return String.fromCodePoint(0x1D670+n-65);
-        if(n>=97&&n<=122)return String.fromCodePoint(0x1D68A+n-97);
-        if(n>=48&&n<=57)return String.fromCodePoint(0x1D7F6+n-48);return c;},
-      "Ⓑⓤⓑⓑⓛⓔ":c=>{const n=c.toLowerCase().charCodeAt(0);
-        if(n>=97&&n<=122)return String.fromCodePoint(0x24D0+n-97);return c;},
-    };
-    on("styGo",()=>{
-      const text=$("styText").value.trim();
-      if(!text){toast("Type something first");return;}
-      const seen={},rows=[];
-      Object.entries(maps).forEach(([name,fn])=>{
-        const out=[...text].map(fn).join("");
-        if(seen[out])return;seen[out]=1;
-        rows.push(`<div class="cmd" style="cursor:pointer" onclick="copyText(this.dataset.v)" data-v="${esc(out)}"><small>${esc(name)}</small><br>${esc(out)}</div>`);
+    const blk=(caps,lower,digits,exc)=>text=>[...text].map(ch=>{
+      const n=ch.codePointAt(0);
+      if(n>=65&&n<=90)return (exc&&exc[ch])||String.fromCodePoint(caps+n-65);
+      if(n>=97&&n<=122)return String.fromCodePoint(lower+n-97);
+      if(digits&&n>=48&&n<=57)return String.fromCodePoint(digits+n-48);
+      return ch;}).join("");
+    const mp=m=>text=>[...text].map(ch=>m[ch]||ch).join("");
+    const dec=c=>text=>[...text].map(ch=>ch===" "?ch:ch+c).join("");
+    const pair=(up,lo)=>{const m={};[...up].forEach((c,i)=>{m[String.fromCharCode(65+i)]=c;
+      m[String.fromCharCode(97+i)]=[...lo][i];});return m;};
+    const circled=(base,dig)=>text=>[...text].map(ch=>{
+      const n=ch.codePointAt(0);
+      if(n>=65&&n<=90)return String.fromCodePoint(base+n-65);
+      if(n>=97&&n<=122)return String.fromCodePoint(base+26+n-97);
+      if(ch==="0")return "⓪";
+      if(dig&&n>=49&&n<=57)return String.fromCodePoint(dig+n-49);
+      return ch;}).join("");
+    const upperOnly=base=>text=>[...text].map(ch=>{
+      const n=ch.toUpperCase().codePointAt(0);
+      return n>=65&&n<=90?String.fromCodePoint(base+n-65):ch;}).join("");
+    const SMALL=pair("ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ","ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ");
+    const TINY=Object.assign(pair("ᴬᴮᶜᴰᴱᶠᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾQᴿˢᵀᵁⱽᵂˣʸᶻ","ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ"),
+      {"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"});
+    const UPSIDE=Object.assign(pair("∀ᗺↃᗡƎℲ⅁HIſʞ˥WNOԀΌᴚS⊥∩ΛM⅄Z","ɐqɔpǝɟɓɥᴉɾʞlɯuodbɹsʇnʌʍxʎz"),
+      {"0":"0","1":"Ɩ","2":"ᄅ","3":"Ɛ","4":"ᔭ","5":"ϛ","6":"9","7":"Ɫ","8":"8","9":"6"});
+    const GREEK=pair("ΑΒϹΔΕΦΓΗΙϳΚΛΜΝΟΠΘΡΣΤΥΩΧΥΖ","αβςδεφγηιϳκλμνοπρφπστυωχγζ");
+    const RUNES=pair("ᚨᛒᚲᛞᛖᚠᚷᚺᛁᛃᚲᛚᛗᚾᛟᛈᛩᚱᛊᛏᚢᚹᚹᛪᛦᛉ","ᚨᛒᚲᛞᛖᚠᚷᚺᛁᛃᚲᛚᛗᚾᛟᛈᛩᚱᛊᛏᚢᚹᚹᛪᛦᛉ");
+    const CHEROKEE=pair("ᎪᏴᏟᎠᎬᎰᎶᎻᎥᏠᏦᏞᎷᏁᎾᎮᏄᎡᏕᎢᎽᏉᏔᏥᎩᏃ","ᎪᏴᏟᎠᎬᎰᎶᎻᎥᏠᏦᏞᎷᏁᎾᎮᏄᎡᏕᎢᎽᏉᏔᏥᎩᏃ");
+    const SUB=Object.assign(pair("ₐᵦ꜀𝒹ₑ𝒻₉ₕᵢⱼₖₗₘₙₒₚqᵣₛₜᵤᵥwₓy₂","ₐᵦ꜀𝒹ₑ𝒻₉ₕᵢⱼₖₗₘₙₒₚqᵣₛₜᵤᵥwₓy₂"),
+      {"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉"});
+    const LEET={a:"4",b:"8",e:"3",g:"6",i:"1",l:"1",o:"0",s:"5",t:"7",z:"2",
+      A:"4",B:"8",E:"3",G:"6",I:"1",L:"1",O:"0",S:"5",T:"7",Z:"2"};
+    const MORSE={a:".-",b:"-...",c:"-.-.",d:"-..",e:".",f:"..-.",g:"--.",h:"....",
+      i:"..",j:".---",k:"-.-",l:".-..",m:"--",n:"-.",o:"---",p:".--.",q:"--.-",
+      r:".-.",s:"...",t:"-",u:"..-",v:"...-",w:".--",x:"-..-",y:"-.--",z:"--..",
+      "0":"-----","1":".----","2":"..---","3":"...--","4":"....-","5":".....",
+      "6":"-....","7":"--...","8":"---..","9":"----."};
+    const BRAILLE={a:"⠁",b:"⠃",c:"⠉",d:"⠙",e:"⠑",f:"⠋",g:"⠛",h:"⠓",i:"⠊",
+      j:"⠚",k:"⠅",l:"⠇",m:"⠍",n:"⠝",o:"⠕",p:"⠏",q:"⠟",r:"⠗",s:"⠎",
+      t:"⠞",u:"⠥",v:"⠧",w:"⠺",x:"⠭",y:"⠽",z:"⠵"};
+    const MIRROR=pair("ɒdɔbɘꟻϱʜiꞁʞlmnopqɿꙅƚuʌwxyz","ɒdɔbɘꟻϱʜiꞁʞlmnopqɿꙅƚuʌwxyz");
+    const fullwidth=text=>[...text].map(ch=>{const n=ch.codePointAt(0);
+      if(n>=65&&n<=90)return String.fromCodePoint(0xFF21+n-65);
+      if(n>=97&&n<=122)return String.fromCodePoint(0xFF41+n-97);
+      if(n>=48&&n<=57)return String.fromCodePoint(0xFF10+n-48);
+      return ch===" "?"　":ch;}).join("");
+    const STYLES=[
+      ["typewriter","Typewriter",blk(0x1D670,0x1D68A,0x1D7F6)],
+      ["outline","Outline",blk(0x1D538,0x1D552,0x1D7D8,{C:"ℂ",H:"ℍ",N:"ℕ",P:"ℙ",Q:"ℚ",R:"ℝ",Z:"ℤ"})],
+      ["serif","Serif",blk(0x1D400,0x1D41A,0x1D7CE)],
+      ["boldserif","Bold Serif",blk(0x1D468,0x1D482)],
+      ["coolserif","Cool Serif",blk(0x1D434,0x1D44E)],
+      ["smallcaps","Small Caps",mp(SMALL)],
+      ["script","Script",blk(0x1D49C,0x1D4B6,0,{B:"ℬ",E:"ℰ",F:"ℱ",H:"ℋ",I:"ℐ",L:"ℒ",M:"ℳ",R:"ℛ"})],
+      ["scriptbold","Script Bold",blk(0x1D4D0,0x1D4EA)],
+      ["tiny","Tiny",mp(TINY)],
+      ["comic","Comic",blk(0x1D63C,0x1D656)],
+      ["sans","Sans Bold",blk(0x1D5D4,0x1D5EE,0x1D7EC)],
+      ["sans2","Sans",blk(0x1D5A0,0x1D5BA,0x1D7E2)],
+      ["sansitalic","Sans Italic",blk(0x1D608,0x1D622)],
+      ["fraktur","Fraktur",blk(0x1D504,0x1D51E,0,{C:"ℭ",H:"ℌ",I:"ℑ",R:"ℜ",Z:"ℨ"})],
+      ["boldfraktur","Bold Fraktur",blk(0x1D56C,0x1D586)],
+      ["bubble","Bubble",circled(0x24B6,0x2460)],
+      ["circledblack","Circled Black",upperOnly(0x1F150)],
+      ["squared","Squared",upperOnly(0x1F130)],
+      ["squaredblack","Squared Black",upperOnly(0x1F170)],
+      ["fullwidth","Fullwidth",fullwidth],
+      ["parenthesized","Parenthesized",text=>[...text].map(ch=>{
+        const n=ch.toLowerCase().codePointAt(0);
+        if(n>=97&&n<=122)return String.fromCodePoint(0x249C+n-97);
+        if(ch==="0")return "⓪";
+        if(ch>="1"&&ch<="9")return String.fromCodePoint(0x2474+ch.charCodeAt(0)-49);
+        return ch;}).join("")],
+      ["strikethrough","Strikethrough",dec("̶")],
+      ["underline","Underline",dec("̲")],
+      ["doubleunderline","Double Underline",dec("̳")],
+      ["dotted","Dotted",dec("̇")],
+      ["slash","Slash",dec("̸")],
+      ["upsidedown","Upside Down",text=>[...text].reverse().map(ch=>UPSIDE[ch]||ch).join("")],
+      ["mirror","Mirror",text=>[...text].reverse().map(ch=>MIRROR[ch]||ch).join("")],
+      ["reverse","Reverse",text=>[...text].reverse().join("")],
+      ["mocking","Mocking",text=>{let up=false;return [...text].map(ch=>{
+        if(!/[A-Za-z]/.test(ch))return ch;const o=up?ch.toUpperCase():ch.toLowerCase();
+        up=!up;return o;}).join("");}],
+      ["leet","Leet",mp(LEET)],
+      ["greek","Greek",mp(GREEK)],
+      ["runes","Runes",mp(RUNES)],
+      ["cherokee","Cherokee",mp(CHEROKEE)],
+      ["subscript","Subscript",mp(SUB)],
+      ["vaporwave","Vaporwave",text=>[...text].map(ch=>fullwidth(ch)).join(" ")],
+      ["wide","Wide",text=>text.split(" ").map(w=>[...w].join("  ")).join("    ")],
+      ["zalgo","Zalgo",text=>[...text].map((ch,i)=>ch===" "?ch:
+        ch+"̍̎̄̅̿̑̆̐͒͗̇̈̊̃̂̌̀́"[i%18]+"̖̗̘̙̜̝̞̟̠̤̥̦̩̪"[i%14]).join("")],
+      ["flags","Flags",text=>[...text].map(ch=>{
+        const n=ch.toUpperCase().codePointAt(0);
+        return n>=65&&n<=90?String.fromCodePoint(0x1F1E6+n-65):ch;}).join("")],
+      ["morse","Morse",text=>text.split(" ").map(w=>
+        [...w].map(ch=>MORSE[ch.toLowerCase()]||ch).join(" ")).join(" / ")],
+      ["braille","Braille",text=>[...text].map(ch=>{
+        if(/[A-Z]/.test(ch))return "⠠"+BRAILLE[ch.toLowerCase()];
+        if(/[a-z]/.test(ch))return BRAILLE[ch];
+        if(/[0-9]/.test(ch))return "⠼"+BRAILLE[ch==="0"?"j":String.fromCharCode(96+ +ch)];
+        return ch;}).join("")],
+      ["binary","Binary",text=>[...text].map(ch=>
+        ch.codePointAt(0).toString(2).padStart(8,"0")).join(" ")],
+      ["hex","Hex",text=>[...text].map(ch=>
+        ch.codePointAt(0).toString(16).padStart(2,"0")).join("")],
+      ["hearts","Hearts",text=>[...text].join("♥")],
+    ];
+    const input=$("styText"),search=$("stySearch"),list=$("styRes");
+    input.value=store.get("fancyText","");
+    let favs=store.get("fancyFavs",[]);
+    if(!Array.isArray(favs))favs=[];
+    const render=()=>{
+      const text=input.value.trim()||"MarsAi";
+      const q=search.value.trim().toLowerCase();
+      let rows=STYLES.filter(([k,name])=>!q||name.toLowerCase().includes(q)||k.includes(q));
+      rows=[...rows].sort((a,b)=>(favs.includes(b[0])?1:0)-(favs.includes(a[0])?1:0));
+      $("styCount").textContent=rows.length+" styles · tap one to copy it";
+      list.innerHTML="";
+      if(!rows.length){list.innerHTML='<p style="margin-top:12px">No style matches — try “script” or “bubble”.</p>';return;}
+      rows.forEach(([key,name,fn])=>{
+        const out=fn(text);
+        const row=document.createElement("button");
+        row.className="fancy-row";row.dataset.style=key;
+        row.innerHTML=`<span class="fstar${favs.includes(key)?" on":""}">${favs.includes(key)?"⭐":"☆"}</span>
+          <span class="fmain"><small>${esc(name)}</small>
+          <span class="fprev">${esc(out)}</span></span><span class="fcopy">⧉</span>`;
+        row.onclick=()=>copyText(out);
+        row.querySelector(".fstar").onclick=e=>{e.stopPropagation();
+          favs=favs.includes(key)?favs.filter(x=>x!==key):[key,...favs];
+          store.set("fancyFavs",favs);haptic();render();};
+        list.appendChild(row);
       });
-      $("styRes").innerHTML=rows.join("")+
-        (rows.length<4?`<p style="margin-top:10px">Some styles match for this text (Latin letters/digits only) — duplicates hidden.</p>`:"");
-    });
+    };
+    input.addEventListener("input",()=>{store.set("fancyText",input.value);render();});
+    search.addEventListener("input",render);
+    render();
   }
   if(t[0]==="qr"){
     let qrDataUrl="",qrBlob=null;
@@ -3520,15 +3695,128 @@ function wireTool(t){
         $("qrDl").style.display="none";qrDataUrl="";qrBlob=null;}});
   }
   if(t[0]==="rich"){
-    const wrap=(a,b)=>{const ta=$("richText");
-      const s=ta.selectionStart,e=ta.selectionEnd;
-      if(s===e){toast("Select some text first, then tap Bold/Italic");return;}
-      ta.value=ta.value.slice(0,s)+a+ta.value.slice(s,e)+b+ta.value.slice(e);
-      ta.focus();ta.setSelectionRange(s+a.length,e+a.length);};
-    on("richBold",()=>wrap("**","**"));
-    on("richItalic",()=>wrap("__","__"));
-    on("richCopy",()=>{const v=$("richText").value;
-      if(!v.trim()){toast("Write something first");return;}copyText(v);});
+    const ed=$("richEd"),prev=$("richPrev");
+    const ALLOWED={B:1,STRONG:1,I:1,EM:1,U:1,S:1,STRIKE:1,DEL:1,CODE:1,
+      BLOCKQUOTE:1,A:1,BR:1,DIV:1,P:1,SPAN:1};
+    const clean=node=>{
+      [...node.childNodes].forEach(n=>{
+        if(n.nodeType===3)return;
+        if(n.nodeType!==1){n.remove();return;}
+        if(n.tagName==="SCRIPT"||n.tagName==="STYLE"){n.remove();return;}
+        if(!ALLOWED[n.tagName]){
+          n.replaceWith(document.createTextNode(n.textContent||""));return;}
+        [...n.attributes].forEach(a=>{
+          const keep=(n.tagName==="A"&&a.name==="href"&&/^https?:\/\//i.test(a.value))
+            ||(n.tagName==="SPAN"&&a.name==="class"&&a.value==="spoiler");
+          if(!keep)n.removeAttribute(a.name);});
+        if(n.tagName==="SPAN"&&n.className!=="spoiler"){
+          n.replaceWith(...n.childNodes);return;}
+        clean(n);});
+    };
+    const sanitizeHtml=html=>{const d=document.createElement("div");
+      d.innerHTML=html||"";clean(d);return d.innerHTML;};
+    const exportHtml=()=>{
+      const d=document.createElement("div");d.innerHTML=ed.innerHTML;clean(d);
+      const walk=n=>[...n.childNodes].map(c=>{
+        if(c.nodeType===3)return esc(c.textContent);
+        const inner=walk(c);
+        switch(c.tagName){
+          case "BR":return "<br>";
+          case "B":case "STRONG":return `<b>${inner}</b>`;
+          case "I":case "EM":return `<i>${inner}</i>`;
+          case "U":return `<u>${inner}</u>`;
+          case "S":case "STRIKE":case "DEL":return `<s>${inner}</s>`;
+          case "CODE":return `<code>${inner}</code>`;
+          case "BLOCKQUOTE":return `<blockquote>${inner}</blockquote>`;
+          case "SPAN":return `<tg-spoiler>${inner}</tg-spoiler>`;
+          case "A":return `<a href="${esc(c.getAttribute("href")||"")}">${inner}</a>`;
+          case "DIV":case "P":return inner+"<br>";
+          default:return inner;}
+      }).join("");
+      return walk(d).replace(/(<br>)+$/,"").trim();
+    };
+    const mdEsc=v=>v.replace(/([_*\[\]()~`>#+\-=|{}.!\\])/g,"\\$1");
+    const exportMd=()=>{
+      const d=document.createElement("div");d.innerHTML=ed.innerHTML;clean(d);
+      const walk=n=>[...n.childNodes].map(c=>{
+        if(c.nodeType===3)return mdEsc(c.textContent);
+        const inner=walk(c);
+        switch(c.tagName){
+          case "BR":return "\n";
+          case "B":case "STRONG":return `*${inner}*`;
+          case "I":case "EM":return `_${inner}_`;
+          case "U":return `__${inner}__`;
+          case "S":case "STRIKE":case "DEL":return `~${inner}~`;
+          case "CODE":return "`"+c.textContent.replace(/`/g,"\\`")+"`";
+          case "BLOCKQUOTE":return inner.split("\n").map(l=>">"+l).join("\n");
+          case "SPAN":return `||${inner}||`;
+          case "A":return `[${inner}](${(c.getAttribute("href")||"").replace(/([)\\])/g,"\\$1")})`;
+          case "DIV":case "P":return inner+"\n";
+          default:return inner;}
+      }).join("");
+      return walk(d).replace(/\n+$/,"").trim();
+    };
+    const sync=()=>{prev.innerHTML=sanitizeHtml(ed.innerHTML);
+      store.set("richDraft",sanitizeHtml(ed.innerHTML));};
+    ed.innerHTML=sanitizeHtml(store.get("richDraft",""));
+    sync();
+    ed.addEventListener("input",sync);
+    ed.addEventListener("paste",e=>{e.preventDefault();
+      const text=(e.clipboardData||window.clipboardData).getData("text");
+      document.execCommand("insertText",false,text);});
+    const wrapSel=(tag,cls)=>{
+      const sel=window.getSelection();
+      if(!sel.rangeCount||sel.isCollapsed){toast("Select some text first");return;}
+      const range=sel.getRangeAt(0);
+      if(!ed.contains(range.commonAncestorContainer)){toast("Select text in the editor");return;}
+      const el=document.createElement(tag);if(cls)el.className=cls;
+      try{range.surroundContents(el);}
+      catch(e){el.appendChild(range.extractContents());range.insertNode(el);}
+      sel.removeAllRanges();sync();ed.focus();
+    };
+    let savedRange=null;
+    $("richTools").querySelectorAll("button").forEach(b=>{
+      b.onmousedown=e=>e.preventDefault();
+      b.onclick=()=>{
+        const cmd=b.dataset.r;
+        if(cmd==="clear"){ed.innerHTML="";sync();ed.focus();return;}
+        if(cmd==="link"){
+          const sel=window.getSelection();
+          savedRange=sel.rangeCount&&!sel.isCollapsed?sel.getRangeAt(0).cloneRange():null;
+          if(!savedRange){toast("Select some text first, then Link");return;}
+          $("richLinkRow").style.display="block";$("richUrl").focus();return;}
+        ed.focus();
+        if(cmd==="code")wrapSel("code");
+        else if(cmd==="spoiler")wrapSel("span","spoiler");
+        else if(cmd==="quote")document.execCommand("formatBlock",false,"blockquote");
+        else document.execCommand(cmd,false,null);
+        sync();
+      };});
+    on("richUrlGo",()=>{
+      let url=$("richUrl").value.trim();
+      if(!url){toast("Paste a link first");return;}
+      if(!/^https?:\/\//i.test(url))url="https://"+url;
+      if(savedRange){const sel=window.getSelection();
+        sel.removeAllRanges();sel.addRange(savedRange);}
+      document.execCommand("createLink",false,url);
+      $("richLinkRow").style.display="none";$("richUrl").value="";
+      savedRange=null;sync();ed.focus();
+    });
+    on("richCopyHtml",()=>{const h=exportHtml();
+      if(!h){toast("Write something first");return;}copyText(h);});
+    on("richCopyMd",()=>{const m=exportMd();
+      if(!m){toast("Write something first");return;}copyText(m);});
+    on("richSend",async()=>{
+      const h=exportHtml();
+      if(!h){toast("Write something first");return;}
+      toast("📤 Sending to bot chat…");
+      const sent=sendToBot({action:"rich",html:h},async()=>{
+        if(h.length<=700)await cmdOpen("/richsend "+h.replace(/<br>/g," "));
+        else{copyText(h);toast("📋 Long text — HTML copied, paste in bot");
+          setTimeout(()=>openBot(""),700);}
+      });
+      if(sent)setTimeout(()=>{try{tg.close();}catch(e){}},450);
+    });
   }
   if(t[0]==="decoder"){
     const run=fn=>{
