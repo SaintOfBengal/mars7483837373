@@ -77,11 +77,8 @@
   .foot{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 20px 6px}
   .vh-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
   label.choice{position:relative}
-  .kb-banner{margin:18px 20px 0;background:var(--card);border:1px solid var(--accent);
-    border-radius:16px;padding:13px 15px;font-size:14px;line-height:1.5;color:var(--muted)}
-  .kb-banner b{color:var(--text)}
   body.in-game .nav,body.in-game .fab{display:none}
-  .tool-hero{border-radius:0 0 28px 28px;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 24px;
+  .tool-hero{position:relative;overflow:hidden;border-radius:0 0 28px 28px;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 24px;
     background:radial-gradient(520px 260px at 90% -40px,rgba(34,197,94,.55),transparent 60%),
       linear-gradient(160deg,var(--hero1),var(--hero2))}
   .back{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;
@@ -96,7 +93,6 @@
   .hero::after,.tool-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
     background:repeating-conic-gradient(from -90deg at 88% 30%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 14deg)}
   .hero>*{position:relative;z-index:1}
-  .tool-hero{position:relative;overflow:hidden}
   .tool-hero>*{position:relative;z-index:1}
   .tool .tstar{position:absolute;top:-7px;right:calc(50% - 42px);width:25px;height:25px;
     display:grid;place-items:center;font-size:15px;color:var(--muted);z-index:2}
@@ -206,8 +202,8 @@
     font:inherit;font-size:13px;font-weight:800;padding:8px 13px;border-radius:999px;cursor:pointer}
   .pick-tab.on{background:var(--accent);color:#04150a;border-color:transparent}
   .chip-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-  .chip{border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;
-    font-size:13px;font-weight:700;padding:8px 12px;border-radius:999px;cursor:pointer}
+  .chip-row .chip{background:var(--card2);color:var(--text);
+    font-size:13px;padding:8px 12px}
   .pick-none{color:var(--muted);text-align:center;padding:28px 0;display:none}
   .set-row{display:flex;align-items:center;gap:14px;background:var(--card);
     border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 20px 0}
@@ -273,7 +269,7 @@
     font-family:"Courier New",ui-monospace,monospace;font-weight:900;
     box-shadow:0 4px 0 #000;position:relative;touch-action:manipulation;padding:0}
   .mem-card:active{transform:translateY(2px);box-shadow:0 2px 0 #000}
-  .mem-face{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;display:grid;place-items:center;
+  .mem-face{position:absolute;inset:0;display:grid;place-items:center;
     transition:opacity .18s,transform .18s}
   .mem-back{font-size:30px}
   .mem-front{font-size:clamp(28px,9vw,40px);opacity:0;transform:rotateY(90deg);
@@ -302,7 +298,7 @@
     font-size:clamp(20px,7vw,32px);background:rgba(127,127,127,.14);color:#fff}
   .ludo-board{position:relative;width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;
     border:1px solid var(--line);background:#f4f7f4}
-  .ludo-grid{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;display:grid;grid-template-columns:repeat(15,1fr);
+  .ludo-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);
     grid-template-rows:repeat(15,1fr)}
   .ludo-cell{border:.5px solid rgba(0,0,0,.14);display:grid;place-items:center;
     font-size:clamp(8px,2.6vw,13px);color:#666;background:#fff}
@@ -547,7 +543,6 @@
     background-size:200% 100%;animation:wxSh 1.2s infinite}
   @keyframes wxSh{to{background-position:-200% 0}}
   .wx-note{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:14px}
-  .sp-panel{overflow:hidden}
   .sp-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card2);
     border:1px solid var(--line);border-radius:16px;padding:5px}
   .sp-tabs button{border:0;background:none;color:var(--muted);font:inherit;font-weight:800;
@@ -778,14 +773,14 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
     this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
     this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
 }
-async function fetchT(url,ms){
+async function fetchT(url,ms,opts){
   ms=ms||12000;
   let r;
-  if(typeof AbortController==="undefined"){r=await fetch(url);}
+  if(typeof AbortController==="undefined"){r=await fetch(url,opts);}
   else{
     const c=new AbortController();
     const t=setTimeout(()=>c.abort(),ms);
-    try{r=await fetch(url,{signal:c.signal});}
+    try{r=await fetch(url,Object.assign({},opts,{signal:c.signal}));}
     finally{clearTimeout(t);}
   }
   if(!r.ok){const e=new Error("HTTP "+r.status);e.status=r.status;throw e;}
@@ -800,8 +795,9 @@ function utf8Bytes(str){
 }
 function byteLen(str){return utf8Bytes(str).length;}
 function openExternal(url){
+  if(!/^https:\/\//i.test(String(url||"")))return;
   if(tg&&tg.openLink){try{tg.openLink(url);return;}catch(e){}}
-  window.open(url,"_blank");
+  window.open(url,"_blank","noopener");
 }
 
 function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;")
@@ -917,10 +913,17 @@ const store={
     if(typeof d==="number")return typeof parsed==="number"&&isFinite(parsed)?parsed:d;
     if(d&&typeof d==="object")
       return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:d;
+    if(typeof d==="string")return typeof parsed==="string"?parsed:d;
+    if(typeof d==="boolean")return typeof parsed==="boolean"?parsed:d;
     return parsed;}catch(e){return d}},
-  set(k,v){try{localStorage.setItem("marsai_"+k,JSON.stringify(v))}catch(e){try{toast("Could not save on this device")}catch(_){}}}
+  set(k,v){try{localStorage.setItem("marsai_"+k,JSON.stringify(v))}
+    catch(e){if(!store._warned){store._warned=1;
+      try{toast("Could not save on this device")}catch(_){}}}}
 };
-let settings=Object.assign({theme:"telegram",haptic:true,motion:true},store.get("settings",{}));
+const _savedSettings=store.get("settings",{});
+let settings=Object.assign({theme:"telegram",haptic:true,
+  motion:!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)},
+  _savedSettings);
 if(typeof settings.haptic!=="boolean")settings.haptic=true;
 if(typeof settings.motion!=="boolean")settings.motion=true;
 function saveSettings(){store.set("settings",settings);
@@ -955,6 +958,7 @@ function showPage(name,opts){
       (name==="tool"&&prevToolId&&prevToolId!==curTool)))
     navStack.push({page:curPage,tool:prevToolId,scroll:window.scrollY||0});
   if(opts.reset)navStack.length=0;
+  document.querySelectorAll(".pick-ov").forEach(e=>e.remove());
   if(name!=="tool"&&window._gameCleanup){try{window._gameCleanup();}catch(e){}window._gameCleanup=null;}
   if(name!=="tool")curTool=null;
   curPage=name;
@@ -987,8 +991,10 @@ document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{
 if(tg&&tg.BackButton)tg.BackButton.onClick(goBack);
 
 function openBot(payload){
-  const url=`https://t.me/${BOT}`+(payload?`?start=${encodeURIComponent(payload)}`:"");
-  if(tg&&tg.openTelegramLink){tg.openTelegramLink(url);setTimeout(()=>tg.close(),350);}
+  payload=String(payload||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,64);
+  const url=`https://t.me/${BOT}`+(payload?`?start=${payload}`:"");
+  if(tg&&tg.openTelegramLink){tg.openTelegramLink(url);
+    setTimeout(()=>{try{tg.close();}catch(e){}},350);}
   else location.href=url;
 }
 function openChannel(){
@@ -1008,8 +1014,8 @@ function tile(t,plus){
   const b=document.createElement("button");b.className="tool";
   b.innerHTML=`${plus?'<span class="plus">'+(isSaved(t[0])?"−":"+")+"</span>":
     '<span class="tstar'+(isSaved(t[0])?" on":"")+'">'+(isSaved(t[0])?"⭐":"☆")+"</span>"}
-    <div class="tile" style="background:linear-gradient(145deg,${t[3]})">${t[2]}</div>
-    <span>${t[1]}</span>`;
+    <div class="tile" style="background:linear-gradient(145deg,${esc(t[3])})">${esc(t[2])}</div>
+    <span>${esc(t[1])}</span>`;
   b.onclick=()=>openTool(t);
   const p=b.querySelector(".plus,.tstar");
   if(p)p.onclick=e=>{e.stopPropagation();toggleSaved(t[0]);
@@ -1022,8 +1028,8 @@ function tile(t,plus){
 function popularTools(){
   const usage=store.get("usage",{});
   const ids=[...new Set([...Object.keys(usage)
-    .filter(id=>byId(id)&&usage[id]>0)
-    .sort((a,b)=>usage[b]-usage[a]),...POPULAR])];
+    .filter(id=>byId(id)&&isFinite(+usage[id])&&+usage[id]>0)
+    .sort((a,b)=>+usage[b]-+usage[a]),...POPULAR])];
   return ids.slice(0,8).map(byId).filter(Boolean);
 }
 function grid(list,plus){
@@ -1032,7 +1038,7 @@ function grid(list,plus){
 }
 function sectionEl(title,list,plus){
   const s=document.createElement("div");s.className="section";
-  s.innerHTML=`<div class="sec-head"><h2>${title}</h2><span>${list.length} tools</span></div>`;
+  s.innerHTML=`<div class="sec-head"><h2>${esc(title)}</h2><span>${list.length} tools</span></div>`;
   s.appendChild(grid(list,plus));return s;
 }
 
@@ -1042,14 +1048,17 @@ const chipsEl=document.getElementById("chips");
   const count=name==="All"?T.length:T.filter(t=>t[4]===name).length;
   const c=document.createElement("button");
   c.className="chip"+(name==="All"?" active":"");
-  c.innerHTML=`${name}<b>${count}</b>`;
+  c.innerHTML=`${esc(name)}<b>${count}</b>`;
   c.onclick=()=>{activeChip=name;haptic();
     chipsEl.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));
     c.classList.add("active");renderHome();};
   chipsEl.appendChild(c);
 });
+let _searchRaf=0;
 document.getElementById("search").addEventListener("input",e=>{
-  query=e.target.value.trim().toLowerCase();renderHome();});
+  query=e.target.value.trim().toLowerCase();
+  cancelAnimationFrame(_searchRaf);
+  _searchRaf=requestAnimationFrame(renderHome);});
 document.getElementById("toolCount").textContent=`${T.length} powerful tools in one bot 🇧🇩`;
 
 function renderHome(){
@@ -1117,18 +1126,18 @@ function openTool(t,opts){
   let recent=cleanIds(store.get("recent",[])).filter(k=>k!==t[0]);
   recent.unshift(t[0]);store.set("recent",recent.slice(0,8));
   if(!opts.restore){const usage=store.get("usage",{});
-    usage[t[0]]=(usage[t[0]]||0)+1;store.set("usage",usage);}
+    usage[t[0]]=(isFinite(+usage[t[0]])?+usage[t[0]]:0)+1;store.set("usage",usage);}
   const page=document.getElementById("page-tool");
   const saved=isSaved(t[0]);
   page.innerHTML=`
     <div class="tool-hero">
       <button class="back" onclick="goBack()">← Back</button>
       <button class="save-btn ${saved?"saved":""}" id="saveBtn">${saved?"🔖 Saved":"🔖 Save"}</button>
-      <div class="tile" style="background:linear-gradient(145deg,${t[3]})">${t[2]}</div>
-      <h1>${t[1]}</h1><p>${t[7]}</p>
+      <div class="tile" style="background:linear-gradient(145deg,${esc(t[3])})">${esc(t[2])}</div>
+      <h1>${esc(t[1])}</h1><p>${esc(t[7])}</p>
     </div>
     <div id="toolBody"></div>
-    <div class="section"><div class="sec-head"><h2>More in ${t[4].toLowerCase()}</h2></div></div>
+    <div class="section"><div class="sec-head"><h2>More in ${esc(t[4].toLowerCase())}</h2></div></div>
     <div class="section" id="moreTools" style="padding-top:0"></div>`;
   document.getElementById("saveBtn").onclick=e=>{
     toggleSaved(t[0]);
@@ -1209,9 +1218,12 @@ function renderToolBody(t){
         <button class="ghost-btn" id="trBot" style="display:none">🤖 Translate in bot</button>
       </div>`;
     const txt=document.getElementById("trText");
+    txt.value=store.get("trText","");
+    document.getElementById("trCount").textContent=txt.value.length;
     txt.addEventListener("input",()=>{
       const c=document.getElementById("trCount");
-      if(c)c.textContent=txt.value.length;});
+      if(c)c.textContent=txt.value.length;
+      store.set("trText",txt.value);});
     ["trFrom","trTo"].forEach(id=>document.getElementById(id).addEventListener("change",e=>store.set(id,e.target.value)));
     document.getElementById("trSwap").onclick=()=>{
       const f=document.getElementById("trFrom"),to=document.getElementById("trTo");
@@ -1242,9 +1254,9 @@ function renderToolBody(t){
         chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trim();
       }
       if(rest)chunks.push(rest);
+      const tok=reqToken("translator");
       try{
-        const parts=[];
-        for(const chunk of chunks){
+        const parts=await Promise.all(chunks.map(async chunk=>{
           const r=await fetchT("https://api.mymemory.translated.net/get?q="+
             encodeURIComponent(chunk)+"&langpair="+from+"|"+to);
           const d=await r.json();
@@ -1254,13 +1266,14 @@ function renderToolBody(t){
             const e=new Error("quota");e.status=429;throw e;
           }
           if(!text)throw new Error("empty");
-          parts.push(text);
-        }
+          return text;
+        }));
+        if(!reqFresh("translator",tok))return;
         if(!document.getElementById("trResult"))return;
         res.textContent=parts.join(" ");
         document.getElementById("trCopy").style.display="block";
       }catch(e){
-        if(!document.getElementById("trResult"))return;
+        if(!reqFresh("translator",tok)||!document.getElementById("trResult"))return;
         res.textContent=(e&&e.status===429)
           ?"🌍 Free translation quota is finished for today. Use /tr in the bot — it still works."
           :"Translation failed — check your connection, or use /tr in the bot.";
@@ -1285,7 +1298,7 @@ function P(title,inner){return `<div class="panel"><h3>${title}</h3>${inner}</di
 function copyText(v){
   if(!v){toast("Nothing to copy");return;}
   const ok=()=>toast("📋 Copied");
-  const bad=()=>toast("❌ Copy failed — long-press to copy manually");
+  const bad=()=>toast("❌ Copy failed — try again");
   if(navigator.clipboard&&navigator.clipboard.writeText){
     try{
       const r=navigator.clipboard.writeText(v);
@@ -1337,22 +1350,21 @@ function dictEncode(cmd){
 async function cmdOpen(cmd){
   haptic();
   const bytes=utf8Bytes(cmd);
-  if(bytes.length<=45){openBot("cmd_"+b64urlBytes(bytes));return;}
+  if(bytes.length<=45){openBot("cmd_"+b64urlBytes(bytes));return true;}
   const dict=dictEncode(cmd);
-  if(dict.length<=46){openBot("d_"+b64urlBytes(dict));return;}
+  if(dict.length<=46){openBot("d_"+b64urlBytes(dict));return true;}
   const packed=await deflateBytes(bytes);
   if(packed){
     const payload="c_"+b64urlBytes(packed);
-    if(payload.length<=64){openBot(payload);return;}
+    if(payload.length<=64){openBot(payload);return true;}
   }
   const packedDict=await deflateBytes(dict);
   if(packedDict){
     const payload="e_"+b64urlBytes(packedDict);
-    if(payload.length<=64){openBot(payload);return;}
+    if(payload.length<=64){openBot(payload);return true;}
   }
-  copyText(cmd.replace(/^\/(ai|aipro) /,""));
-  toast("📋 Too long to send itself — copied, paste it in the bot");
-  setTimeout(()=>openBot(""),700);
+  toast("⚠️ Too long to send itself — shorten it a bit");
+  return false;
 }
 function shortLink(link){
   let u;
@@ -1365,8 +1377,9 @@ function shortLink(link){
   if((host==="youtube.com"||host==="m.youtube.com"||host==="music.youtube.com")){
     const v=u.searchParams.get("v");
     const list=u.searchParams.get("list");
-    if(v)return "https://youtu.be/"+v+(list?"?list="+list:"");
-    if(list)return "https://youtube.com/playlist?list="+list;
+    const okId=x=>x&&/^[\w-]{6,64}$/.test(x)?x:null;
+    if(okId(v))return "https://youtu.be/"+v+(okId(list)?"?list="+list:"");
+    if(okId(list))return "https://youtube.com/playlist?list="+list;
     if((m=path.match(/^\/(?:shorts|live|embed)\/([\w-]{6,})/)))
       return "https://youtu.be/"+m[1];
   }
@@ -1575,8 +1588,9 @@ const CUR=("AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD 
   +"WST XAF XCD XCG XDR XOF XPF YER ZAR ZMW ZWG ZWL").split(" ");
 const FLAG_X={EUR:"🇪🇺",XAF:"🌍",XOF:"🌍",XCD:"🏝️",XDR:"🌐",XPF:"🇵🇫",XCG:"🇨🇼",
   ANG:"🇨🇼",CLF:"🇨🇱",CNH:"🇨🇳",SLE:"🇸🇱",SLL:"🇸🇱",ZWG:"🇿🇼",ZWL:"🇿🇼"};
-const flag=code=>FLAG_X[code]||code.slice(0,2).split("")
-  .map(ch=>String.fromCodePoint(127397+ch.charCodeAt(0))).join("");
+const flag=code=>{code=String(code||"").toUpperCase();
+  return FLAG_X[code]||(/^[A-Z]{2}$/.test(code)?code.split("")
+    .map(ch=>String.fromCodePoint(127397+ch.charCodeAt(0))).join(""):"🌐");};
 let curNames=null;
 try{curNames=new Intl.DisplayNames(["en"],{type:"currency"});}catch(e){}
 const curName=code=>{try{const n=curNames?curNames.of(code):"";
@@ -2104,7 +2118,9 @@ async function spFetchJson(url,ttl,force){
   const c=SP_CACHE[url];
   if(!force&&ttl&&c&&Date.now()-c.t<ttl)return c.data;
   const data=await (await fetchT(url)).json();
-  if(ttl)SP_CACHE[url]={t:Date.now(),data};
+  if(ttl){const keys=Object.keys(SP_CACHE);
+    if(keys.length>80)keys.slice(0,40).forEach(k=>delete SP_CACHE[k]);
+    SP_CACHE[url]={t:Date.now(),data};}
   return data;
 }
 async function spFetchAll(urls,ttl,force,onProg){
@@ -2157,7 +2173,8 @@ function spCricketMatch(o){
     status:o.state==="in"?"🔴 "+(o.statusText||"LIVE")
       :o.state==="post"?(o.statusText||"Result"):"",
     note:o.note||"",venue:o.venue||"",date:o.date,stream:o.stream||"",
-    hashSource:"espn:"+o.series+":"+o.eventId+"|"+new Date(o.date).toISOString()};
+    hashSource:"espn:"+o.series+":"+o.eventId+"|"
+      +(isFinite(o.date)?new Date(o.date).toISOString():"")};
 }
 function spEspnCricketHeader(d,bdOnly){
   if(!d||!Array.isArray(d.sports))return [];
@@ -2354,6 +2371,7 @@ function initSports(){
       +"</div></article>";
   }
   function render(){
+    if(!$("spList"))return;
     const list=visible();
     const secs=[["in","🔴 Live"],["pre","📅 Upcoming"],["post","✅ Recent"]];
     let html="";
@@ -2543,7 +2561,7 @@ function initReminders(){
   let view=new Date(sel.getFullYear(),sel.getMonth(),1);
   let repeat="once",mode="h";
   try{const last=JSON.parse(localStorage.getItem("remLast")||"null");
-    if(last&&last.repeat)$("remWhat").value=last.text||"";
+    if(last&&typeof last.text==="string")$("remWhat").value=last.text.slice(0,500);
     if(last&&["once","daily","weekly"].includes(last.repeat))
       repeat=last.repeat;}catch(e){}
   function fmtTime(d){let h=d.getHours();const ap=h>=12?"PM":"AM";
@@ -2566,6 +2584,8 @@ function initReminders(){
     const today=startOfDay(new Date());
     $("remPrev").disabled=
       view<=new Date(today.getFullYear(),today.getMonth(),1);
+    $("remNext").disabled=
+      view>=new Date(today.getFullYear(),today.getMonth()+12,1);
     const first=new Date(view.getFullYear(),view.getMonth(),1);
     const nDays=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
     let html="";
@@ -2688,8 +2708,13 @@ function initWorldTime(){
   });
   let favs=store.get("wtFavs",["Asia/Dhaka","Europe/London","America/New_York"]);
   if(!Array.isArray(favs))favs=[];
-  const parts=(d,z)=>{const o={};new Intl.DateTimeFormat("en-GB",{timeZone:z,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,weekday:"short"})
-    .formatToParts(d).forEach(x=>o[x.type]=x.value);return o};
+  favs=favs.filter(z=>typeof z==="string"&&MAP[z]).slice(0,30);
+  const _fmtCache={};
+  const parts=(d,z)=>{const o={};
+    const fmt=_fmtCache[z]||(_fmtCache[z]=new Intl.DateTimeFormat("en-GB",
+      {timeZone:z,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",
+       minute:"2-digit",second:"2-digit",hour12:false,weekday:"short"}));
+    fmt.formatToParts(d).forEach(x=>o[x.type]=x.value);return o};
   const offsetMin=(d,z)=>{const p=parts(d,z);const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,(+p.hour)%24,+p.minute,+p.second);
     return Math.round((asUTC-d.getTime())/60000)};
   const fmtOff=m=>{const sign=m<0?"-":"+";m=Math.abs(m);return "UTC"+sign+String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
@@ -2698,7 +2723,7 @@ function initWorldTime(){
   const card=(it,now,dhakaOff)=>{
     const p=parts(now,it.z),h=(+p.hour)%24,ap=h>=12?"PM":"AM",h12=h%12||12;
     const day=h>=6&&h<18,off=offsetMin(now,it.z),pinned=favs.indexOf(it.z)>=0;
-    return `<div class="wt-card"><div class="fl">${flag(it.cc)}</div>
+    return `<div class="wt-card" data-z="${esc(it.z)}"><div class="fl">${flag(it.cc)}</div>
       <div class="mid"><div class="city">${esc(it.city)}, ${esc(it.country)}</div>
       <div class="meta">${day?"☀️ Day":"🌙 Night"} · ${esc(p.weekday)} ${p.day}/${p.month}/${p.year} · ${fmtOff(off)} · ${fmtDiff(off-dhakaOff)}</div></div>
       <div class="tm"><b>${h12}:${p.minute}:${p.second}</b><small>${ap} · ${p.hour}:${p.minute}</small></div>
@@ -2706,7 +2731,7 @@ function initWorldTime(){
   };
   const render=()=>{
     const body=$("wtBody");if(!body)return;
-    const now=new Date(),dhakaOff=offsetMin(now,"Asia/Dhaka");
+    const now=new Date();
     const dp=parts(now,"Asia/Dhaka"),dh=(+dp.hour)%24;
     const big=$("wtDhaka");if(big)big.textContent=(dh%12||12)+":"+dp.minute+":"+dp.second+" "+(dh>=12?"PM":"AM");
     const sub=$("wtDhakaSub");if(sub)sub.textContent=(dh>=6&&dh<18?"☀️":"🌙")+" "+dp.weekday+" "+dp.day+"/"+dp.month+"/"+dp.year+" · "+fmtOff(dhakaOff)+" · "+items.length+" cities · সব দেশ 🌍";
@@ -2733,8 +2758,23 @@ function initWorldTime(){
       toast(i>=0?"⭐ Favorite সরানো হলো":"⭐ Favorite-এ pin হলো");
     });
   };
+  const tick=()=>{
+    const body=$("wtBody");if(!body)return;
+    const now=new Date(),dhakaOff=offsetMin(now,"Asia/Dhaka");
+    const dp=parts(now,"Asia/Dhaka"),dh=(+dp.hour)%24;
+    const big=$("wtDhaka");
+    if(big)big.textContent=(dh%12||12)+":"+dp.minute+":"+dp.second
+      +" "+(dh>=12?"PM":"AM");
+    body.querySelectorAll(".wt-card").forEach(el=>{
+      const it=items.find(x=>x.z===el.dataset.z);if(!it)return;
+      const pp=parts(now,it.z),h=(+pp.hour)%24;
+      const b=el.querySelector(".tm b"),sm=el.querySelector(".tm small");
+      if(b)b.textContent=(h%12||12)+":"+pp.minute+":"+pp.second;
+      if(sm)sm.textContent=(h>=12?"PM":"AM")+" · "+pp.hour+":"+pp.minute;
+    });
+  };
   const q=$("wtQ");if(q)q.addEventListener("input",render);
-  render();const iv=setInterval(render,1000);setGameCleanup(()=>clearInterval(iv));
+  render();const iv=setInterval(tick,1000);setGameCleanup(()=>clearInterval(iv));
 }
 function initWeather(){
   const $=id=>document.getElementById(id);
@@ -2756,7 +2796,7 @@ function initWeather(){
     const vis=c.visibility!=null?c.visibility:(h.visibility?h.visibility[nowIdx]:null);
     const[aqiV,aqiL]=wxAqi(aqi);
     let html=`<div class="wx-hero">
-      <div class="place">📍 ${esc(place.name)}${place.country?", "+esc(place.country):""}
+      <div class="place">${place.country_code?flag(place.country_code):"📍"} ${esc(place.name)}${place.country?", "+esc(place.country):""}
         · ${esc(data.timezone||"")}</div>
       <div class="big">${emoji} ${Math.round(c.temperature_2m)}°C</div>
       <div class="cond">${esc(desc)} · Feels like ${Math.round(c.apparent_temperature)}°C</div>
@@ -2818,6 +2858,12 @@ function initWeather(){
     };
   }
   async function load(p){
+    if(!p||!isFinite(+p.latitude)||!isFinite(+p.longitude)
+      ||Math.abs(+p.latitude)>90||Math.abs(+p.longitude)>180){
+      body.innerHTML=`<div class="result" style="display:block">Weather failed —
+        check connection, or /weather in the bot.</div>`;return;}
+    p=Object.assign({},p,{latitude:+p.latitude,longitude:+p.longitude,
+      name:String(p.name||"Dhaka"),country:String(p.country||"")});
     place=p;saveLast(p);
     body.innerHTML=`<div class="wx-skel"></div>`;
     const tok=reqToken("weather");
@@ -2839,7 +2885,11 @@ function initWeather(){
         fetchT(url).then(r=>r.json()),
         fetchT(aqUrl).then(r=>r.json()).catch(()=>null)]);
       if(!reqFresh("weather",tok)||!document.getElementById("wxBody"))return;
-      if(!w.current||!w.daily||!w.hourly)throw new Error("bad shape");
+      if(!w.current||!w.daily||!w.hourly
+        ||!Array.isArray(w.daily.time)||!Array.isArray(w.daily.temperature_2m_max)
+        ||!Array.isArray(w.daily.temperature_2m_min)
+        ||!Array.isArray(w.hourly.time)||!Array.isArray(w.hourly.temperature_2m)
+        ||!isFinite(w.current.temperature_2m))throw new Error("bad shape");
       data=w;aqi=aq&&aq.current?aq.current.us_aqi:null;
       render();
     }catch(e){
@@ -2857,12 +2907,15 @@ function initWeather(){
     const q=input.value.trim()||"Dhaka";
     sugg.classList.remove("on");
     body.innerHTML=`<div class="wx-skel"></div>`;
+    const tok=reqToken("weatherSearch");
     try{
       const r=await search(q);
+      if(!reqFresh("weatherSearch",tok)||!document.getElementById("wxBody"))return;
       if(!r.length){body.innerHTML=`<div class="result" style="display:block">
         City "${esc(q)}" not found — check the spelling.</div>`;return;}
       load(r[0]);
-    }catch(e){body.innerHTML=`<div class="result" style="display:block">
+    }catch(e){if(reqFresh("weatherSearch",tok))
+      body.innerHTML=`<div class="result" style="display:block">
       Weather failed — check connection, or /weather in the bot.</div>`;}
   }
   input.addEventListener("input",()=>{
@@ -2870,10 +2923,13 @@ function initWeather(){
     const q=input.value.trim();
     if(q.length<2){sugg.classList.remove("on");return;}
     suggTimer=setTimeout(async()=>{
+      const tok=reqToken("weatherSugg");
       try{
         const r=await search(q);
+        if(!reqFresh("weatherSugg",tok)
+          ||input.value.trim()!==q){return;}
         if(!r.length){sugg.classList.remove("on");return;}
-        sugg.innerHTML=r.map((p,i)=>`<button data-i="${i}">📍 <b>${esc(p.name)}</b>
+        sugg.innerHTML=r.map((p,i)=>`<button data-i="${i}">${p.country_code?flag(p.country_code):"📍"} <b>${esc(p.name)}</b>
           <small>${esc([p.admin1,p.country].filter(Boolean).join(", "))}</small></button>`).join("");
         sugg.classList.add("on");
         sugg.querySelectorAll("button").forEach(b=>b.onclick=()=>{
@@ -3013,13 +3069,15 @@ function fancyStyles(){
     ["hearts","Hearts",text=>[...text].join("♥")],
   ];
 }
+let _fancyCache=null;
 function fancyList(list,count,search,getText,onPick,hint){
   let favs=store.get("fancyFavs",[]);
   if(!Array.isArray(favs))favs=[];
+  favs=favs.filter(x=>typeof x==="string");
   const render=()=>{
     const text=getText()||"MarsAi";
     const q=search.value.trim().toLowerCase();
-    let rows=fancyStyles().filter(([k,name])=>!q||name.toLowerCase().includes(q)||k.includes(q));
+    let rows=(_fancyCache||(_fancyCache=fancyStyles())).filter(([k,name])=>!q||name.toLowerCase().includes(q)||k.includes(q));
     rows=[...rows].sort((a,b)=>(favs.includes(b[0])?1:0)-(favs.includes(a[0])?1:0));
     count.textContent=rows.length+" styles · "+hint;
     list.innerHTML="";
@@ -3105,24 +3163,12 @@ function wireTool(t){
       if(a===0)return "0";
       return v.toPrecision(4);};
     const show=(v,q)=>`${SYM[q]||""}${fmtQ(v,q)}${SYM[q]?"":" "+q}`;
-    const fxRates=async()=>{
-      const c=store.get("fx",null);
-      if(c&&c.rates&&Date.now()-c.t<600000)return c.rates;
-      try{
-        const fx=await (await fetchT(
-          "https://open.er-api.com/v6/latest/USD")).json();
-        if(!fx||!fx.rates||!isFinite(parseFloat(fx.rates.BDT)))
-          throw new Error("fx");
-        store.set("fx",{t:Date.now(),rates:fx.rates});
-        return fx.rates;
-      }catch(e){return c&&c.rates?c.rates:null;}
-    };
     let fxPromise=null;
-    const getFx=()=>fxPromise||(fxPromise=fxRates());
+    const getFx=()=>fxPromise||(fxPromise=fxAll());
     let selCoin=store.get("coinSel","BTC");
     if(!COINS.some(c=>c.v===selCoin))selCoin="BTC";
     let selQuote=store.get("coinQuote","BDT");
-    if(typeof selQuote!=="string"||!selQuote)selQuote="BDT";
+    if(CUR.indexOf(selQuote)<0&&CRYPTO_Q.indexOf(selQuote)<0)selQuote="BDT";
     const paintBtns=()=>{
       const c=COINS.find(x=>x.v===selCoin)||COINS[0];
       $("coinSel").innerHTML=coinIcon(c)
@@ -3175,7 +3221,7 @@ function wireTool(t){
       showRes("coinStats","Loading stats…");
       const key="cgstats_"+coin;
       const cached=store.get(key,null);
-      if(cached&&cached.s&&Date.now()-cached.t<600000){
+      if(cached&&cached.s&&typeof cached.s==="object"&&Date.now()-cached.t<600000){
         if(reqFresh("crypto",tok))
           renderStats(coin,quote,factor,cached.s,
             "ATH/ATL via CoinGecko, converted to "+quote);
@@ -3284,13 +3330,14 @@ function wireTool(t){
       return v.toLocaleString(loc,{maximumFractionDigits:6});};
     const paint=()=>{paintAssetBtn($("swFrom"),fromId);paintAssetBtn($("swTo"),toId);};
     const convert=async()=>{
+      if(!$("swAmt"))return;
       const amt=parseFloat($("swAmt").value);
       if(!isFinite(amt)||amt<=0){showRes("swRes","Enter an amount above 0.");return;}
       if(amt>1e15){showRes("swRes","That amount is too large.");return;}
       const fa=findAsset(fromId),ta=findAsset(toId);
+      const tok=reqToken("swap");
       showRes("swRes","Converting…");
       try{
-        const tok=reqToken("swap");
         const [pf,pt]=await Promise.all([assetUsd(fa),assetUsd(ta)]);
         if(!reqFresh("swap",tok))return;
         const rate=pf/pt,out=amt*rate;
@@ -3303,7 +3350,7 @@ function wireTool(t){
           +`<br><small>Tap to copy</small>`);
         const box=$("swRes");
         if(box)box.dataset.copy=fmtConv(out,ta)+" "+ta.v;
-      }catch(e){showRes("swRes","Convert failed — check connection, or /swap in the bot.");}};
+      }catch(e){if(reqFresh("swap",tok))showRes("swRes","Convert failed — check connection, or /swap in the bot.");}};
     let deb=null;
     const soon=()=>{clearTimeout(deb);deb=setTimeout(convert,450);};
     const pickAsset=which=>openPick(which==="from"?"Convert from":"Convert to",
@@ -3356,7 +3403,7 @@ function wireTool(t){
       const k=$("zkKarat").value;
       el.innerHTML=`🥇 Gold ${k==="trad"?"Traditional":k+"K"}: <b>৳${fmtNum(zkRates.gold[k])}/vori</b><br>`+
         `🥈 Silver ${k==="trad"?"Traditional":k+"K"}: <b>৳${fmtNum(zkRates.silver[k])}/vori</b><br>`+
-        `<small>${zkRates.label}</small>`;};
+        `<small>${esc(zkRates.label)}</small>`;};
     const zkParse=(html,metal)=>{
       const txt=html.replace(/<[^>]+>/g," ").replace(/\s+/g," ");
       const out={};
@@ -3382,7 +3429,8 @@ function wireTool(t){
           fetchT("https://api.gold-api.com/price/XAU").then(r=>r.json()),
           fetchT("https://api.gold-api.com/price/XAG").then(r=>r.json()),
           fetchT("https://open.er-api.com/v6/latest/USD").then(r=>r.json())]);
-        const bdt=fx.rates.BDT,vori=11.664/31.1035;
+        const bdt=fx&&fx.rates?parseFloat(fx.rates.BDT):NaN,vori=11.664/31.1035;
+        if(!(g.price>0)||!(sv.price>0)||!(bdt>0))throw new Error("rates");
         const mk=(usd)=>{const pure=usd*vori*bdt;
           return {"22":pure*22/24,"21":pure*21/24,"18":pure*18/24,"trad":pure*0.65};};
         zkRates={gold:mk(g.price),silver:mk(sv.price),
@@ -3407,8 +3455,8 @@ function wireTool(t){
       const total=Math.max(0,vals[0]+vals[1]*gr+vals[2]*sr+vals[3]-vals[4]);
       const nisab=Math.min(85/11.664*gr,595/11.664*sr);
       showRes("zkRes",total>=nisab&&total>0
-        ?`✅ Above Nisab (৳${fmtNum(nisab)})<br>Total wealth ≈ <b>৳${fmtNum(total)}</b><br>Zakat due (2.5%): <b style="font-size:20px">৳${fmtNum(total*0.025)}</b><br><small>${zkRates.label}<br>Tap to copy</small>`
-        :`Total wealth ≈ <b>৳${fmtNum(total)}</b><br>ℹ️ Below Nisab (৳${fmtNum(nisab)}) — no Zakat due.<br><small>${zkRates.label}</small>`);
+        ?`✅ Above Nisab (৳${fmtNum(nisab)})<br>Total wealth ≈ <b>৳${fmtNum(total)}</b><br>Zakat due (2.5%): <b style="font-size:20px">৳${fmtNum(total*0.025)}</b><br><small>${esc(zkRates.label)}<br>Tap to copy</small>`
+        :`Total wealth ≈ <b>৳${fmtNum(total)}</b><br>ℹ️ Below Nisab (৳${fmtNum(nisab)}) — no Zakat due.<br><small>${esc(zkRates.label)}</small>`);
     });
   }
   if(t[0]==="education"){
@@ -3437,6 +3485,7 @@ function wireTool(t){
     const gtx=async(q,sl,tl)=>{
       const d=await (await fetchT("https://translate.googleapis.com/translate_a/single?client=gtx&sl="
         +sl+"&tl="+tl+"&dt=t&dt=bd&dt=rm&q="+encodeURIComponent(q))).json();
+      if(!Array.isArray(d))throw new Error("translate");
       const seg=(d[0]||[]).find(x=>x&&!x[0]&&(x[2]||x[3]))||[];
       return {main:(d[0]||[]).filter(x=>x&&x[0]).map(x=>x[0]).join("").trim(),
         rm:seg[2]||seg[3]||"",
@@ -3539,7 +3588,10 @@ function wireTool(t){
       if(!w){showRes("pronRes","Type a word first — English or বাংলা.");return;}
       if(w.length>60){showRes("pronRes","One word at a time works best 🙂");return;}
       const tok=reqToken("pron"),cache=store.get("dictCache1",{}),key=w.toLowerCase();
-      if(cache[key]){render(cache[key]);return;}
+      const hit=cache[key];
+      if(hit&&Array.isArray(hit.phonetics)&&Array.isArray(hit.meanings)
+        &&Array.isArray(hit.groups)&&Array.isArray(hit.syn)
+        &&Array.isArray(hit.ant)){render(hit);return;}
       showRes("pronRes","Looking up…");
       const isBn=/[\u0980-\u09FF]/.test(w);
       try{
@@ -3620,7 +3672,8 @@ function wireTool(t){
       showRes("prRes","Loading…");
       try{
         const d=await (await fetchT("https://api.aladhan.com/v1/timingsByCity?city=Dhaka&country=Bangladesh&method=1")).json();
-        if(!d.data||!d.data.timings||!d.data.date)throw new Error("bad shape");
+        if(!d.data||!d.data.timings||!d.data.date||!d.data.date.hijri
+          ||!d.data.date.hijri.month)throw new Error("bad shape");
         const tm=d.data.timings,hj=d.data.date.hijri;
         const fmt=s=>{let[h,m]=String(s).slice(0,5).split(":").map(Number);
           if(!isFinite(h)||!isFinite(m))return esc(s);
@@ -3665,7 +3718,8 @@ function wireTool(t){
       showRes("issRes","Tracking…");
       try{
         const d=await (await fetchT("https://api.wheretheiss.at/v1/satellites/25544")).json();
-        if(!isFinite(d.latitude)||!isFinite(d.longitude))throw new Error("bad shape");
+        if(!isFinite(d.latitude)||!isFinite(d.longitude)
+          ||!isFinite(d.altitude)||!isFinite(d.velocity))throw new Error("bad shape");
         showRes("issRes",`🛰️ Latitude <b>${d.latitude.toFixed(2)}°</b> · Longitude <b>${d.longitude.toFixed(2)}°</b>
           <br>Altitude ${Math.round(d.altitude)} km · Speed ${Math.round(d.velocity).toLocaleString()} km/h`);
       }catch(e){showRes("issRes","Tracking failed — /space in the bot.");}
@@ -3738,7 +3792,7 @@ function wireTool(t){
             ||(n.tagName==="SPAN"&&a.name==="class"&&a.value==="spoiler");
           if(!keep)n.removeAttribute(a.name);});
         if(n.tagName==="SPAN"&&n.className!=="spoiler"){
-          n.replaceWith(...n.childNodes);return;}
+          clean(n);n.replaceWith(...n.childNodes);return;}
         clean(n);});
     };
     const sanitizeHtml=html=>{const d=document.createElement("div");
@@ -3784,10 +3838,14 @@ function wireTool(t){
       }).join("");
       return walk(d).replace(/\n+$/,"").trim();
     };
-    let renderFancy=null;
-    const sync=()=>{prev.innerHTML=sanitizeHtml(ed.innerHTML);
-      store.set("richDraft",sanitizeHtml(ed.innerHTML));
+    let renderFancy=null,syncT=null;
+    const sync=()=>{const cleanHtml=sanitizeHtml(ed.innerHTML);
+      prev.innerHTML=cleanHtml;
+      clearTimeout(syncT);
+      syncT=setTimeout(()=>store.set("richDraft",cleanHtml),400);
       if(renderFancy)renderFancy();};
+    const exec=(cmd,val)=>{try{return document.execCommand(cmd,false,val);}
+      catch(e){return false;}};
     ed.innerHTML=sanitizeHtml(store.get("richDraft",""));
     sync();
     ed.addEventListener("input",sync);
@@ -3805,7 +3863,7 @@ function wireTool(t){
           const range=sel.getRangeAt(0),styled=fn(range.toString());
           ed.focus();sel.removeAllRanges();sel.addRange(range);
           let done=false;
-          try{done=document.execCommand("insertText",false,styled);}catch(e){}
+          done=exec("insertText",styled);
           if(!done){range.deleteContents();
             range.insertNode(document.createTextNode(styled));}
           sel.removeAllRanges();sync();toast("🔠 "+name+" applied");
@@ -3816,7 +3874,9 @@ function wireTool(t){
       ed.addEventListener(ev,()=>setTimeout(()=>renderFancy(),0)));
     ed.addEventListener("paste",e=>{e.preventDefault();
       const text=(e.clipboardData||window.clipboardData).getData("text");
-      document.execCommand("insertText",false,text);});
+      if(!exec("insertText",text)){const sel=window.getSelection();
+        if(sel.rangeCount){const r=sel.getRangeAt(0);r.deleteContents();
+          r.insertNode(document.createTextNode(text));}}sync();});
     const wrapSel=(tag,cls)=>{
       const sel=window.getSelection();
       if(!sel.rangeCount||sel.isCollapsed){toast("Select some text first");return;}
@@ -3841,8 +3901,8 @@ function wireTool(t){
         ed.focus();
         if(cmd==="code")wrapSel("code");
         else if(cmd==="spoiler")wrapSel("span","spoiler");
-        else if(cmd==="quote")document.execCommand("formatBlock",false,"blockquote");
-        else document.execCommand(cmd,false,null);
+        else if(cmd==="quote")exec("formatBlock","blockquote");
+        else exec(cmd,null);
         sync();
       };});
     on("richUrlGo",()=>{
@@ -3851,7 +3911,7 @@ function wireTool(t){
       if(!/^https?:\/\//i.test(url))url="https://"+url;
       if(savedRange){const sel=window.getSelection();
         sel.removeAllRanges();sel.addRange(savedRange);}
-      document.execCommand("createLink",false,url);
+      exec("createLink",url);
       $("richLinkRow").style.display="none";$("richUrl").value="";
       savedRange=null;sync();ed.focus();
     });
@@ -3864,9 +3924,7 @@ function wireTool(t){
       if(!h){toast("Write something first");return;}
       toast("📤 Sending to bot chat…");
       const sent=sendToBot({action:"rich",html:h},async()=>{
-        if(h.length<=700)await cmdOpen("/richsend "+h.replace(/<br>/g," "));
-        else{copyText(h);toast("📋 Long text — HTML copied, paste in bot");
-          setTimeout(()=>openBot(""),700);}
+        await cmdOpen("/richsend "+h.replace(/<br>/g," "));
       });
       if(sent)setTimeout(()=>{try{tg.close();}catch(e){}},450);
     });
@@ -3878,8 +3936,10 @@ function wireTool(t){
         showRes("decRes",out?esc(out)+"<br><small>Tap to copy</small>":"Nothing to show — check the input.");}
       catch(e){showRes("decRes","Could not process that text.");}};
     on("decEnc",()=>run(v=>btoa(unescape(encodeURIComponent(v)))));
-    on("decDec",()=>run(v=>decodeURIComponent(escape(atob(
-        v.trim().replace(/-/g,"+").replace(/_/g,"/"))))));
+    on("decDec",()=>run(v=>{let b=v.trim().replace(/\s+/g,"")
+        .replace(/-/g,"+").replace(/_/g,"/");
+      while(b.length%4)b+="=";
+      return decodeURIComponent(escape(atob(b)));}));
     on("decUrlE",()=>run(v=>encodeURIComponent(v)));
     on("decUrlD",()=>run(v=>decodeURIComponent(v)));
   }
@@ -3901,6 +3961,8 @@ function wireTool(t){
     on("dmnGo",async()=>{
       const name=$("dmnName").value.trim().replace(/^https?:\/\//,"").split("/")[0].split(":")[0].replace(/^www\./,"").replace(/\.$/,"").toLowerCase();
       if(!name){showRes("dmnRes","Type a domain first, e.g. example.com");return;}
+      if(!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(name)){
+        showRes("dmnRes","That doesn't look like a domain — e.g. example.com");return;}
       showRes("dmnRes","Looking up…");
       try{
         const d=await (await fetchT("https://rdap.org/domain/"+encodeURIComponent(name))).json();
@@ -3936,14 +3998,16 @@ function wireTool(t){
       const s=$("cpStore").value.trim();
       if(!s){toast("Type a store name first");return;}
       store.set("cpStore",s);
+      if(!$("cpRes"))return;
       $("cpRes").innerHTML=`<div class="cmd">🎟️ Searching real deals for ${esc(s)}…</div>`;
+      const tok=reqToken("coupon");
       try{
-        const r=await fetch("https://api.tavily.com/search",{method:"POST",
+        const r=await fetchT("https://api.tavily.com/search",15000,{method:"POST",
           headers:{"Content-Type":"application/json","X-Tavily-Access-Mode":"keyless"},
           body:JSON.stringify({query:s+" promo code coupon voucher offer",
             search_depth:"basic",max_results:8})});
-        if(!r.ok)throw new Error("HTTP "+r.status);
         const d=await r.json();
+        if(!reqFresh("coupon",tok)||!$("cpRes"))return;
         const seen=new Set(),offers=[];
         for(const it of (d.results||[])){
           const title=String(it.title||"").trim(),url=String(it.url||"");
@@ -3976,7 +4040,8 @@ function wireTool(t){
         $("cpRes").querySelectorAll("[data-code]").forEach(el=>
           el.onclick=()=>copyText(el.dataset.code));
       }catch(e){
-        $("cpRes").innerHTML=`<div class="cmd">❌ Coupon search failed — try “Search in bot instead” 🤖</div>`;
+        if(reqFresh("coupon",tok)&&$("cpRes"))
+          $("cpRes").innerHTML=`<div class="cmd">❌ Coupon search failed — try “Search in bot instead” 🤖</div>`;
       }
     }
     on("cpGo",cpSearch);
@@ -4052,6 +4117,7 @@ function wireTool(t){
   if(t[0]==="info"){
     let hist=store.get("infoHist",[]);
     if(!Array.isArray(hist))hist=[];
+    hist=hist.filter(h=>typeof h==="string").slice(0,6);
     function renderHist(){
       $("infoHist").innerHTML=hist.map(h=>
         `<button class="ghost-btn" data-h="${esc(h)}" style="padding:6px 12px">🕐 ${esc(h)}</button>`).join("");
@@ -4123,7 +4189,7 @@ function downloadBlob(blob,name){
 }
 async function deliverBlob(blob,name,onStatus){
   const say=m=>{if(onStatus)onStatus(m);};
-  const safeName=name.replace(/[^A-Za-z0-9._-]+/g,"_").slice(0,80);
+  const safeName=(name.replace(/[^A-Za-z0-9._-]+/g,"_").slice(0,80)||"marsai-file");
   if(blob.size>49*1024*1024){
     say("❌ File is over Telegram's 50 MB bot limit — make it smaller, or use /pdf in the bot.");
     toast("❌ Over 50 MB — too big for the bot");
@@ -4147,8 +4213,9 @@ async function deliverBlob(blob,name,onStatus){
     if(!m)throw new Error("upload response");
     say("✅ Sent — opening the bot, your file arrives in chat 📄");
     toast("📤 File sent to bot");
-    await cmdOpen("/file "+m[1]+" "+safeName);
-    return true;
+    if(await cmdOpen("/file "+m[1]+" "+safeName))return true;
+    downloadBlob(blob,safeName);
+    return false;
   }catch(e){
     say("⚠️ Couldn't send it to the bot — saving on this device instead. If no file appears, use the same tool in the bot chat (/pdf, /img, /con).");
     downloadBlob(blob,safeName);
@@ -4158,7 +4225,7 @@ async function deliverBlob(blob,name,onStatus){
 function toast(msg){
   let t=document.getElementById("toast");
   if(!t){t=document.createElement("div");t.id="toast";
-    t.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--accent);color:#04150a;padding:12px 20px;border-radius:999px;font-weight:700;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.4)";
+    t.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--accent);color:#04150a;padding:12px 20px;border-radius:999px;font-weight:700;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:92vw;text-align:center;line-height:1.4";
     document.body.appendChild(t);}
   t.textContent=msg;t.style.display="block";
   clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3200);
@@ -4181,13 +4248,14 @@ BUILDERS.ai=t=>`
 
 function chatBubble(text,mine){
   const log=document.getElementById("chatLog");
+  if(!log)return document.createElement("div");
   const d=document.createElement("div");
   d.style.cssText=`max-width:88%;padding:13px 15px;border-radius:18px;line-height:1.55;
     font-size:15px;white-space:pre-wrap;word-break:break-word;align-self:${mine?"flex-end":"flex-start"};
     background:${mine?"var(--accent)":"var(--card)"};color:${mine?"#04150a":"var(--text)"};
     border:1px solid var(--line)`;
   d.textContent=text;log.appendChild(d);
-  d.scrollIntoView({behavior:"smooth",block:"end"});
+  if(d.scrollIntoView)d.scrollIntoView({behavior:"smooth",block:"end"});
   return d;
 }
 function askInApp(q){
@@ -4381,16 +4449,18 @@ function downloaderPage(t){
 async function storySearch(q){
   const res=document.getElementById("storyRes");
   if(!res)return;
+  const tok=reqToken("story");
   res.innerHTML=`<div class="result" style="display:block">Searching…</div>`;
   try{
     const url="https://archive.org/advancedsearch.php?q="+
       encodeURIComponent(`(${q.replace(/([+\-!(){}[\]^"~*?:\\\/])/g,"\\$1")}) AND language:(ben) AND mediatype:(texts)`)+
       "&fl[]=identifier&fl[]=title&fl[]=creator&rows=12&output=json";
     const d=await (await fetchT(url)).json();
+    if(!reqFresh("story",tok)||!document.getElementById("storyRes"))return;
     const docs=(d.response&&d.response.docs)||[];
     res.innerHTML=docs.length?docs.map(b=>`
       <div class="cmd" style="cursor:pointer" data-story="${esc(b.identifier)}">
-        📖 <b>${esc(b.title||b.identifier)}</b><br><small>${esc(b.creator||"")}</small></div>`).join("")
+        📖 <b>${esc(b.title||b.identifier)}</b><br><small>${esc([].concat(b.creator||[]).join(", "))}</small></div>`).join("")
       :`<div class="result" style="display:block">No book found — try another name.</div>`;
     res.querySelectorAll("[data-story]").forEach(el=>
       el.onclick=()=>storyOpen(el.dataset.story));
@@ -4410,7 +4480,7 @@ async function storyOpen(id){
     const mb=f.size?(f.size/1048576).toFixed(1)+" MB":"";
     const meta=d.metadata||{};
     res.innerHTML=`<div class="result" style="display:block">
-      📖 <b>${esc(meta.title||id)}</b><br><small>${esc(meta.creator||"")} · ${mb}</small>
+      📖 <b>${esc(meta.title||id)}</b><br><small>${esc([].concat(meta.creator||[]).join(", "))} · ${mb}</small>
       <button class="big-btn" id="storyDl">⬇️ Download PDF — bot chat-এ পাবে</button></div>`;
     const dl=document.getElementById("storyDl");
     if(dl)dl.onclick=()=>{
@@ -4429,24 +4499,13 @@ function lawNote(html){
   const res=document.getElementById("lawRes");
   if(res)res.innerHTML=`<div class="result" style="display:block">${html}</div>`;
 }
-function lawRequest(payload,fallbackCmd,officialUrl,label){
+function lawRequest(payload,fallbackCmd,label){
   const lang=payload.lang||"orig";
   const langLabel=lang==="bn"?"🇧🇩 বাংলা":lang==="en"?"🇬🇧 English":"";
-  const copyCmd=payload._copyCmd;delete payload._copyCmd;
   const sent=sendToBot(payload,()=>{
-    if(fallbackCmd){
-      lawNote(`⚖️ Opening the bot — ${esc(label)} will arrive in chat`+
-        (langLabel?` in ${langLabel}.`:"."));
-      setTimeout(()=>cmdOpen(fallbackCmd),500);
-    }else{
-      lawNote(`⚖️ <b>${esc(label)}</b><br>
-        <button class="big-btn" id="lawAuto">⚖️ Read in bot</button>
-        <button class="ghost-btn" id="lawOfficial">🔗 Open official source</button>`);
-      const ob=document.getElementById("lawOfficial");
-      if(ob)ob.onclick=()=>openExternal(officialUrl);
-      const ab=document.getElementById("lawAuto");
-      if(ab)ab.onclick=()=>cmdOpen(copyCmd||"/law");
-    }
+    lawNote(`⚖️ Opening the bot — ${esc(label)} will arrive in chat`+
+      (langLabel?` in ${langLabel}.`:"."));
+    setTimeout(()=>cmdOpen(fallbackCmd),500);
   });
   if(sent)lawNote(`⚖️ Sent to bot — ${esc(label)} will arrive in your bot chat`+
     (langLabel?` in ${langLabel}`:"")+` ✅`);
@@ -4462,7 +4521,7 @@ function lawRead(alias,sec){
   const langSuffix=lang==="orig"?"":" "+lang;
   if(!sec){
     lawRequest({action:"law",alias:alias,lang:lang},
-      "/law "+alias+langSuffix,null,"the Act card");
+      "/law "+alias+langSuffix,"the Act card");
     return;
   }
   if(!/^s?[0-9০-৯]{1,6}[a-zA-Zক-ন]?$/.test(sec)){
@@ -4470,23 +4529,21 @@ function lawRead(alias,sec){
     toast("Check the section number");return;
   }
   lawRequest({action:"law",alias:alias,section:sec,lang:lang},
-    "/law "+alias+" "+sec+langSuffix,null,"Section "+sec);
+    "/law "+alias+" "+sec+langSuffix,"Section "+sec);
 }
 function lawActRequest(actId,name,sec){
   sec=String(sec||"").trim();
   const lang=lawLang();
   const cmd="/law act"+actId+(sec?" "+sec:"")+
     (lang==="orig"?"":" "+lang);
-  const payload={action:"law",act:actId,lang:lang,_copyCmd:cmd};
+  const payload={action:"law",act:actId,lang:lang};
   if(sec){
     if(!/^s?[0-9০-৯]{1,6}[a-zA-Zক-ন]?$/.test(sec)){
       lawNote("❌ Section looks wrong — type a number like 302 or 561a.");return;
     }
     payload.section=sec;
   }
-  lawRequest(payload,cmd,
-    "https://bdlaws.minlaw.gov.bd/act-"+actId+".html",
-    sec?("Section "+sec+" — "+name):name);
+  lawRequest(payload,cmd,sec?("Section "+sec+" — "+name):name);
 }
 
 function wireV4(t){
@@ -4518,9 +4575,12 @@ function wireV4(t){
   if(t[0]==="ocr"){
     const run=async file=>{
       if(!file)return;
+      if(file.size>25*1048576){showRes("ocrRes","❌ Image is over 25 MB — use a smaller photo.");return;}
       const prev=$("ocrPreview");
-      if(prev)prev.innerHTML=`<img src="${URL.createObjectURL(file)}"
-        style="max-width:100%;border-radius:16px">`;
+      if(prev){const old=prev.querySelector("img");
+        if(old&&old.src.startsWith("blob:"))URL.revokeObjectURL(old.src);
+        prev.innerHTML=`<img src="${URL.createObjectURL(file)}"
+        style="max-width:100%;border-radius:16px">`;}
       const _cb=$("ocrCopy");if(_cb)_cb.style.display="none";
       const langEl=$("ocrLang");
       const lang=langEl?langEl.value:"eng";
@@ -4552,20 +4612,26 @@ function wireV4(t){
   if(t[0]==="pdf"){
     const done=msg=>showRes("pdfRes",msg);
     $("pdfImgs").onchange=async e=>{
-      const files=[...e.target.files];e.target.value="";
+      const files=[...e.target.files].slice(0,30);e.target.value="";
       if(!files.length)return;
+      if(files.some(f=>f.size>25*1048576)){done("❌ An image is over 25 MB — use smaller photos.");return;}
       done("Building PDF…");
       try{
         await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
         const {jsPDF}=window.jspdf;let doc=null;
         for(const f of files){
           const url=URL.createObjectURL(f);
-          const img=await new Promise((res,rej)=>{const i=new Image();
-            i.onload=()=>res(i);i.onerror=rej;i.src=url;});
-          const orient=img.width>img.height?"landscape":"portrait";
-          if(!doc)doc=new jsPDF({orientation:orient,unit:"px",format:[img.width,img.height]});
-          else doc.addPage([img.width,img.height],orient);
-          doc.addImage(img,"JPEG",0,0,img.width,img.height);
+          try{
+            const img=await new Promise((res,rej)=>{const i=new Image();
+              i.onload=()=>res(i);i.onerror=rej;i.src=url;});
+            const sc=Math.min(1,2000/Math.max(img.width,img.height));
+            const w=Math.max(1,Math.round(img.width*sc)),
+              h=Math.max(1,Math.round(img.height*sc));
+            const orient=w>h?"landscape":"portrait";
+            if(!doc)doc=new jsPDF({orientation:orient,unit:"px",format:[w,h]});
+            else doc.addPage([w,h],orient);
+            doc.addImage(img,"JPEG",0,0,w,h);
+          }finally{URL.revokeObjectURL(url);}
         }
         await deliverBlob(doc.output("blob"),"marsai-images.pdf",done);
       }catch(err){done("❌ Could not build PDF from those images.");}
@@ -4577,8 +4643,9 @@ function wireV4(t){
       const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;
       r.readAsArrayBuffer(f);});
     $("pdfMerge").onchange=async e=>{
-      const files=[...e.target.files];e.target.value="";
+      const files=[...e.target.files].slice(0,20);e.target.value="";
       if(files.length<2){done("Pick at least 2 PDFs.");return;}
+      if(files.reduce((a,f)=>a+f.size,0)>49*1048576){done("❌ Total is over 49 MB — merge smaller PDFs.");return;}
       done("Merging…");
       try{
         const {PDFDocument}=await pdfLib();
@@ -4593,6 +4660,7 @@ function wireV4(t){
     };
     $("pdfComp").onchange=async e=>{
       const f=e.target.files[0];e.target.value="";if(!f)return;
+      if(f.size>49*1048576){done("❌ PDF is over 49 MB — too big for the bot.");return;}
       done("Compressing…");
       try{
         const {PDFDocument}=await pdfLib();
@@ -4618,6 +4686,8 @@ function wireV4(t){
     const i=new Image();i.onload=()=>res(i);i.onerror=rej;
     i.src=URL.createObjectURL(file);});
   const canvasBlob=(img,w,h,type,q)=>new Promise(res=>{
+    const sc=Math.min(1,4096/Math.max(w,h));
+    w=Math.max(1,Math.round(w*sc));h=Math.max(1,Math.round(h*sc));
     const c=document.createElement("canvas");c.width=w;c.height=h;
     const ctx=c.getContext("2d");
     if(type==="image/jpeg"){ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);}
@@ -4636,6 +4706,7 @@ function wireV4(t){
       :f==="magic"?"contrast(1.25) brightness(1.08) saturate(1.1)":"none";
     const setImg=async f=>{
       if(!f)return;
+      if(f.size>25*1048576){toast("❌ Image is over 25 MB — use a smaller photo");return;}
       try{img=await loadImg(f);}catch(e){toast("❌ Could not read that image");return;}
       imgName=f.name.replace(/\.[^.]+$/,"");
       if(preview)preview.innerHTML=`<img id="workImg" src="${img.src}"
@@ -4714,15 +4785,18 @@ function wireV4(t){
         if(!img){toast("Choose a document photo first");return;}
         try{
         await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+        const sc=Math.min(1,2000/Math.max(img.width,img.height));
+        const w=Math.max(1,Math.round(img.width*sc)),
+          h=Math.max(1,Math.round(img.height*sc));
         const c=document.createElement("canvas");
-        c.width=img.width;c.height=img.height;
+        c.width=w;c.height=h;
         const ctx=c.getContext("2d");
         ctx.filter=filterCss(scanFilter);
-        ctx.drawImage(img,0,0);
+        ctx.drawImage(img,0,0,w,h);
         const {jsPDF}=window.jspdf;
-        const doc=new jsPDF({orientation:img.width>img.height?"landscape":"portrait",
-          unit:"px",format:[img.width,img.height]});
-        doc.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,img.width,img.height);
+        const doc=new jsPDF({orientation:w>h?"landscape":"portrait",
+          unit:"px",format:[w,h]});
+        doc.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,w,h);
         await deliverBlob(doc.output("blob"),"marsai-scan.pdf",m=>toast(m));
         }catch(e){toast("❌ Scan PDF failed — check connection");}
       });
@@ -4779,7 +4853,7 @@ function wireV4(t){
           $("lawOpenAct").onclick=()=>lawActRequest(actId,name,"");
           $("lawClearSel").onclick=()=>{
             window._lawSel=null;$("lawSel").innerHTML="";};
-          $("lawSel").scrollIntoView({behavior:"smooth",block:"center"});
+          if($("lawSel").scrollIntoView)$("lawSel").scrollIntoView({behavior:"smooth",block:"center"});
         };
       });
     });
@@ -5156,10 +5230,25 @@ function init2048(){
     $("score2048").textContent=score;
     $("best2048").textContent=Math.max(best,score);
   }
+  const save=()=>store.set("game2048Save",{grid,score,won,over});
   function reset(){
     grid=Array.from({length:4},()=>[0,0,0,0]);
-    score=0;won=false;over=false;spawn();spawn();render();
+    score=0;won=false;over=false;spawn();spawn();render();save();
     $("status2048").textContent="Swipe, arrows or buttons — merge to 2048 🔥";
+  }
+  function restore(){
+    const sv=store.get("game2048Save",null);
+    if(!sv||!Array.isArray(sv.grid)||sv.grid.length!==4
+      ||sv.grid.some(r=>!Array.isArray(r)||r.length!==4
+        ||r.some(v=>!Number.isInteger(v)||v<0||(v>0&&(v&(v-1))!==0))))
+      return false;
+    grid=sv.grid.map(r=>r.slice());
+    score=isFinite(+sv.score)&&+sv.score>=0?+sv.score:0;
+    won=!!sv.won;over=!!sv.over;render();
+    $("status2048").textContent=over
+      ?"💀 No moves left. Score "+score+" — tap New game"
+      :"↩️ Welcome back — your board was saved 🧠";
+    return true;
   }
   function move(dirName){
     if(over)return;
@@ -5183,9 +5272,9 @@ function init2048(){
     if(JSON.stringify(grid)===before)return;
     score+=gained;spawn();haptic();
     if(score>best){best=score;store.set("best2048",best);}
-    render();
+    render();save();
     if(!won&&[].concat.apply([],grid).includes(2048)){
-      won=true;
+      won=true;save();
       $("status2048").textContent="🏆 2048! You win — keep going for a bigger score 🔥";
       if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred("success");
       return;
@@ -5196,7 +5285,7 @@ function init2048(){
         if(c<3&&grid[r][c]===grid[r][c+1])any=true;
         if(r<3&&grid[r][c]===grid[r+1][c])any=true;
       }
-      if(!any){over=true;
+      if(!any){over=true;save();
         $("status2048").textContent="💀 No moves left. Score "+score+" — tap New game";}
     }
   }
@@ -5210,7 +5299,7 @@ function init2048(){
   };
   document.addEventListener("keydown",keyFn);
   setGameCleanup(()=>document.removeEventListener("keydown",keyFn));
-  reset();
+  if(!restore())reset();
 }
 
 const LUDO_COLORS=["#dc2626","#16a34a","#eab308","#2563eb"];
@@ -5220,7 +5309,8 @@ function initLudo(){
   const board=document.getElementById("ludoBoard");if(!board)return;
   const $=id=>document.getElementById(id);
   let state,turn,dice,movable,busy,over,timers=[];
-  const later=(fn,ms)=>{const t=setTimeout(fn,ms);timers.push(t);return t;};
+  const later=(fn,ms)=>{const t=setTimeout(()=>{
+    timers=timers.filter(x=>x!==t);fn();},ms);timers.push(t);return t;};
   (function buildBoard(){
     const grid=document.createElement("div");grid.className="ludo-grid";
     const trackSet=new Map(LUDO_TRACK.map((c,i)=>[c[0]+","+c[1],i]));
@@ -6196,10 +6286,11 @@ function initMemory(){
   const $=id=>document.getElementById(id);
   const SYMS=["🚀","🍕","🎮","🐍","🏎️","🎲","🔥","🌙"];
   const audio=arcadeAudio("memoryMuted");
-  let cards=[],first=null,lock=false,moves=0,matched=0;
+  let cards=[],first=null,lock=false,moves=0,matched=0,gen=0;
   let startedAt=0,elapsed=0,timer=null,won=false;
   let best=store.get("memoryBest",null);
-  if(!best||typeof best.moves!=="number"||typeof best.secs!=="number")best=null;
+  if(!best||!isFinite(best.moves)||!isFinite(best.secs)
+    ||best.moves<0||best.secs<0)best=null;
   function fmt(s){return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");}
   function hud(){
     $("memMoves").textContent=moves;
@@ -6214,6 +6305,7 @@ function initMemory(){
     }return a;
   }
   function reset(){
+    gen++;
     if(timer)clearInterval(timer);timer=null;
     cards=shuffle(SYMS.concat(SYMS).map((s,i)=>({id:i,sym:s,open:false,done:false})));
     first=null;lock=false;moves=0;matched=0;elapsed=0;startedAt=0;won=false;
@@ -6256,7 +6348,9 @@ function initMemory(){
       hud();return;
     }
     lock=true;audio.beep(220,.12,"square",.04);
+    const g=gen;
     setTimeout(()=>{
+      if(g!==gen)return;
       a.open=c.open=false;
       aEl.classList.remove("open");el.classList.remove("open");
       first=null;lock=false;
@@ -6300,7 +6394,9 @@ function initUnicorn(){
   const audio=arcadeAudio("uniMuted");
   let state="menu",mode="infinity",raf=null,lastTs=0,t=0;
   let distPx=0,coins=0,score=0,speed=192,best=store.get("uniBest",0);
-  let chalDone=store.get("uniChallenge",0),chalIdx=Math.min(chalDone,UNI_CHALLENGES.length-1);
+  let chalDone=Math.max(0,Math.min(UNI_CHALLENGES.length,
+    Math.floor(store.get("uniChallenge",0))||0)),
+    chalIdx=Math.min(chalDone,UNI_CHALLENGES.length-1);
   let y=330,vy=0,grounded=true,jumps=0,coyote=0,holding=false,holdT=0;
   let legPh=0,squash=0,wingT=0,rot=0,shake=0,magnetT=0,mile=500,toast="",toastT=0,overAt=0,noteI=0;
   let platforms=[],coinArr=[],obstacles=[],parts=[],orbs=[],hudCache="";
@@ -10160,13 +10256,20 @@ function initBlock(){
     const w=bcDecode(s.w);
     if(!w)return false;
     freshWorld(7);world=w;
-    inv=Object.assign(inv,s.inv||{});
-    sel=Math.min(PLACEABLE.length-1,s.sel||0);
+    if(s.inv&&typeof s.inv==="object")
+      Object.keys(inv).forEach(k=>{
+        if(isFinite(+s.inv[k]))inv[k]=Math.max(0,Math.floor(+s.inv[k]));});
+    sel=Math.max(0,Math.min(PLACEABLE.length-1,Math.floor(+s.sel)||0));
     creative=!!s.creative;
-    P.x=s.px;P.y=s.py;P.hp=s.hp==null?20:s.hp;
-    P.hunger=s.hunger==null?100:s.hunger;
-    day=s.day||1;timeOfDay=s.t==null?.3:s.t;
-    mined=s.mined||0;kills=s.kills||0;apples=s.apples||0;bonusScore=s.bonus||0;
+    const num=(v,d,lo,hi)=>isFinite(+v)?Math.max(lo,Math.min(hi,+v)):d;
+    P.x=num(s.px,P.x,0,BC.W*T);P.y=num(s.py,P.y,0,BC.H*T);
+    P.hp=num(s.hp,20,1,20);P.hunger=num(s.hunger,100,0,100);
+    day=Math.max(1,Math.floor(+s.day)||1);
+    timeOfDay=num(s.t,.3,0,1);
+    mined=Math.max(0,Math.floor(+s.mined)||0);
+    kills=Math.max(0,Math.floor(+s.kills)||0);
+    apples=Math.max(0,Math.floor(+s.apples)||0);
+    bonusScore=isFinite(+s.bonus)?+s.bonus:0;
     return true;
   }
   const score=()=>mined+kills*25+(day-1)*150+bonusScore;
@@ -11524,9 +11627,9 @@ applySettings();
 renderHome();
 function deepLinkId(){
   const hash=location.hash||"";
-  const tm=hash.match(/tool\/([a-z0-9]+)/);
+  const tm=hash.match(/^#tool\/([a-z0-9]+)$/);
   if(tm&&byId(tm[1]))return tm[1];
-  const m=hash.match(/games\/([a-z0-9-]+)/);
+  const m=hash.match(/^#games\/([a-z0-9-]+)$/);
   const q=new URLSearchParams(location.search).get("game");
   const g=m?m[1]:q;
   return {snake:"snake",ludo:"ludo","2048":"game2048",
