@@ -1132,6 +1132,65 @@ function shortLink(link){
   u.hash="";
   return u.toString();
 }
+/* Compact deep-link arg for social posts: only the post ID
+   rides the 64-char start payload (full LinkedIn/FB URLs
+   bust it and used to fall back to copy-paste). The bot
+   whitelist-validates the ID and rebuilds the canonical
+   URL (downloaders.expand_social_id). Null = no ID found,
+   caller falls back to the scheme-less short link. */
+function dlDeepArg(tool,link){
+  let u;try{u=new URL(link);}catch(e){return null;}
+  const host=u.hostname.replace(/^www\./,"").toLowerCase();
+  const path=u.pathname;let m;
+  if(tool==="linkedin"&&host==="linkedin.com"){
+    if((m=link.match(/urn:li:(activity|ugcPost|share):(\d{10,25})/)))
+      return (m[1]==="activity"?"":m[1]==="ugcPost"?"u":"s")+m[2];
+    if((m=path.match(/-(\d{10,25})-[\w]{4}\/?$/)))return m[1];
+    if((m=path.match(/activity-(\d{10,25})/)))return m[1];
+  }
+  if(tool==="x"&&(host==="x.com"||host==="twitter.com")&&
+     (m=path.match(/\/status\/(\d{5,25})/)))return m[1];
+  if(tool==="tiktok"){
+    if((m=path.match(/\/(video|photo)\/(\d{10,25})/)))
+      return (m[1]==="video"?"v":"p")+m[2];
+    if((host==="vm.tiktok.com"||host==="vt.tiktok.com")&&
+       (m=path.match(/^\/([A-Za-z0-9]{5,16})\/?$/)))return "s"+m[1];
+    if(host==="tiktok.com"&&(m=path.match(/^\/t\/([A-Za-z0-9]{5,16})/)))
+      return "s"+m[1];
+  }
+  if(tool==="instagram"&&(host==="instagram.com"||host==="instagr.am")){
+    if((m=path.match(/^\/(?:share\/)?(reel|reels|p|tv)\/([\w-]{5,20})/)))
+      return (m[1]==="p"?"p":"r")+m[2];
+    if((m=path.match(/^\/share\/([\w-]{5,20})/)))return "s"+m[1];
+    if((m=path.match(/^\/[\w.]+\/(reel|p)\/([\w-]{5,20})/)))
+      return (m[1]==="p"?"p":"r")+m[2];
+  }
+  if(tool==="facebook"){
+    if(host==="fb.watch"&&(m=path.match(/^\/([\w-]{5,20})/)))
+      return "w"+m[1];
+    if(host==="facebook.com"||host==="m.facebook.com"||
+       host==="web.facebook.com"){
+      if((m=path.match(/^\/share\/([vrp])\/([\w-]{5,20})/)))
+        return "s"+m[1]+m[2];
+      const v=u.searchParams.get("v");
+      if(v&&/^\d{5,25}$/.test(v))return "v"+v;
+      if((m=path.match(/^\/reel\/(\d{5,25})/)))return "r"+m[1];
+      if((m=path.match(/^\/(?:[\w.]+\/)?videos\/(\d{5,25})/)))
+        return "v"+m[1];
+      const fbid=u.searchParams.get("fbid");
+      if(fbid&&/^\d{5,25}$/.test(fbid))return "p"+fbid;
+    }
+  }
+  if(tool==="pinterest"){
+    if(host==="pin.it"&&(m=path.match(/^\/([A-Za-z0-9]{5,16})/)))
+      return "s"+m[1];
+    if(host.indexOf("pinterest.")>=0&&
+       (m=path.match(/^\/pin\/(?:[\w-]+--)?(\d{5,25})/)))return m[1];
+  }
+  if(tool==="threads"&&(host==="threads.net"||host==="threads.com")&&
+     (m=path.match(/^\/@[\w.]+\/post\/([\w-]{5,20})/)))return m[1];
+  return null;
+}
 /* bot-routed tools auto-execute from every launch point:
    sendData from the 🌐 keyboard, deep link otherwise. */
 function mgmtInfo(kind){
@@ -2268,16 +2327,17 @@ function downloaderPage(t){
   const isYt=t[0]==="yt";
   const isMusic=t[0]==="ytmusic";
   const noQuality=t[0]==="thumb"||t[0]==="gitrepo";
-  const defQ={yt:720,x:1080,tiktok:1080,instagram:1080,
-    pinterest:1080,facebook:720,linkedin:720,threads:720}[t[0]]||720;
   const qualities=[2160,1440,1080,720,480,360];
+  /* Social: source Original by default, no audio mode.
+     YouTube keeps its 720 default + audio toggle. */
+  const qualityOpts=(isYt?"":`<option value="orig" selected>✨ Original (source quality)</option>`)+
+    qualities.map(q=>`<option value="${q}" ${isYt&&q===720?"selected":""}>${q}p${q===2160?" (4K)":""}</option>`).join("");
   return P("Paste your link",`
     <input class="txt" id="dlLink" placeholder="${isMusic?"Song name or https://…":"https://…"}" inputmode="url" maxlength="1000">
     ${isMusic?audioFormatSelect("dlAudioFmt",false)
-      :noQuality?"":`<label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Quality (max)</label>
-    <select id="dlQuality">${qualities.map(q=>
-      `<option value="${q}" ${q===defQ?"selected":""}>${q}p${q===2160?" (4K)":""}</option>`).join("")}</select>`}
-    ${!isMusic&&!noQuality?`<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px">
+      :noQuality?"":`<label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Quality</label>
+    <select id="dlQuality">${qualityOpts}</select>`}
+    ${isYt?`<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px">
       <input type="checkbox" id="dlAudio" style="width:20px;height:20px"
         onchange="document.getElementById('dlAudioFmtWrap').style.display=this.checked?'block':'none'"> 🎵 Audio only</label>
       ${audioFormatSelect("dlAudioFmt",true)}`:""}
@@ -2287,9 +2347,9 @@ function downloaderPage(t){
       to your bot chat. No server, no setup 🔥<br>
       <small>Telegram bots can't send over 50 MB — if your quality is
       bigger, the bot sends the best quality that fits and labels it
-      in the caption. FLAC/WAV is a lossless container of a lossy
+      in the caption.${isYt||isMusic?` FLAC/WAV is a lossless container of a lossy
       source — bigger file, same sound; over 50 MB the bot sends
-      MP3 320 and labels it.</small></p>`);
+      MP3 320 and labels it.`:""}</small></p>`);
 }
 ["yt","ytmusic","x","tiktok","instagram","facebook","linkedin",
  "pinterest","threads","thumb","gitrepo"].forEach(id=>{
@@ -2715,14 +2775,17 @@ function wireV4(t){
          &&!(t[0]==="gitrepo"&&/^[\w.-]+\/[\w.-]+(@[\w.\/-]+)?$/.test(link))){
         res.innerHTML=`<div class="result" style="display:block">That doesn't look like a link — paste the full https:// share link.</div>`;return;}
       const qEl=$("dlQuality");
-      const quality=qEl?parseInt(qEl.value,10)||720:720;
+      const quality=qEl?(qEl.value==="orig"?"orig"
+        :parseInt(qEl.value,10)||720):720;
       const audioEl=$("dlAudio");
-      const audioOnly=t[0]==="ytmusic"||!!(audioEl&&audioEl.checked);
+      const audioOnly=t[0]==="ytmusic"||
+        (t[0]==="yt"&&!!(audioEl&&audioEl.checked));
       const fmtEl=$("dlAudioFmt");
       const audioFormat=(audioOnly&&fmtEl)?fmtEl.value:"mp3-192";
       const fmtLabel=(AUDIO_FORMATS.find(f=>f[0]===audioFormat)||[])[1]||"audio";
       const what=t[0]==="thumb"?"thumbnail":t[0]==="gitrepo"?"repo ZIP":
-        audioOnly?fmtLabel:quality+"p file";
+        audioOnly?fmtLabel:quality==="orig"?"✨ Original file"
+        :quality+"p file";
       res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — the ${what} will arrive in your bot chat.</div>`;
       sendToBot({action:"download",url:shortLink(link),tool:t[0],
                  audio_only:audioOnly,quality:quality,
@@ -2739,12 +2802,13 @@ function wireV4(t){
            64-char start limit and auto-run. */
         const short=shortLink(link).replace(/^https:\/\/(www\.)?/,"");
         let cmd;
-        if(audioOnly&&(t[0]==="yt"||t[0]==="ytmusic"))
+        if(audioOnly) /* YouTube / YT Music only */
           cmd="/song "+audioFormat+" "+short;
-        else if(audioOnly)
-          cmd="/audio "+audioFormat+" "+short;
         else if(t[0]!=="thumb"&&t[0]!=="gitrepo")
-          cmd=(cmdMap[t[0]]||"/dl")+" "+quality+" "+short;
+          /* Social: compact post ID when extractable, so the
+             deep link always fits and auto-runs — no copy. */
+          cmd=(cmdMap[t[0]]||"/dl")+" "+quality+" "+
+            (dlDeepArg(t[0],link)||short);
         else cmd=(cmdMap[t[0]]||"/dl")+" "+short;
         res.innerHTML=`<div class="result" style="display:block">⬇️ Opening the bot — ${what} download starts there automatically.</div>`;
         cmdOpen(cmd);
