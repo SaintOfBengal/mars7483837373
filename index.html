@@ -2056,8 +2056,12 @@ function wireTool(t){
       const auds=d.phonetics.filter(p=>p.audio);
       const btns=auds.length?auds:[{label:"🇬🇧 UK",text:"",audio:""},
         {label:"🇺🇸 US",text:"",audio:""}];
+      const bnSay=d.isBn?d.w:((/[\u0980-\u09FF]/.test(d.main||"")?d.main:"")
+        ||(d.groups[0]&&d.groups[0][1][0])||pron);
       html+=`<div style="margin-top:8px">`+btns.map(p=>
-        `<button class="pron-aud" data-audio="${esc(p.audio)}" data-lang="${p.label.includes("US")?"en-US":p.label.includes("AU")?"en-AU":"en-GB"}" style="${chipStyle}">🔊 ${esc(p.label)}${p.text&&p.text!==ipa?" "+esc(p.text):""}</button>`).join("")+"</div>";
+        `<button class="pron-aud" data-audio="${esc(p.audio)}" data-lang="${p.label.includes("US")?"en-US":p.label.includes("AU")?"en-AU":"en-GB"}" style="${chipStyle}">🔊 ${esc(p.label)}${p.text&&p.text!==ipa?" "+esc(p.text):""}</button>`).join("")
+        +(bnSay?`<button class="pron-aud" data-lang="bn" data-say="${esc(bnSay)}" style="${chipStyle}">🔊 🇧🇩 বাংলা</button>`:"")
+        +"</div>";
       if(d.main||d.groups.length){
         html+=sec(d.isBn?"🇬🇧 English meaning":"🇧🇩 বাংলা অর্থ");
         if(d.main)html+=`<b style="font-size:17px">${esc(d.main)}</b>${d.rm&&!d.isBn?" <small>("+esc(d.rm)+")</small>":""}`;
@@ -2086,17 +2090,18 @@ function wireTool(t){
         const pr=a.play();if(pr&&pr.catch)pr.catch(bad);
         setTimeout(()=>{if(!done&&a.readyState<3)bad();},5000);});
       document.querySelectorAll(".pron-aud").forEach(b=>b.onclick=async()=>{
-        const word=d.word||d.w,lang=b.dataset.lang||"en-GB";
+        const word=b.dataset.say||d.word||d.w,lang=b.dataset.lang||"en-GB";
         const src=String(b.dataset.audio||"").replace(/^\/\//,"https://")
           .replace(/^http:/,"https:");
         const tts="https://translate.google.com/translate_tts?ie=UTF-8&q="
-          +encodeURIComponent(word)+"&tl="+lang+"&client=tw-ob";
+          +encodeURIComponent(word.slice(0,180))+"&tl="+lang+"&client=tw-ob";
         try{if(src)await playUrl(src);else throw new Error("no audio");}
         catch(e1){try{await playUrl(tts);}
           catch(e2){
             if(window.speechSynthesis){
               speechSynthesis.cancel();
-              const u=new SpeechSynthesisUtterance(word);u.lang=lang;
+              const u=new SpeechSynthesisUtterance(word);
+              u.lang=lang==="bn"?"bn-BD":lang;
               speechSynthesis.speak(u);
             }else toast("🔇 Audio could not play here");}}});
       document.querySelectorAll(".pron-chip").forEach(b=>b.onclick=()=>{
