@@ -1094,36 +1094,46 @@ function shortLink(link){
     if((m=path.match(/^\/(?:shorts|live|embed)\/([\w-]{6,})/)))
       return "https://youtu.be/"+m[1];
   }
-  if(host==="instagram.com"&&(m=path.match(/^\/(reel|reels|p|tv)\/([\w-]+)/)))
-    return "https://instagram.com/"+(m[1]==="reels"?"reel":m[1])+"/"+m[2];
+  if((host==="instagram.com"||host==="instagr.am")&&
+     (m=path.match(/^\/(?:share\/)?(?:reel|reels|p|tv)\/([\w-]+)/)||
+      (m=path.match(/^\/share\/([\w-]+)/))||
+      (m=path.match(/^\/[\w.]+\/(?:reel|p)\/([\w-]+)/))))
+    return "https://instagram.com/reel/"+m[1];
   if((host==="x.com"||host==="twitter.com")&&(m=path.match(/\/status\/(\d+)/)))
     return "https://x.com/i/status/"+m[1];
-  if(host==="tiktok.com"&&(m=path.match(/^\/(@[\w.]+\/video\/\d+)/)))
+  if((host==="tiktok.com"||host==="vm.tiktok.com"||host==="vt.tiktok.com")&&
+     (m=path.match(/^\/(@[\w.]+\/(?:video|photo)\/\d+)/)))
     return "https://tiktok.com/"+m[1];
   if(host==="facebook.com"||host==="m.facebook.com"||host==="web.facebook.com"){
     const v=u.searchParams.get("v");
     if(v&&/^\d+$/.test(v))return "https://facebook.com/watch?v="+v;
     if((m=path.match(/^\/(reel|videos)\/(\d+)/)))
       return "https://facebook.com/"+m[1]+"/"+m[2];
+    if((m=path.match(/^\/[\w.]+\/videos\/(\d+)/)))
+      return "https://facebook.com/watch?v="+m[1];
+    const fbid=u.searchParams.get("fbid");
+    if(fbid&&/^\d+$/.test(fbid))
+      return "https://facebook.com/photo/?fbid="+fbid;
   }
   if(host==="fb.watch"&&(m=path.match(/^\/([\w-]+)/)))
     return "https://fb.watch/"+m[1];
   if((host==="threads.net"||host==="threads.com")&&
      (m=path.match(/^\/(@[\w.]+\/post\/[\w-]+)/)))
     return "https://threads.net/"+m[1];
-  if(host.indexOf("pinterest.")>=0&&(m=path.match(/^\/pin\/(\d+)/)))
+  if(host==="linkedin.com"&&(m=path.match(/-(\d{10,})-[\w]{4}\/?$/)))
+    return "https://linkedin.com/feed/update/urn:li:activity:"+m[1];
+  if(host.indexOf("pinterest.")>=0&&(m=path.match(/^\/pin\/(?:[\w-]+--)?(\d+)/)))
     return "https://pinterest.com/pin/"+m[1];
-  if(host==="github.com"&&(m=path.match(/^\/([\w.-]+\/[\w.-]+?)(?:\.git)?(?:\/tree\/([\w.\/-]+))?(?:\/|$)/)))
-    return m[1]+(m[2]?"@"+m[2].replace(/\/$/,""):"");
+  if(host==="github.com"&&(m=path.match(/^\/([\w.-]+\/[\w.-]+?)(?:\.git)?(?:\/tree\/([\w.\/-]+)|\/blob\/([\w.-]+)\/.*)?(?:\/|$)/)))
+    return m[1]+((m[2]||m[3])?"@"+(m[2]||m[3]).replace(/\/$/,""):"");
   ["utm_source","utm_medium","utm_campaign","utm_term","utm_content",
    "fbclid","igsh","igshid","si","feature","ref","ref_src","s","t",
-   "share_id","_t","_r"].forEach(k=>u.searchParams.delete(k));
+   "share_id","_t","_r","mibextid","__tn__","eav","igshid"].forEach(k=>u.searchParams.delete(k));
   u.hash="";
   return u.toString();
 }
 /* bot-routed tools auto-execute from every launch point:
    sendData from the 🌐 keyboard, deep link otherwise. */
-function botBanner(){return "";}
 function mgmtInfo(kind){
   const info={
     ban:"🔨 <b>Ban / kick / mute</b><br>Reply to a user (or @username) with /ban, /kick, /mute 1h — /unban and /unmute undo it.",
@@ -2057,7 +2067,7 @@ function toast(msg){
 }
 
 /* AI Chat — question goes to the bot, answer arrives in chat */
-BUILDERS.ai=t=>botBanner()+`
+BUILDERS.ai=t=>`
   <div id="chatLog" style="padding:18px 20px 0;display:flex;flex-direction:column;gap:12px"></div>
   <div class="section" id="aiSuggestWrap"><div class="suggest" id="suggest"></div></div>
   <div class="seg" id="aiTierSeg" style="margin:14px 20px 0">
@@ -2098,7 +2108,7 @@ function askInApp(q){
 }
 
 /* Temp mail — created by the bot, inbox arrives in chat */
-BUILDERS.mail=t=>botBanner()+P("Your temporary inbox",`
+BUILDERS.mail=t=>P("Your temporary inbox",`
   <label style="font-size:13px;color:var(--muted)">Username (optional)</label>
   <input class="txt" id="mailUser" placeholder="Leave empty for random" maxlength="64"
     style="margin:6px 0 12px" autocomplete="off">
@@ -2210,7 +2220,7 @@ BUILDERS.story=t=>P("Search Bengali books",`
 /* Law — bundled Act index in-app; official section text is
    fetched + verified by the bot (bdlaws has no CORS, so the
    browser can never read it directly) and arrives in chat. */
-BUILDERS.law=t=>botBanner()+P("Find a section",`
+BUILDERS.law=t=>P("Find a section",`
   <div class="row2"><div><label>Act</label><select id="lawAct">
     ${[["pc","Penal Code"],["crpc","CrPC"],["cpc","CPC"],["const","Constitution"],
        ["evidence","Evidence Act"],["contract","Contract Act"],["sra","Specific Relief"],
@@ -2258,15 +2268,16 @@ function downloaderPage(t){
   const isYt=t[0]==="yt";
   const isMusic=t[0]==="ytmusic";
   const noQuality=t[0]==="thumb"||t[0]==="gitrepo";
-  const defQ=isYt?720:2160;
-  const qualities=[2160,1080,720,480,360];
-  return botBanner()+P("Paste your link",`
+  const defQ={yt:720,x:1080,tiktok:1080,instagram:1080,
+    pinterest:1080,facebook:720,linkedin:720,threads:720}[t[0]]||720;
+  const qualities=[2160,1440,1080,720,480,360];
+  return P("Paste your link",`
     <input class="txt" id="dlLink" placeholder="${isMusic?"Song name or https://…":"https://…"}" inputmode="url" maxlength="1000">
     ${isMusic?audioFormatSelect("dlAudioFmt",false)
       :noQuality?"":`<label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Quality (max)</label>
     <select id="dlQuality">${qualities.map(q=>
       `<option value="${q}" ${q===defQ?"selected":""}>${q}p${q===2160?" (4K)":""}</option>`).join("")}</select>`}
-    ${isYt?`<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px">
+    ${!isMusic&&!noQuality?`<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px">
       <input type="checkbox" id="dlAudio" style="width:20px;height:20px"
         onchange="document.getElementById('dlAudioFmtWrap').style.display=this.checked?'block':'none'"> 🎵 Audio only</label>
       ${audioFormatSelect("dlAudioFmt",true)}`:""}
@@ -2276,9 +2287,9 @@ function downloaderPage(t){
       to your bot chat. No server, no setup 🔥<br>
       <small>Telegram bots can't send over 50 MB — if your quality is
       bigger, the bot sends the best quality that fits and labels it
-      in the caption. FLAC/WAV from YouTube is a lossless
-      container of a lossy source — bigger file, same sound;
-      over 50 MB the bot sends MP3 320 and labels it.</small></p>`);
+      in the caption. FLAC/WAV is a lossless container of a lossy
+      source — bigger file, same sound; over 50 MB the bot sends
+      MP3 320 and labels it.</small></p>`);
 }
 ["yt","ytmusic","x","tiktok","instagram","facebook","linkedin",
  "pinterest","threads","thumb","gitrepo"].forEach(id=>{
@@ -2710,7 +2721,9 @@ function wireV4(t){
       const fmtEl=$("dlAudioFmt");
       const audioFormat=(audioOnly&&fmtEl)?fmtEl.value:"mp3-192";
       const fmtLabel=(AUDIO_FORMATS.find(f=>f[0]===audioFormat)||[])[1]||"audio";
-      res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — the ${audioOnly?fmtLabel:quality+"p file"} will arrive in your bot chat.</div>`;
+      const what=t[0]==="thumb"?"thumbnail":t[0]==="gitrepo"?"repo ZIP":
+        audioOnly?fmtLabel:quality+"p file";
+      res.innerHTML=`<div class="result" style="display:block">⬇️ Sent to bot — the ${what} will arrive in your bot chat.</div>`;
       sendToBot({action:"download",url:shortLink(link),tool:t[0],
                  audio_only:audioOnly,quality:quality,
                  audio_format:audioFormat},()=>{
@@ -2720,7 +2733,7 @@ function wireV4(t){
         const cmdMap={yt:"/yt",ytmusic:"/song",x:"/x",tiktok:"/tik",
           instagram:"/ig",facebook:"/fb",linkedin:"/li",
           pinterest:"/pn",threads:"/tdl",thumb:"/thumb",
-          gitrepo:"/git",dl:"/dl",song:"/song"};
+          gitrepo:"/git"};
         /* Scheme-less in the deep link (bot re-adds https://):
            saves 8+ bytes so TikTok/Threads links fit the
            64-char start limit and auto-run. */
@@ -2728,10 +2741,12 @@ function wireV4(t){
         let cmd;
         if(audioOnly&&(t[0]==="yt"||t[0]==="ytmusic"))
           cmd="/song "+audioFormat+" "+short;
+        else if(audioOnly)
+          cmd="/audio "+audioFormat+" "+short;
         else if(t[0]!=="thumb"&&t[0]!=="gitrepo")
           cmd=(cmdMap[t[0]]||"/dl")+" "+quality+" "+short;
         else cmd=(cmdMap[t[0]]||"/dl")+" "+short;
-        res.innerHTML=`<div class="result" style="display:block">⬇️ Opening the bot — ${audioOnly?fmtLabel:quality+"p"} download starts there automatically.</div>`;
+        res.innerHTML=`<div class="result" style="display:block">⬇️ Opening the bot — ${what} download starts there automatically.</div>`;
         cmdOpen(cmd);
       });
     });
