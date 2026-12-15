@@ -883,16 +883,24 @@ function renderToolBody(t){
     return;
   }
   if(type==="translator"){
-    const langs=[["bn","Bangla"],["en","English"],["hi","Hindi"],["ar","Arabic"],
-      ["ur","Urdu"],["es","Spanish"],["fr","French"],["de","German"],["ja","Japanese"],["ko","Korean"]];
-    const opts=sel=>langs.map(l=>`<option value="${l[0]}" ${l[0]===sel?"selected":""}>${l[1]}</option>`).join("");
+    /* all MyMemory-supported languages (ISO codes; zh-CN/pt-BR variants) */
+    const codes=("af sq am ar hy az eu be bn bs bg ca ceb ny zh-CN zh-TW co hr cs da nl en eo et tl fi fr fy gl ka de el gu ht ha haw he hi hmn hu is ig id ga it ja jv kn kk km ko ku ky lo la lv lt lb mk mg ms ml mt mi mr mn my ne no or ps fa pl pt pt-BR pa ro ru sm gd sr st sn sd si sk sl so es su sw sv tg ta te th tr uk ur uz vi cy xh yi yo zu as").split(" ");
+    let dn=null;try{dn=new Intl.DisplayNames(["en"],{type:"language"})}catch(e){}
+    const fallback={"zh-CN":"Chinese (Simplified)","zh-TW":"Chinese (Traditional)","pt-BR":"Portuguese (Brazil)","tl":"Tagalog","ny":"Chichewa","hmn":"Hmong","jv":"Javanese","or":"Odia","as":"Assamese","ceb":"Cebuano","fy":"Frisian","haw":"Hawaiian","ku":"Kurdish","lb":"Luxembourgish","mg":"Malagasy","mi":"Maori","ps":"Pashto","sm":"Samoan","gd":"Scots Gaelic","st":"Sesotho","sn":"Shona","sd":"Sindhi","su":"Sundanese","tg":"Tajik","xh":"Xhosa","yi":"Yiddish"};
+    const nameOf=c=>{let n=fallback[c];if(!n&&dn){try{n=dn.of(c)}catch(e){}}return (n&&n!==c?n:c)+" ("+c+")"};
+    const pinned=["bn","en"];
+    const rest=codes.filter(c=>pinned.indexOf(c)<0)
+      .sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
+    const opts=sel=>pinned.concat(rest).map(c=>
+      `<option value="${c}" ${c===sel?"selected":""}>${esc(nameOf(c))}</option>`).join("");
+    const savedFrom=store.get("trFrom","autodetect"),savedTo=store.get("trTo","bn");
     body.innerHTML=`
       <div class="panel">
         <div class="row2">
           <div><label>From</label><select id="trFrom">
-            <option value="autodetect" selected>Detect</option>${opts(null)}</select></div>
+            <option value="autodetect" ${savedFrom==="autodetect"?"selected":""}>🔍 Auto-detect</option>${opts(savedFrom)}</select></div>
           <button class="swap" id="trSwap">⇄</button>
-          <div><label>To</label><select id="trTo">${opts("bn")}</select></div>
+          <div><label>To</label><select id="trTo">${opts(savedTo)}</select></div>
         </div>
         <textarea id="trText" placeholder="Type or paste text" maxlength="4500"
           style="margin-top:14px"></textarea>
@@ -907,12 +915,14 @@ function renderToolBody(t){
     txt.addEventListener("input",()=>{
       const c=document.getElementById("trCount");
       if(c)c.textContent=txt.value.length;});
+    ["trFrom","trTo"].forEach(id=>document.getElementById(id).addEventListener("change",e=>store.set(id,e.target.value)));
     document.getElementById("trSwap").onclick=()=>{
       const f=document.getElementById("trFrom"),to=document.getElementById("trTo");
       if(f.value==="autodetect"){
         f.value=to.value;to.value=to.value==="bn"?"en":"bn";
         toast("⇄ Swapped — Detect set to "+f.value.toUpperCase());
-      }else{const v=f.value;f.value=to.value;to.value=v;}};
+      }else{const v=f.value;f.value=to.value;to.value=v;}
+      store.set("trFrom",f.value);store.set("trTo",to.value);};
     document.getElementById("trBtn").onclick=async()=>{
       const q=txt.value.trim();
       if(!q){toast("Type something to translate first");return;}
