@@ -553,7 +553,7 @@ const T=[
 ["crypto","Price Ticker","📈","#22c55e,#166534","Crypto & money","crypto","generic","Live price for 128 coins in BDT 🇧🇩 and all 166 world currencies — flag icons + search. Charts, market and P2P rates: /price, /mkt, /p2p in the bot.",["/price btc","/mkt","/p2p"]],
 ["swap","Crypto Converter","⇄","#3b82f6,#1d4ed8","Crypto & money","crypto","generic","Convert coins, tokens, 🎁 rewards, 🖼️ NFT floors and all world currencies — icons, flags + search.",["/swap 1 btc usdt"]],
 ["mfs","bKash / Nagad","💸","#e2136e,#9d174d","Crypto & money","mfs","generic","Cash-out charge calculator for bKash, Nagad and Rocket.",["/bkash 28000","/nagad 5000"]],
-["zakat","Zakat","🕌","#059669,#064e3b","Crypto & money","zakat","generic","Zakat calculator (fixed gold/silver estimate). Live rates: /zakat in the bot.",["/zakat"]],
+["zakat","Zakat","🕌","#059669,#064e3b","Crypto & money","zakat","generic","Zakat calculator with live BAJUS gold/silver rates (22K/21K/18K/traditional), Nisab check, assets + debts.",["/zakat"]],
 ["law","BD Law","⚖️","#16a34a,#14532d","Study & Law","law","generic","Every law of Bangladesh, section by section — official text arrives in your bot chat, in the language you pick.",["/law pc 302","/law const 102","/law search labour"]],
 ["education","Pronunciation","🔊","#818cf8,#4338ca","Study & Law","education","generic","Word pronunciation and meanings for study.",["/pron <word>"]],
 ["story","Bengali Story","📖","#a855f7,#6b21a8","Study & Law","story","generic","Classic Bengali গল্প / উপন্যাস as free PDFs — 113 authors.",["/story","/story Gora"]],
@@ -1497,16 +1497,25 @@ mfs:t=>P("Cash-out calculator",`
   <p style="margin-top:10px">Rates per ৳1,000, VAT included. Confirm in your app before a big cash-out.</p>`),
 
 zakat:t=>P("Zakat calculator",`
+  <div class="result" id="zkRate" style="display:block;margin-bottom:12px">📡 Loading live BAJUS gold/silver rates…</div>
   <label style="font-size:13px;color:var(--muted)">Cash & bank (৳)</label>
   <input class="txt" id="zkCash" type="number" inputmode="decimal" min="0" value="0" style="margin:6px 0 12px">
+  <label style="font-size:13px;color:var(--muted)">Gold karat</label>
+  <select id="zkKarat" style="margin:6px 0 12px">
+    <option value="22" selected>22K (hallmark 916)</option><option value="21">21K (hallmark)</option>
+    <option value="18">18K (hallmark)</option><option value="trad">Traditional (সনাতন)</option>
+  </select>
   <label style="font-size:13px;color:var(--muted)">Gold (vori)</label>
   <input class="txt" id="zkGold" type="number" inputmode="decimal" min="0" value="0" style="margin:6px 0 12px">
   <label style="font-size:13px;color:var(--muted)">Silver (vori)</label>
   <input class="txt" id="zkSilver" type="number" inputmode="decimal" min="0" value="0" style="margin:6px 0 12px">
+  <label style="font-size:13px;color:var(--muted)">Business / other assets (৳)</label>
+  <input class="txt" id="zkAssets" type="number" inputmode="decimal" min="0" value="0" style="margin:6px 0 12px">
+  <label style="font-size:13px;color:var(--muted)">Debts you owe (৳)</label>
+  <input class="txt" id="zkDebts" type="number" inputmode="decimal" min="0" value="0" style="margin:6px 0 12px">
   <button class="big-btn" id="zkGo">Calculate Zakat</button>
   ${resultBox("zkRes",1)}
-  <p style="margin-top:10px">Estimate with fixed rates (gold ৳155,000/vori, silver ৳2,600/vori) —
-  Nisab = 85g gold / 595g silver, same as the bot. Use /zakat in the bot for live rates + debts/assets.</p>`),
+  <p style="margin-top:10px">Nisab = 85g gold / 595g silver. Rates update live from BAJUS when reachable.</p>`),
 
 education:t=>P("Look up a word",`
   <input class="txt" id="pronWord" placeholder="e.g. schedule">
@@ -1931,17 +1940,65 @@ function wireTool(t){
     });
   }
   if(t[0]==="zakat"){
-    on("zkGo",()=>{
-      const vals=[$("zkCash").value,$("zkGold").value,$("zkSilver").value]
-        .map(v=>v===""?0:parseFloat(v));
+    let zkRates=null;
+    const zkShow=()=>{
+      const el=$("zkRate");if(!el||!zkRates)return;
+      const k=$("zkKarat").value;
+      el.innerHTML=`🥇 Gold ${k==="trad"?"Traditional":k+"K"}: <b>৳${fmtNum(zkRates.gold[k])}/vori</b><br>`+
+        `🥈 Silver ${k==="trad"?"Traditional":k+"K"}: <b>৳${fmtNum(zkRates.silver[k])}/vori</b><br>`+
+        `<small>${zkRates.label}</small>`;};
+    const zkParse=(html,metal)=>{
+      const txt=html.replace(/<[^>]+>/g," ").replace(/\s+/g," ");
+      const out={};
+      for(const k of ["22","21","18"]){
+        const m=txt.match(new RegExp(metal+" "+k+" Karat[^0-9]*[0-9,]+ per gram ([0-9,]+) per bhori"));
+        if(m)out[k]=parseFloat(m[1].replace(/,/g,""));}
+      const tr=txt.match(new RegExp(metal+" Traditional[^0-9]*[0-9,]+ per gram ([0-9,]+) per bhori"));
+      if(tr)out.trad=parseFloat(tr[1].replace(/,/g,""));
+      return Object.keys(out).length===4?out:null;};
+    (async()=>{
+      try{
+        const html=await (await fetchT("https://api.allorigins.win/raw?url="+
+          encodeURIComponent("https://www.commodity-intel.com/prices/gold-price-bangladesh"),20000)).text();
+        const gold=zkParse(html,"Gold"),silver=zkParse(html,"Silver");
+        const dm=html.replace(/<[^>]+>/g," ").match(/Latest prices · ([0-9]{1,2} [A-Za-z]{3} [0-9]{4})/);
+        if(gold&&silver&&gold["22"]>50000){
+          zkRates={gold,silver,label:"📊 Live BAJUS rate"+(dm?" · "+dm[1]:"")+" · via commodity-intel"};
+          zkShow();return;}
+        throw new Error("parse");
+      }catch(e){}
+      try{
+        const [g,sv,fx]=await Promise.all([
+          fetchT("https://api.gold-api.com/price/XAU").then(r=>r.json()),
+          fetchT("https://api.gold-api.com/price/XAG").then(r=>r.json()),
+          fetchT("https://open.er-api.com/v6/latest/USD").then(r=>r.json())]);
+        const bdt=fx.rates.BDT,vori=11.664/31.1035;
+        const mk=(usd)=>{const pure=usd*vori*bdt;
+          return {"22":pure*22/24,"21":pure*21/24,"18":pure*18/24,"trad":pure*0.65};};
+        zkRates={gold:mk(g.price),silver:mk(sv.price),
+          label:"📊 Live international rate × USD/BDT "+fmtNum(bdt)+" · "+new Date().toLocaleString()+
+            " — BAJUS local rate is usually higher, verify before paying"};
+        zkShow();return;
+      }catch(e){}
+      zkRates={gold:{"22":206803,"21":197472,"18":169653,"trad":138218},
+        silver:{"22":3208,"21":3091,"18":2624,"trad":1983},
+        label:"⚠️ Estimate — BAJUS rate of 15 Dec 2026 (live rate unreachable right now)"};
+      zkShow();
+    })();
+    on("zkKarat",zkShow);
+    on("zkGo",async()=>{
+      if(!zkRates){showRes("zkRes","📡 Loading live rates… tap again in a moment.");return;}
+      const vals=[$("zkCash").value,$("zkGold").value,$("zkSilver").value,
+        $("zkAssets").value,$("zkDebts").value].map(v=>v===""?0:parseFloat(v));
       if(vals.some(v=>!isFinite(v)||v<0)){
         showRes("zkRes","Amounts can't be negative.");return;}
       if(vals.some(v=>v>1e12)){showRes("zkRes","That amount is too large.");return;}
-      const total=vals[0]+vals[1]*155000+vals[2]*2600;
-      const nisab=Math.min(85/11.664*155000,595/11.664*2600);
-      showRes("zkRes",total>=nisab
-        ?`Total wealth ≈ <b>৳${fmtNum(total)}</b><br>Zakat due (2.5%): <b style="font-size:20px">৳${fmtNum(total*0.025)}</b><br><small>Tap to copy</small>`
-        :`Total wealth ≈ <b>৳${fmtNum(total)}</b><br>Below Nisab (৳${fmtNum(nisab)}) — no Zakat due.`);
+      const k=$("zkKarat").value,gr=zkRates.gold[k],sr=zkRates.silver[k];
+      const total=Math.max(0,vals[0]+vals[1]*gr+vals[2]*sr+vals[3]-vals[4]);
+      const nisab=Math.min(85/11.664*gr,595/11.664*sr);
+      showRes("zkRes",total>=nisab&&total>0
+        ?`✅ Above Nisab (৳${fmtNum(nisab)})<br>Total wealth ≈ <b>৳${fmtNum(total)}</b><br>Zakat due (2.5%): <b style="font-size:20px">৳${fmtNum(total*0.025)}</b><br><small>${zkRates.label}<br>Tap to copy</small>`
+        :`Total wealth ≈ <b>৳${fmtNum(total)}</b><br>ℹ️ Below Nisab (৳${fmtNum(nisab)}) — no Zakat due.<br><small>${zkRates.label}</small>`);
     });
   }
   if(t[0]==="education"){
