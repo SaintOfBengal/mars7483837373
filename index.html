@@ -888,11 +888,13 @@ function renderToolBody(t){
     let dn=null;try{dn=new Intl.DisplayNames(["en"],{type:"language"})}catch(e){}
     const fallback={"zh-CN":"Chinese (Simplified)","zh-TW":"Chinese (Traditional)","pt-BR":"Portuguese (Brazil)","tl":"Tagalog","ny":"Chichewa","hmn":"Hmong","jv":"Javanese","or":"Odia","as":"Assamese","ceb":"Cebuano","fy":"Frisian","haw":"Hawaiian","ku":"Kurdish","lb":"Luxembourgish","mg":"Malagasy","mi":"Maori","ps":"Pashto","sm":"Samoan","gd":"Scots Gaelic","st":"Sesotho","sn":"Shona","sd":"Sindhi","su":"Sundanese","tg":"Tajik","xh":"Xhosa","yi":"Yiddish"};
     const nameOf=c=>{let n=fallback[c];if(!n&&dn){try{n=dn.of(c)}catch(e){}}return (n&&n!==c?n:c)+" ("+c+")"};
+    const flagCC={};("af:ZA sq:AL am:ET ar:SA hy:AM az:AZ eu:ES be:BY bn:BD bs:BA bg:BG ca:ES ceb:PH ny:MW zh-CN:CN zh-TW:TW co:FR hr:HR cs:CZ da:DK nl:NL en:GB et:EE tl:PH fi:FI fr:FR fy:NL gl:ES ka:GE de:DE el:GR gu:IN ht:HT ha:NG he:IL hi:IN hmn:CN hu:HU is:IS ig:NG id:ID ga:IE it:IT ja:JP jv:ID kn:IN kk:KZ km:KH ko:KR ku:IQ ky:KG lo:LA lv:LV lt:LT lb:LU mk:MK mg:MG ms:MY ml:IN mt:MT mi:NZ mr:IN mn:MN my:MM ne:NP no:NO or:IN ps:AF fa:IR pl:PL pt:PT pt-BR:BR pa:IN ro:RO ru:RU sm:WS gd:GB sr:RS st:LS sn:ZW sd:PK si:LK sk:SK sl:SI so:SO es:ES su:ID sw:KE sv:SE tg:TJ ta:IN te:IN th:TH tr:TR uk:UA ur:PK uz:UZ vi:VN cy:GB xh:ZA yi:IL yo:NG zu:ZA as:IN").split(" ").forEach(x=>{const i=x.lastIndexOf(":");flagCC[x.slice(0,i)]=x.slice(i+1)});
+    const flagOf=c=>c==="eo"?"🌍":c==="la"?"🏛️":c==="haw"?"🌺":flagCC[c]?String.fromCodePoint(...[...flagCC[c]].map(ch=>127397+ch.charCodeAt(0))):"🌐";
     const pinned=["bn","en"];
     const rest=codes.filter(c=>pinned.indexOf(c)<0)
       .sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
     const opts=sel=>pinned.concat(rest).map(c=>
-      `<option value="${c}" ${c===sel?"selected":""}>${esc(nameOf(c))}</option>`).join("");
+      `<option value="${c}" ${c===sel?"selected":""}>${flagOf(c)} ${esc(nameOf(c))}</option>`).join("");
     const savedFrom=store.get("trFrom","autodetect"),savedTo=store.get("trTo","bn");
     body.innerHTML=`
       <div class="panel">
