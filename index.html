@@ -1207,6 +1207,10 @@ if(!THEMES.some(t=>t.id===settings.themeId)){
     settings.autoTheme=!(settings.theme==="light"||settings.theme==="dark");
 }
 if(typeof settings.autoTheme!=="boolean")settings.autoTheme=true;
+if(!settings.themeAutoDefaultV2){
+  settings.autoTheme=true;
+  settings.themeAutoDefaultV2=true;
+}
 if(["s","m","l"].indexOf(settings.iconSize)<0)settings.iconSize="m";
 if(typeof settings.iosStyle!=="boolean")settings.iosStyle=true;
 if(!MONET_SEEDS.some(x=>x.id===settings.monetSeed))settings.monetSeed="violet";
