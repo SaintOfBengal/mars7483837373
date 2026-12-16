@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MarsAi — All your tools, one tap away</title>
+<meta name="description" content="Mars Ai Assistant — 65 tools and 18 games in one Telegram Mini App.">
+<meta name="theme-color" content="#1e1e2e">
+<meta name="color-scheme" content="dark light">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -972,9 +975,46 @@
   .rem-note{color:var(--muted);font-size:13px;line-height:1.6;margin-top:14px}
   @media (max-width:430px){.rem-clock{flex-direction:column}
     .rem-time-side{width:100%}}
+
+  /* --- super upgrade: a11y / search / offline / lazy --- */
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+  .search input:focus-visible{outline:none}
+  .search:focus-within{box-shadow:0 0 0 3px var(--accent),0 10px 28px rgba(0,0,0,.35)}
+  .search input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+  .search-clear{flex:none;width:30px;height:30px;border:0;border-radius:50%;cursor:pointer;
+    background:#e5e7eb;color:#374151;font:inherit;font-size:19px;font-weight:800;line-height:1}
+  .search-meta{margin-top:10px;font-size:13px;font-weight:700;color:var(--hero-sub);min-height:0}
+  .search-meta:empty{display:none}
+  .hist-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .hist-chips:empty{display:none}
+  .hist-chip{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;
+    border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+  .offline-bar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;right:14px;z-index:60;
+    background:#7f1d1d;color:#fff;border-radius:16px;padding:12px 16px;font-size:13.5px;font-weight:700;
+    text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  .offline-bar[hidden]{display:none}
+  .section{content-visibility:auto;contain-intrinsic-size:auto 260px}
+  .lazy-ph{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px}
+  .lazy-ph i{display:block;width:62px;height:62px;margin:0 auto;border-radius:19px;background:var(--card2);
+    opacity:.55;animation:shimmer 1.15s linear infinite}
+  .tool-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+  .tool-wrap .plus{position:absolute;top:-6px;left:calc(50% - 40px);width:24px;height:24px;border-radius:50%;
+    background:var(--accent);color:var(--accent-ink);font-weight:900;display:grid;place-items:center;
+    font-size:16px;border:2px solid var(--bg);cursor:pointer;font-family:inherit;padding:0;z-index:1}
+  body:not(.no-motion) .grid>*:nth-child(4n+2) .tool{animation-delay:.03s}
+  body:not(.no-motion) .grid>*:nth-child(4n+3) .tool{animation-delay:.06s}
+  body:not(.no-motion) .grid>*:nth-child(4n) .tool{animation-delay:.09s}
+  body:not(.no-motion) .grid>*:nth-child(n+5) .tool{animation-delay:.12s}
+  .mini-actions{display:flex;gap:8px;padding:4px 20px 0;flex-wrap:wrap}
+  .mini-btn{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:999px;
+    padding:8px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .err-panel{text-align:center}
+  @media (prefers-reduced-motion:reduce){.lazy-ph i{animation:none!important}}
 </style>
 </head>
 <body>
+<div id="offlineBar" class="offline-bar" role="status" aria-live="polite" hidden>📴 You are offline — tools &amp; games still work here. Live data retries when you are back.</div>
 
 <div class="page on" id="page-home">
   <div class="hero">
@@ -982,14 +1022,19 @@
     <div class="flame">🤖</div>
     <h1>Hi, I'm MarsAi.<br>All your tools,<br>one tap away.</h1>
     <p id="toolCount">Powerful tools in one bot 🇧🇩</p>
-    <div class="search">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="search" type="text" placeholder="Search tools" autocomplete="off">
+    <div class="search" role="search">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label class="sr-only" for="search">Search all tools and games</label>
+      <input id="search" type="search" inputmode="search" enterkeyhint="search" placeholder="Search tools"
+        autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="searchMeta" aria-keyshortcuts="/">
+      <button id="searchClear" class="search-clear" type="button" aria-label="Clear search" hidden>×</button>
     </div>
+    <p id="searchMeta" class="search-meta" role="status" aria-live="polite"></p>
+    <div id="searchHist" class="hist-chips" aria-label="Recent searches"></div>
   </div>
-  <div class="chips" id="chips"></div>
+  <div class="chips" id="chips" role="group" aria-label="Tool categories"></div>
   <div id="homeBody"></div>
-  <div class="empty" id="empty">No tool found 🥲<br>Try another search.</div>
+  <div class="empty" id="empty" role="status">No tool found 🥲<br>Try another search.</div>
   <div class="foot">Mars Ai Assistant 🔥 · Powered by #MarsAI<br>Creator: 𝗠𝗮𝗿𝘀 ♥️ · Assistant: 𝗦𝘁𝗮𝗿𝗢𝘀 🌠</div>
 </div>
 
@@ -1007,7 +1052,7 @@
     <div><h3>Theme</h3><p id="themeNow">24 popular themes · matching big icons for each — background changes with each one.</p></div></div>
   <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#f59e0b,#b45309)">🔄</div>
     <div><h3>Auto rotate</h3><p>A new theme every time you open the app. Pick one below to keep it.</p></div>
-    <button class="switch" id="autoThemeSw" aria-label="Auto rotate theme"></button></div>
+    <button class="switch" role="switch" aria-checked="false" id="autoThemeSw" aria-label="Auto rotate theme"></button></div>
   <div class="theme-grid" id="themeGrid"></div>
   <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#38bdf8,#0369a1)">🔲</div>
     <div><h3>Icon size</h3><p>Tool icons on Home — small, medium or large.</p></div></div>
@@ -1018,17 +1063,19 @@
   </div>
   <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#e2e8f0,#94a3b8)">🍎</div>
     <div><h3>iOS style</h3><p>Frosted glass, squircle icons and iOS spacing. Off = each theme's own icon shape.</p></div>
-    <button class="switch" id="iosSw" aria-label="iOS style"></button></div>
+    <button class="switch" role="switch" aria-checked="false" id="iosSw" aria-label="iOS style"></button></div>
   <div class="section"><div class="sec-head"><h2>Feel</h2></div></div>
   <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#fb923c,#c2410c)">📳</div>
     <div><h3>Haptic feedback</h3><p>Light taps when you switch and save.</p></div>
-    <button class="switch" id="hapticSw" aria-label="Haptic feedback"></button></div>
+    <button class="switch" role="switch" aria-checked="false" id="hapticSw" aria-label="Haptic feedback"></button></div>
   <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#2dd4bf,#0f766e)">✨</div>
     <div><h3>Motion</h3><p>Calmer animations when your device asks for less motion.</p></div>
-    <button class="switch" id="motionSw" aria-label="Motion"></button></div>
+    <button class="switch" role="switch" aria-checked="false" id="motionSw" aria-label="Motion"></button></div>
   <div class="section"><div class="sec-head"><h2>How it works</h2></div></div>
   <div class="panel" style="margin-top:0">
     <h3>🌐 App + Bot, no server</h3>
+    <p>Keyboard: <b>/</b> or <b>Ctrl+K</b> search · <b>Enter</b> open top result ·
+      <b>Esc</b> back · <b>Alt+1/2/3</b> Home / Saved / Settings.</p>
     <p>Games and tools run right here in the app. AI answers,
       downloads and temp mail are done by the bot and arrive in
       your bot chat — automatically, from any button you
@@ -1050,8 +1097,8 @@
 
 <div class="page" id="page-tool"></div>
 
-<nav class="nav">
-  <button class="active" data-nav="home"><span class="ic">🏠</span>Home</button>
+<nav class="nav" aria-label="Main">
+  <button class="active" data-nav="home" aria-current="page"><span class="ic">🏠</span>Home</button>
   <button data-nav="saved"><span class="ic">🔖</span>Saved</button>
   <button data-nav="settings"><span class="ic">⚙️</span>Settings</button>
 </nav>
@@ -1075,6 +1122,8 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
     this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
 }
 async function fetchT(url,ms,opts){
+  if(typeof navigator!=="undefined"&&navigator.onLine===false){
+    const e=new Error("Offline");e.offline=true;throw e;}
   ms=ms||12000;
   let r;
   if(typeof AbortController==="undefined"){r=await fetch(url,opts);}
@@ -1323,6 +1372,10 @@ function applySettings(){
   if(document.getElementById("savedBody")&&document.getElementById("savedBody").children.length&&typeof renderSaved==="function")renderSaved();
   document.getElementById("hapticSw").classList.toggle("on",settings.haptic);
   document.getElementById("motionSw").classList.toggle("on",settings.motion);
+  document.querySelectorAll(".switch").forEach(sw=>
+    sw.setAttribute("aria-checked",sw.classList.contains("on")?"true":"false"));
+  document.querySelectorAll(".theme-card").forEach(c=>
+    c.setAttribute("aria-pressed",c.dataset.themeId===t.id?"true":"false"));
 }
 function haptic(){if(settings.haptic&&tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred("light");}
 document.getElementById("autoThemeSw").onclick=()=>{
@@ -1388,8 +1441,16 @@ function showPage(name,opts){
   curPage=name;
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
   document.getElementById("page-"+name).classList.add("on");
-  document.querySelectorAll(".nav button").forEach(b=>
-    b.classList.toggle("active",b.dataset.nav===name));
+  document.querySelectorAll(".nav button").forEach(b=>{
+    b.classList.toggle("active",b.dataset.nav===name);
+    if(b.dataset.nav===name)b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");});
+  if(name!=="tool")document.title=
+    (name==="home"?"":name[0].toUpperCase()+name.slice(1)+" · ")+
+    "MarsAi — All your tools, one tap away";
+  if(document.body.classList.contains("kb")){
+    const h=document.querySelector("#page-"+name+" h1");
+    if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}
   document.body.classList.toggle("in-game",
     name==="tool"&&GAME_IDS.indexOf(curTool)>=0);
   if(name==="home")renderHome();
@@ -1439,21 +1500,37 @@ const _fab=document.querySelector(".fab");if(_fab)_fab.innerHTML=iconSVG("ai");
 const _logo=document.querySelector(".brand .logo");if(_logo)_logo.innerHTML=iconSVG("_flame");
 const _flame=document.querySelector(".hero .flame");if(_flame)_flame.innerHTML=iconSVG("ai");
 
+const _tileCache=new Map();
 function tileHTML(t,theme){
   const th=theme||curTheme();
-  const ang=120+((Math.max(0,THEMES.indexOf(th))*37)%140);
-  return `<div class="tile" data-ic="${th.ic||"emoji"}" style="background:linear-gradient(${ang}deg,${t[3]},${th.accent} 140%)"><span class="tic">${iconSVG(t[0])}</span></div>`;
+  const key=t[0]+"|"+th.id;
+  let html=_tileCache.get(key);
+  if(!html){
+    const ang=120+((Math.max(0,THEMES.indexOf(th))*37)%140);
+    html=`<div class="tile" aria-hidden="true" data-ic="${th.ic||"emoji"}" style="background:linear-gradient(${ang}deg,${t[3]},${th.accent} 140%)"><span class="tic">${iconSVG(t[0])}</span></div>`;
+    if(_tileCache.size>400)_tileCache.clear();
+    _tileCache.set(key,html);}
+  return html;
 }
 
 function tile(t,plus){
-  const b=document.createElement("button");b.className="tool";
-  b.innerHTML=`${plus?'<span class="plus">'+(isSaved(t[0])?"−":"+")+"</span>":""}
-    ${tileHTML(t)}
-    <span>${esc(t[1])}</span>`;
-  b.onclick=()=>openTool(t);
-  const p=b.querySelector(".plus");
-  if(p)p.onclick=e=>{e.stopPropagation();toggleSaved(t[0]);renderSaved();};
-  return b;
+  const wrap=document.createElement("div");wrap.className="tool-wrap";
+  const b=document.createElement("button");b.className="tool";b.type="button";
+  b.dataset.toolId=t[0];
+  b.setAttribute("aria-label","Open "+t[1]+" — "+t[4]);
+  b.innerHTML=`${tileHTML(t)}<span>${esc(t[1])}</span>`;
+  b.onclick=()=>{if(typeof query!=="undefined"&&query)rememberSearch(document.getElementById("search").value);openTool(t);};
+  wrap.appendChild(b);
+  if(plus){
+    const saved=isSaved(t[0]);
+    const p=document.createElement("button");p.className="plus";p.type="button";
+    p.textContent=saved?"−":"+";
+    p.setAttribute("aria-pressed",saved?"true":"false");
+    p.setAttribute("aria-label",(saved?"Remove ":"Save ")+t[1]+(saved?" from":" to")+" favourites");
+    p.onclick=e=>{e.stopPropagation();toggleSaved(t[0]);renderSaved();
+      if(curPage==="home")renderHome();};
+    wrap.appendChild(p);}
+  return wrap;
 }
 function popularTools(){
   const usage=store.get("usage",{});
@@ -1464,54 +1541,172 @@ function popularTools(){
 }
 function grid(list,plus){
   const g=document.createElement("div");g.className="grid";
-  list.forEach(t=>g.appendChild(tile(t,plus)));return g;
+  const frag=document.createDocumentFragment();
+  list.forEach(t=>frag.appendChild(tile(t,plus)));
+  g.appendChild(frag);return g;
 }
-function sectionEl(title,list,plus){
+const _lazyIO=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{
+  entries.forEach(en=>{if(en.isIntersecting){_lazyIO.unobserve(en.target);
+    if(en.target._materialize)en.target._materialize();}});
+},{rootMargin:"700px 0px"}):null;
+function sectionEl(title,list,plus,eager){
   const s=document.createElement("div");s.className="section";
   s.innerHTML=`<div class="sec-head"><h2>${esc(title)}</h2><span>${list.length} tools</span></div>`;
-  s.appendChild(grid(list,plus));return s;
+  let done=false;
+  const materialize=()=>{if(done)return;done=true;
+    const ph=s.querySelector(".lazy-ph");if(ph)ph.remove();
+    s.appendChild(grid(list,plus));};
+  s._materialize=materialize;
+  if(eager||!_lazyIO||list.length<=8)materialize();
+  else{
+    const ph=document.createElement("div");ph.className="lazy-ph";ph.setAttribute("aria-hidden","true");
+    ph.style.minHeight=(Math.ceil(Math.min(list.length,8)/4)*104)+"px";
+    ph.innerHTML="<i></i>".repeat(Math.min(list.length,8));
+    s.appendChild(ph);_lazyIO.observe(s);}
+  return s;
+}
+function materializeAll(root){
+  (root||document).querySelectorAll(".section").forEach(s=>{
+    if(s._materialize)s._materialize();});
 }
 
 let activeChip="All",query="";
 const chipsEl=document.getElementById("chips");
 ["All",...SECTIONS].forEach(name=>{
   const count=name==="All"?T.length:T.filter(t=>t[4]===name).length;
-  const c=document.createElement("button");
+  const c=document.createElement("button");c.type="button";
   c.className="chip"+(name==="All"?" active":"");
+  c.dataset.chip=name;
+  c.setAttribute("aria-pressed",name==="All"?"true":"false");
   c.innerHTML=`${esc(name)}<b>${count}</b>`;
   c.onclick=()=>{activeChip=name;haptic();
-    chipsEl.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));
-    c.classList.add("active");renderHome();};
+    chipsEl.querySelectorAll(".chip").forEach(x=>{
+      x.classList.toggle("active",x===c);
+      x.setAttribute("aria-pressed",x===c?"true":"false");});
+    renderHome();};
   chipsEl.appendChild(c);
 });
+/* Precomputed search index: one normalized haystack per tool, built once.
+   Ranking: exact name > name prefix > word prefix > alias > substring > fuzzy. */
+function normText(v){
+  let x=String(v||"").toLowerCase();
+  try{x=x.normalize("NFKD").replace(/[\u0300-\u036f]/g,"");}catch(e){}
+  return x.replace(/[^\p{L}\p{N}]+/gu," ").trim();
+}
+const SEARCH_INDEX=T.map(t=>({
+  t,name:normText(t[1]),id:normText(t[0]),sec:normText(t[4]),
+  alias:normText(SEARCH_ALIAS[t[0]]||""),
+  hay:normText(t[1]+" "+t[0]+" "+t[4]+" "+t[7]+" "+(t[8]||[]).join(" ")+" "+(SEARCH_ALIAS[t[0]]||""))
+}));
+function fuzzyScore(needle,hay){
+  let i=0,score=0,last=-2;
+  for(let j=0;j<hay.length&&i<needle.length;j++){
+    if(hay[j]===needle[i]){score+=(j===last+1?3:1);last=j;i++;}}
+  return i===needle.length?score:0;
+}
+function searchTools(q){
+  const words=normText(q).split(" ").filter(Boolean);
+  if(!words.length)return[];
+  const usage=store.get("usage",{}),saved=savedList(),recent=cleanIds(store.get("recent",[]));
+  const out=[];
+  SEARCH_INDEX.forEach(e=>{
+    let total=0;
+    for(const w of words){
+      let sc=0;
+      if(e.name===w)sc=120;
+      else if(e.name.startsWith(w))sc=90;
+      else if(e.id===w)sc=85;
+      else if((" "+e.name).includes(" "+w))sc=70;
+      else if(e.name.includes(w))sc=55;
+      else if((" "+e.alias).includes(" "+w))sc=45;
+      else if(e.alias.includes(w))sc=35;
+      else if(e.sec.includes(w))sc=25;
+      else if(e.hay.includes(w))sc=15;
+      else if(w.length>=3){const f=fuzzyScore(w,e.name);if(f)sc=Math.min(12,f);}
+      if(!sc)return;
+      total+=sc;
+    }
+    if(saved.includes(e.t[0]))total+=6;
+    const ri=recent.indexOf(e.t[0]);if(ri>=0)total+=Math.max(1,5-ri);
+    total+=Math.min(5,+usage[e.t[0]]||0);
+    out.push({t:e.t,score:total});
+  });
+  return out.sort((a,b)=>b.score-a.score||a.t[1].localeCompare(b.t[1])).map(x=>x.t);
+}
+function searchHistList(){
+  const h=store.get("searchHist",[]);
+  return (Array.isArray(h)?h:[]).filter(x=>typeof x==="string"&&x.trim()).slice(0,6);
+}
+function rememberSearch(q){
+  q=String(q||"").trim();if(q.length<2)return;
+  const h=[q,...searchHistList().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6);
+  store.set("searchHist",h);renderSearchHist();
+}
+function renderSearchHist(){
+  const el=document.getElementById("searchHist");if(!el)return;
+  el.innerHTML="";
+  if(query)return;
+  searchHistList().forEach(q=>{
+    const b=document.createElement("button");b.type="button";b.className="hist-chip";
+    b.textContent="↺ "+q;b.setAttribute("aria-label","Search again for "+q);
+    b.onclick=()=>{const inp=document.getElementById("search");
+      inp.value=q;query=q.trim().toLowerCase();renderHome();inp.focus();};
+    el.appendChild(b);});
+}
 let _searchRaf=0;
-document.getElementById("search").addEventListener("input",e=>{
+const searchInput=document.getElementById("search");
+searchInput.placeholder="Search all "+T.length+" tools & games";
+searchInput.addEventListener("input",e=>{
   query=e.target.value.trim().toLowerCase();
   cancelAnimationFrame(_searchRaf);
   _searchRaf=requestAnimationFrame(renderHome);});
+searchInput.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){
+    const first=searchTools(query)[0];
+    if(first){e.preventDefault();rememberSearch(searchInput.value);openTool(first);}}
+  else if(e.key==="ArrowDown"){
+    const first=document.querySelector("#homeBody .tool");
+    if(first){e.preventDefault();materializeAll(document.getElementById("homeBody"));
+      const f=document.querySelector("#homeBody .tool");if(f)f.focus();}}
+  else if(e.key==="Escape"&&query){e.preventDefault();clearSearch();}});
+function clearSearch(){
+  searchInput.value="";query="";renderHome();searchInput.focus();}
+document.getElementById("searchClear").onclick=clearSearch;
 document.getElementById("toolCount").textContent=`${T.length} powerful tools in one bot 🇧🇩`;
 
 function renderHome(){
   const body=document.getElementById("homeBody");body.innerHTML="";
-  const match=t=>{
-    if(activeChip!=="All"&&t[4]!==activeChip)return false;
-    if(!query)return true;
-    const hay=(t[1]+" "+t[0]+" "+t[4]+" "+t[7]+" "+
-      (t[8]||[]).join(" ")+" "+(SEARCH_ALIAS[t[0]]||"")).toLowerCase();
-    return query.split(/\s+/).every(w=>hay.indexOf(w)>=0);
-  };
+  const meta=document.getElementById("searchMeta");
+  const clear=document.getElementById("searchClear");
+  if(clear)clear.hidden=!query;
   let shown=0;
-  if(activeChip==="All"&&!query){
-    const recent=cleanIds(store.get("recent",[])).map(byId);
-    if(recent.length)body.appendChild(sectionEl("Jump back in",recent));
-    body.appendChild(sectionEl("Popular",popularTools()));
-    shown=T.length;
+  if(query){
+    /* Global: search ignores the category chip and ranks every tool. */
+    const results=searchTools(query);
+    shown=results.length;
+    if(meta)meta.textContent=shown?
+      shown+" result"+(shown===1?"":"s")+" for “"+searchInput.value.trim()+"” — Enter opens the first":
+      "No results for “"+searchInput.value.trim()+"”";
+    if(results.length)body.appendChild(sectionEl("Results",results,false,true));
+  }else{
+    if(meta)meta.textContent="";
+    if(activeChip==="All"){
+      const favs=savedList().map(byId);
+      if(favs.length)body.appendChild(sectionEl("★ Favourites",favs,true,true));
+      const recent=cleanIds(store.get("recent",[])).map(byId);
+      if(recent.length)body.appendChild(sectionEl("Jump back in",recent,false,true));
+      body.appendChild(sectionEl("Popular",popularTools(),false,true));
+      shown=T.length;
+      SECTIONS.forEach(sec=>{
+        const list=T.filter(t=>t[4]===sec);
+        if(list.length)body.appendChild(sectionEl(sec,list));});
+    }else{
+      const list=T.filter(t=>t[4]===activeChip);
+      if(list.length){body.appendChild(sectionEl(activeChip,list,false,true));shown=list.length;}
+    }
   }
-  SECTIONS.forEach(sec=>{
-    const list=T.filter(t=>t[4]===sec&&match(t));
-    if(list.length){body.appendChild(sectionEl(sec,list));shown+=list.length;}
-  });
   document.getElementById("empty").style.display=shown?"none":"block";
+  renderSearchHist();
 }
 
 function savedList(){return cleanIds(store.get("saved",[]));}
@@ -1535,7 +1730,20 @@ function renderSaved(){
   const toSave=POPULAR.map(byId).filter(t=>!isSaved(t[0]));
   if(toSave.length)body.appendChild(sectionEl("Popular to save",toSave,true));
   const recent=cleanIds(store.get("recent",[])).map(byId);
-  if(recent.length)body.appendChild(sectionEl("Recently opened",recent));
+  if(recent.length)body.appendChild(sectionEl("Recently opened",recent,false,true));
+  if(saved.length||recent.length){
+    const row=document.createElement("div");row.className="mini-actions";
+    if(recent.length){
+      const b=document.createElement("button");b.type="button";b.className="mini-btn";
+      b.textContent="Clear history";
+      b.onclick=()=>{store.set("recent",[]);haptic();renderSaved();};
+      row.appendChild(b);}
+    if(saved.length){
+      const b=document.createElement("button");b.type="button";b.className="mini-btn";
+      b.textContent="Clear favourites";
+      b.onclick=()=>{store.set("saved",[]);haptic();renderSaved();};
+      row.appendChild(b);}
+    body.appendChild(row);}
 }
 
 function cleanIds(list){
@@ -1561,8 +1769,9 @@ function openTool(t,opts){
   const saved=isSaved(t[0]);
   page.innerHTML=`
     <div class="tool-hero">
-      <button class="back" onclick="goBack()">← Back</button>
-      <button class="save-btn ${saved?"saved":""}" id="saveBtn">${iconSVG("_saved")}<span>${saved?"Saved":"Save"}</span></button>
+      <button class="back" type="button" aria-label="Back" onclick="goBack()">← Back</button>
+      <button class="save-btn ${saved?"saved":""}" id="saveBtn" type="button" aria-pressed="${saved?"true":"false"}"
+        aria-label="${saved?"Remove from":"Save to"} favourites">${iconSVG("_saved")}<span>${saved?"Saved":"Save"}</span></button>
       ${tileHTML(t)}
       <h1>${esc(t[1])}</h1><p>${esc(t[7])}</p>
     </div>
@@ -1573,7 +1782,9 @@ function openTool(t,opts){
     toggleSaved(t[0]);
     const now=isSaved(t[0]);
     e.currentTarget.innerHTML=iconSVG("_saved")+"<span>"+(now?"Saved":"Save")+"</span>";
-    e.target.classList.toggle("saved",now);
+    e.currentTarget.classList.toggle("saved",now);
+    e.currentTarget.setAttribute("aria-pressed",now?"true":"false");
+    e.currentTarget.setAttribute("aria-label",(now?"Remove from":"Save to")+" favourites");
   };
   const more=T.filter(x=>x[4]===t[4]&&x[0]!==t[0]).slice(0,4);
   document.getElementById("moreTools").appendChild(grid(more));
@@ -1597,10 +1808,30 @@ function openTool(t,opts){
         if(qr&&panel.contains(qr))qr.innerHTML="";
       });
     });
+  document.title=t[1]+" · MarsAi";
   showPage("tool",{restore:!!opts.restore,scroll:opts.scroll||0,prevTool:prevTool});
 }
 
+function toolErrorHTML(t){
+  return `<div class="panel err-panel" role="alert">
+    <p style="font-size:34px" aria-hidden="true">⚠️</p>
+    <p><b>${esc(t[1])} hit a snag loading.</b></p>
+    <p style="color:var(--muted)">Your other tools are fine. Retry, or go back and reopen it.</p>
+    <button class="big-btn" type="button" data-retry-tool="${esc(t[0])}">🔄 Retry</button>
+    <button class="ghost-btn" type="button" onclick="goBack()">← Back</button></div>`;
+}
 function renderToolBody(t){
+  const body=document.getElementById("toolBody");
+  try{renderToolBodyInner(t);}
+  catch(e){
+    try{if(window._gameCleanup)window._gameCleanup();}catch(_){}
+    window._gameCleanup=null;
+    if(body)body.innerHTML=toolErrorHTML(t);
+    const r=body&&body.querySelector("[data-retry-tool]");
+    if(r)r.onclick=()=>{renderToolBody(t);};
+  }
+}
+function renderToolBodyInner(t){
   const body=document.getElementById("toolBody");
   const type=t[6];
   if(BUILDERS[t[0]]){
@@ -1613,7 +1844,9 @@ function renderToolBody(t){
         <p style="font-size:34px">⚠️</p>
         <p><b>This tool hit a snag loading.</b></p>
         <p style="color:var(--muted)">Close and reopen the Mini App, or tap below to retry.</p>
-        <button class="big-btn" onclick="openToolById('${t[0]}')">🔄 Retry</button></div>`;
+        <button class="big-btn" type="button" data-retry-tool="${t[0]}">🔄 Retry</button></div>`;
+      const r=body.querySelector("[data-retry-tool]");
+      if(r)r.onclick=()=>renderToolBody(t);
     }
     return;
   }
@@ -12052,6 +12285,45 @@ BUILDERS.shark=t=>gameShell("shark",`
   </div>
   <p style="margin-top:12px;text-align:center">🐢 turtle = big points · 🪼 jellyfish sting · 💣 mines hurt · boost outruns the predator!</p>`);
 
+/* --- super upgrade: keyboard, offline notice, async error boundary --- */
+document.addEventListener("keydown",e=>{
+  if(e.key==="Tab")document.body.classList.add("kb");
+  const el=document.activeElement;
+  const typing=el&&(el.tagName==="INPUT"||el.tagName==="TEXTAREA"||el.tagName==="SELECT"||el.isContentEditable);
+  const inGame=document.body.classList.contains("in-game");
+  if((e.key==="/"&&!typing&&!inGame)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k")){
+    e.preventDefault();
+    if(curPage!=="home")showPage("home",{reset:true});
+    const inp=document.getElementById("search");
+    inp.focus();inp.select&&inp.select();return;}
+  if(e.altKey&&["1","2","3"].includes(e.key)&&!typing){
+    e.preventDefault();
+    showPage(["home","saved","settings"][+e.key-1],{reset:true});return;}
+  if(e.key==="Escape"&&!typing&&!inGame&&curPage!=="home"){
+    e.preventDefault();goBack();}
+});
+document.addEventListener("pointerdown",()=>document.body.classList.remove("kb"),{passive:true});
+function paintOffline(){
+  const off=typeof navigator!=="undefined"&&navigator.onLine===false;
+  const bar=document.getElementById("offlineBar");
+  if(bar)bar.hidden=!off;
+  document.body.classList.toggle("offline",off);
+  return off;
+}
+window.addEventListener("offline",paintOffline);
+window.addEventListener("online",()=>{paintOffline();
+  try{toast("✅ Back online");}catch(e){}});
+paintOffline();
+window.addEventListener("unhandledrejection",e=>{
+  const reason=e&&e.reason;
+  if(reason&&reason.offline)return;
+  if(curPage==="tool"&&!document.body.classList.contains("in-game")){
+    const body=document.getElementById("toolBody");
+    if(body&&!body.children.length&&curTool&&byId(curTool)){
+      body.innerHTML=toolErrorHTML(byId(curTool));
+      const r=body.querySelector("[data-retry-tool]");
+      if(r)r.onclick=()=>renderToolBody(byId(curTool));}}
+});
 applySettings();
 renderHome();
 function deepLinkId(){
