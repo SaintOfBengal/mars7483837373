@@ -4934,9 +4934,11 @@ function askInApp(q){
   const seg=document.getElementById("aiTierSeg");
   const tier=seg&&seg.querySelector("button.active")&&
     seg.querySelector("button.active").dataset.tier==="pro"?"pro":"fast";
-  sendToBot({action:"ai",question:q,tier:tier},()=>{
-    wait.textContent="🤖 Sent to bot — your answer will arrive in chat.";
-    setTimeout(()=>askAI(q,tier),600);
+  sendToBot({action:"ai",question:q,tier:tier},async()=>{
+    const ok=await askAI(q,tier);
+    if(ok){store.set("aiDraft","");wait.textContent="🤖 Sent to bot — your answer will arrive in chat.";}
+    else{store.set("aiDraft",q);const inp=document.getElementById("askInput");if(inp)inp.value=q;
+      wait.textContent="⚠️ Question too long to send itself — draft saved. Shorten it or copy it into bot chat.";}
   });
 }
 
@@ -5229,13 +5231,17 @@ function wireV4(t){
       b.innerHTML=`<span class="ic" style="background:linear-gradient(145deg,${s[1]})">${s[0]}</span>${s[2]}`;
       b.onclick=()=>askInApp(s[2]);sg.appendChild(b);
     });
+    $("askInput").value=store.get("aiDraft","");
+    $("askInput").addEventListener("input",e=>store.set("aiDraft",e.target.value));
+    const savedTier=store.get("aiTier","fast");
+    document.querySelectorAll("#aiTierSeg button").forEach(b=>b.classList.toggle("active",b.dataset.tier===savedTier));
     const send=()=>{const q=$("askInput").value.trim();
       if(!q){toast("Ask something first");return;}
       if(q.length>1200){toast("Question too long — shorten it");return;}
       $("askInput").value="";askInApp(q);};
     document.querySelectorAll("#aiTierSeg button").forEach(b=>{
       b.onclick=()=>{document.querySelectorAll("#aiTierSeg button")
-        .forEach(x=>x.classList.toggle("active",x===b));haptic();};});
+        .forEach(x=>x.classList.toggle("active",x===b));store.set("aiTier",b.dataset.tier);haptic();};});
     on("askBtn",send);
     $("askInput").addEventListener("keydown",e=>{if(e.key==="Enter")send();});
   }
@@ -5572,9 +5578,7 @@ function wireV4(t){
   }
 }
 
-function askAI(q,tier){
-  cmdOpen((tier==="pro"?"/aipro ":"/ai ")+q);
-}
+function askAI(q,tier){return cmdOpen((tier==="pro"?"/aipro ":"/ai ")+q);}
 
 function mergeLine(line){
   const a=line.filter(v=>v!==0);let gained=0;const out=[];
