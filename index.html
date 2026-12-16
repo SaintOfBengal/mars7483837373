@@ -462,6 +462,19 @@
   .seg button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;
     padding:12px 4px;border-radius:12px;cursor:pointer;font-size:14.5px}
   .seg button.active{background:var(--accent);color:var(--accent-ink)}
+  .reset-btn{display:block;width:calc(100% - 40px);margin:12px 20px 0;padding:16px;
+    border:1px solid rgba(244,63,94,.45);border-radius:20px;cursor:pointer;font:inherit;
+    font-size:16px;font-weight:800;color:#fb7185;
+    background:linear-gradient(145deg,rgba(244,63,94,.16),rgba(244,63,94,.06))}
+  .reset-btn:active{transform:scale(.98)}
+  .reset-note{color:var(--muted);font-size:13px;line-height:1.5;
+    text-align:center;padding:10px 34px 0}
+  .reset-sheet p{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0;padding:0 16px 18px}
+  .reset-actions{display:flex;gap:10px;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
+  .reset-actions button{flex:1;padding:15px;border:0;border-radius:16px;cursor:pointer;
+    font:inherit;font-size:15px;font-weight:800}
+  .reset-cancel{background:var(--card2);color:var(--text)}
+  .reset-confirm{background:linear-gradient(145deg,#f43f5e,#be123c);color:#fff}
   .center{text-align:center;padding:34px 30px 6px}
   .center .big{font-size:76px}
   .center h2{font-size:24px;margin:14px 0 8px}
@@ -998,6 +1011,10 @@
   <div class="set-row" onclick="openChannel()" style="cursor:pointer">
     <div class="ic" style="background:linear-gradient(145deg,#38bdf8,#0369a1)">📢</div>
     <div><h3>Join the channel</h3><p>Updates, help and news in N M B Universe.</p></div></div>
+  <div class="section"><div class="sec-head"><h2>Reset</h2></div></div>
+  <button class="reset-btn" id="resetBtn">↺ Reset everything</button>
+  <p class="reset-note">Clears theme, saved tools, favourites, history,
+    drafts and game scores on this device — back to default.</p>
   <div class="foot">Mars Ai Assistant 🔥 · Powered by #MarsAI</div>
 </div>
 
@@ -1309,6 +1326,35 @@ document.getElementById("iosSw").onclick=()=>{
   toast(settings.iosStyle?"🍎 iOS style on":"🎨 Theme icon shapes on");};
 document.getElementById("hapticSw").onclick=()=>{settings.haptic=!settings.haptic;saveSettings();haptic();};
 document.getElementById("motionSw").onclick=()=>{settings.motion=!settings.motion;haptic();saveSettings();};
+function resetApp(){
+  try{
+    const keys=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k&&(k.indexOf("marsai_")===0||k==="remLast"||k==="wxLast"))keys.push(k);}
+    keys.forEach(k=>localStorage.removeItem(k));
+  }catch(e){}
+  try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+  location.reload();
+}
+document.getElementById("resetBtn").onclick=()=>{
+  haptic();
+  document.querySelectorAll(".pick-ov").forEach(e=>e.remove());
+  const ov=document.createElement("div");ov.className="pick-ov";
+  ov.innerHTML=`<div class="pick-sheet reset-sheet"><div class="pick-head">
+    <h3>↺ Reset everything?</h3></div>
+    <p>Theme, saved tools, favourites, history, drafts and game scores
+      on this device will be cleared. The app goes back to its default
+      state with auto-rotating themes. This cannot be undone.</p>
+    <div class="reset-actions">
+      <button class="reset-cancel">Cancel</button>
+      <button class="reset-confirm">Reset</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  ov.querySelector(".reset-cancel").onclick=()=>ov.remove();
+  ov.querySelector(".reset-confirm").onclick=()=>{haptic();resetApp();};
+};
 
 const GAME_IDS=["snake","ludo","game2048","roadrush","brick","flappy","memory",
   "unicorn","brawl","geodash","hillclimb","shark","guitarmars","fallingmars",
