@@ -94,14 +94,14 @@
   @keyframes heroRise{from{transform:translate3d(0,5px,0) scale(1)}to{transform:translate3d(0,-8px,0) scale(1.014)}}
   @keyframes haAura{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:scale(1.05)}}
   @keyframes haGround{from{opacity:.85;transform:scaleX(1)}to{opacity:.45;transform:scaleX(.82)}}
-  .ha-m{left:51.9%;top:23.2%;width:27px;height:27px;z-index:4;display:grid;place-items:center;
+  .ha-m{left:53.5%;top:21.8%;width:22px;height:22px;z-index:4;display:grid;place-items:center;
     transform:translate(-50%,-50%)}
-  .ha-m::before{content:"";position:absolute;inset:-7px;border-radius:50%;
+  .ha-m::before{content:"";position:absolute;inset:-6px;border-radius:50%;
     background:radial-gradient(circle,rgba(255,214,110,.42),rgba(212,175,55,.16) 48%,transparent 72%)}
-  .ha-m svg{position:relative;width:25px;height:19px;overflow:visible;
+  .ha-m svg{position:relative;width:20px;height:15.2px;overflow:visible;
     filter:drop-shadow(0 0 3px rgba(255,226,150,.95)) drop-shadow(0 0 8px rgba(212,175,55,.75))}
-  @keyframes haMPulse{from{transform:translate(-50%,calc(-50% + 5px)) scale(.96);opacity:.88}
-    to{transform:translate(-50%,calc(-50% - 8px)) scale(1.05);opacity:1}}
+  @keyframes haMPulse{from{transform:translate(-50%,calc(-50% + 5px)) scale(.97);opacity:.9}
+    to{transform:translate(-50%,calc(-50% - 9.5px)) scale(1.03);opacity:1}}
   body:not(.no-motion) .ha-m{animation:haMPulse 6.5s ease-in-out infinite alternate;will-change:transform,opacity}
   body:not(.no-motion) .hero-anim img{animation:heroRise 6.5s ease-in-out infinite alternate}
   body:not(.no-motion) .ha-aura{animation:haAura 6.5s ease-in-out infinite alternate}
