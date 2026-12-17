@@ -1029,6 +1029,35 @@
     .chip,.panel,.set-row,.theme-card,.suggest button,.seg,.pick-sheet,.mini-btn,.nav,.search{background:var(--glass-strong)!important}}
   body.no-motion .scene img,body.no-motion .scene-ambient{animation:none!important}
   @media (prefers-reduced-motion:reduce){.scene img,.scene-ambient{animation:none!important;transition:none!important}}
+
+  /* 120fps perf pass: compositor-only motion, no per-frame blur/filter repaint.
+     Static scene (no drift) so backdrop blur is cached, not recomputed each frame. */
+  html{touch-action:manipulation;overscroll-behavior-y:none;scroll-behavior:auto}
+  body{background-attachment:scroll;transition:none;overscroll-behavior-y:none}
+  .scene{contain:strict}
+  .scene img{will-change:auto;transition:opacity .3s ease}
+  body:not(.no-motion) .scene img.on{animation:none}
+  .scene-ambient{display:none}
+  .panel,.set-row,.pick-sheet{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .nav{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transform:translateZ(0)}
+  .search{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transform:translateZ(0)}
+  .fab{transform:translateZ(0)}
+  .section{content-visibility:auto;contain-intrinsic-size:auto 240px}
+  .tool,.chip,.nav button,.theme-card,.mini-btn,.back,.save-btn,.seg button{touch-action:manipulation}
+  body:not(.no-motion) .page.on{animation:mbIn .14s ease-out both}
+  body:not(.no-motion) .tool{animation:none}
+  body:not(.no-motion).mb-theme .page.on{animation:none}
+  .tile,.chip,.nav button,.nav button .ic,.fab,.theme-card{transition:transform .1s ease-out}
+  body:not(.no-motion) .tool:active .tile{filter:none;transform:scale(.94)}
+  .tile{box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px var(--edge)!important}
+  .chip,.panel,.set-row,.theme-card,.suggest button,.seg,.pick-sheet,.mini-btn{box-shadow:0 6px 16px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.12)}
+  .hero h1,.hero p,.brand,.sec-head h2,.tool span,.foot{text-shadow:0 1px 6px rgba(0,0,0,.75)}
+  .hero-anim img{filter:drop-shadow(0 10px 14px rgba(0,0,0,.5));will-change:auto}
+  .logo .fire{filter:drop-shadow(0 0 6px rgba(255,120,0,.8))}
+  @keyframes sheetSpring{from{transform:translate3d(0,40px,0) scale(.985);opacity:.5}to{transform:none;opacity:1}}
+  @keyframes shimmer{0%,100%{opacity:.45}50%{opacity:.85}}
+  .chips{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  img{content-visibility:auto}
 </style>
 </head>
 <body>
@@ -1424,10 +1453,9 @@ function applySettings(){
   const t=curTheme();
   _setSceneArt(t);
   if(_lastThemeId&&_lastThemeId!==t.id&&settings.motion){
-    document.body.classList.remove("mb-theme");
-    void document.body.offsetWidth;
     document.body.classList.add("mb-theme");
-    setTimeout(()=>document.body.classList.remove("mb-theme"),460);}
+    clearTimeout(window._mbThemeT);
+    window._mbThemeT=setTimeout(()=>document.body.classList.remove("mb-theme"),320);}
   _lastThemeId=t.id;
   document.body.dataset.theme=t.id;
   document.body.dataset.pattern=t.pattern;
@@ -1449,11 +1477,6 @@ function applySettings(){
   if(iosSw)iosSw.classList.toggle("on",settings.iosStyle);
   const autoSw=document.getElementById("autoThemeSw");
   if(autoSw)autoSw.classList.toggle("on",settings.autoTheme);
-  const _hb=document.getElementById("homeBody");
-  if(_hb&&_hb.children.length&&typeof renderHome==="function"){
-    clearTimeout(window._homeRefreshT);
-    window._homeRefreshT=setTimeout(()=>{if(curPage==="home")renderHome();},480);}
-  if(document.getElementById("savedBody")&&document.getElementById("savedBody").children.length&&typeof renderSaved==="function")renderSaved();
   document.getElementById("hapticSw").classList.toggle("on",settings.haptic);
   document.getElementById("motionSw").classList.toggle("on",settings.motion);
   document.querySelectorAll(".switch").forEach(sw=>
@@ -1523,9 +1546,8 @@ function showPage(name,opts){
   if(name!=="tool"&&window._gameCleanup){try{window._gameCleanup();}catch(e){}window._gameCleanup=null;}
   if(name!=="tool")curTool=null;
   curPage=name;
-  document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
-  document.getElementById("page-"+name).classList.add("on");
-  document.querySelectorAll(".nav button").forEach(b=>{
+  (window._pages||(window._pages=document.querySelectorAll(".page"))).forEach(p=>p.classList.toggle("on",p.id==="page-"+name));
+  (window._navBtns||(window._navBtns=document.querySelectorAll(".nav button"))).forEach(b=>{
     b.classList.toggle("active",b.dataset.nav===name);
     if(b.dataset.nav===name)b.setAttribute("aria-current","page");
     else b.removeAttribute("aria-current");});
@@ -1759,8 +1781,12 @@ function clearSearch(){
 document.getElementById("searchClear").onclick=clearSearch;
 document.getElementById("toolCount").textContent=`${T.length} powerful tools in one bot 🇧🇩`;
 
+let _homeSig="";
 function renderHome(){
-  const body=document.getElementById("homeBody");body.innerHTML="";
+  const body=document.getElementById("homeBody");
+  const _sig=JSON.stringify([query,activeChip,savedList(),cleanIds(store.get("recent",[]))]);
+  if(body.children.length&&_sig===_homeSig)return;
+  _homeSig=_sig;body.innerHTML="";
   const meta=document.getElementById("searchMeta");
   const clear=document.getElementById("searchClear");
   if(clear)clear.hidden=!query;
@@ -12534,20 +12560,20 @@ window.addEventListener("unhandledrejection",e=>{
   const ctx=cv.getContext("2d");if(!ctx)return;
   let W=0,H=0,dpr=1,parts=[],rings=[],raf=0,last=0,lastTap=0;
   const reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  function size(){dpr=Math.min(1.5,window.devicePixelRatio||1);
+  function size(){dpr=1;
     W=window.innerWidth;H=window.innerHeight;
     cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);}
   size();window.addEventListener("resize",size,{passive:true});
   const R=(a,b)=>a+Math.random()*(b-a);
   function spawn(x,y,fx){
-    const n=fx.kind==="gold"?16:13;
+    const n=fx.kind==="gold"?12:9;
     for(let i=0;i<n;i++){
       const a=R(0,Math.PI*2),sp=R(.4,2.1);
       parts.push({kind:fx.kind,x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
         r:R(1.6,3.6),rot:R(0,6.28),vr:R(-.12,.12),ph:R(0,6.28),
         life:0,ttl:R(34,52),c:fx.colors[i%fx.colors.length]});}
-    if(parts.length>90)parts.splice(0,parts.length-90);
+    if(parts.length>56)parts.splice(0,parts.length-56);
     if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}
   }
   function ring(x,y,fx){rings.push({x:x,y:y,r:6,life:0,ttl:30,c:fx.colors[0],c2:fx.colors[1]});
