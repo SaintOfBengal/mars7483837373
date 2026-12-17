@@ -3792,25 +3792,46 @@ function wireTool(t){
   const $=id=>document.getElementById(id);
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
   if(t[0]==="mail"){
+    const userEl=$("mailUser"),res=$("mailRes");
+    if(res)res.setAttribute("aria-live","polite");
+    if(userEl){
+      userEl.value=store.get("mailDraft","");
+      userEl.addEventListener("input",
+        e=>store.set("mailDraft",e.target.value));
+      userEl.addEventListener("keydown",e=>{
+        if(e.key==="Enter"&&$("mailGen"))$("mailGen").click();});
+    }
+    let sending=false;
+    const run=async(cmd,sentMsg)=>{
+      if(sending)return;
+      sending=true;
+      let ok=false;
+      try{ok=await cmdOpen(cmd);}catch(e){}
+      sending=false;
+      if(ok){showRes("mailRes",sentMsg);return;}
+      showRes("mailRes","⚠️ Couldn't send that itself — "
+        +"copy the command into bot chat:");
+      if(res){
+        const b=document.createElement("button");
+        b.type="button";b.className="mini-btn";
+        b.style.marginTop="10px";
+        b.textContent="📋 Copy "+cmd.split(" ")[0]+" command";
+        b.onclick=()=>copyText(cmd);
+        res.appendChild(document.createElement("br"));
+        res.appendChild(b);
+      }
+    };
     on("mailGen",()=>{
-      const username=($("mailUser").value||"").trim();
+      const username=(userEl&&userEl.value||"").trim();
       if(username&&!/^[A-Za-z0-9][A-Za-z0-9._%+-]{0,63}$/.test(username)){
         showRes("mailRes","❌ Username: letters, numbers and . _ % + - only (no @ or spaces).");
         return;
       }
-      showRes("mailRes","✉️ Sent to bot — your mailbox will arrive in chat.");
-      sendToBot({action:"mail_new",username},()=>{
-        showRes("mailRes","✉️ Sent to bot — your mailbox will arrive in chat.");
-        cmdOpen(username?"/mail "+username:"/mail");
-      });
+      run(username?"/mail "+username:"/mail",
+        "✉️ Sent to bot — your mailbox will arrive in chat.");
     });
-    on("mailInbox",()=>{
-      showRes("mailRes","📥 Sent to bot — your inbox will arrive in chat.");
-      sendToBot({action:"mail_inbox"},()=>{
-        showRes("mailRes","📥 Sent to bot — your inbox will arrive in chat.");
-        cmdOpen("/mails");
-      });
-    });
+    on("mailInbox",()=>run("/mails",
+      "📥 Sent to bot — your inbox will arrive in chat."));
   }
   if(t[0]==="crypto"){
     const CRYPTO_Q=["USDT","BTC","ETH","BNB","SOL","XRP","DOGE","ADA","LTC","TON"];
@@ -4904,14 +4925,16 @@ BUILDERS.ai=t=>`
   <div class="section" id="aiSuggestWrap"><div class="suggest" id="suggest"></div></div>
   <div class="seg" id="aiTierSeg" style="margin:14px 20px 0">
     <button data-tier="fast" class="active">⚡ Fast</button>
-    <button data-tier="pro">🧠 Pro</button>
+    <button data-tier="pro">💎 Pro · Premium</button>
   </div>
   <div class="ask-row">
     <input class="txt" id="askInput" placeholder="Ask anything" maxlength="1200">
     <button id="askBtn" aria-label="Ask">↑</button>
   </div>
   <p style="text-align:center;color:var(--muted);font-size:13px;padding:14px 30px">
-    Bangladesh-first answers, delivered in your bot chat.
+    Answers run in your bot chat — this app has no backend,
+    so no API keys ever live here. Your draft stays saved on
+    this device until sent. 💎 Pro is Premium, approved by Mars.
     AI can be wrong — check what matters.</p>`;
 
 function chatBubble(text,mine){
@@ -4926,26 +4949,61 @@ function chatBubble(text,mine){
   if(d.scrollIntoView)d.scrollIntoView({behavior:"smooth",block:"end"});
   return d;
 }
-function askInApp(q){
+function aiActionRow(q,tier,ok){
+  const log=document.getElementById("chatLog");
+  if(!log)return;
+  const row=document.createElement("div");
+  row.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-self:flex-start";
+  const mk=(label,fn)=>{const b=document.createElement("button");
+    b.type="button";b.className="mini-btn";b.textContent=label;
+    b.onclick=fn;row.appendChild(b);};
+  if(ok){
+    mk("🔁 Ask again",()=>askInApp(q,tier));
+    if(!/\b(sources?|citations?|references?|links?|proof|evidence)\b|সূত্র|উৎস|প্রমাণ|লিংক|রেফারেন্স/i.test(q))
+      mk("🔗 With sources",()=>askInApp(q+" — with sources please",tier));
+    mk("📋 Copy question",()=>copyText(q));
+  }else{
+    mk("📋 Copy command",
+      ()=>copyText((tier==="pro"?"/aipro ":"/ai ")+q));
+    mk("🔁 Retry",()=>askInApp(q,tier));
+  }
+  log.appendChild(row);
+}
+let _aiSending=false;
+async function askInApp(q,tierOverride){
+  if(_aiSending){toast("One moment — sending your last question");return;}
   const wrap=document.getElementById("aiSuggestWrap");
   if(wrap)wrap.style.display="none";
-  chatBubble(q,true);
-  const wait=chatBubble("🤖 Sent to bot — the answer will arrive in your bot chat.",false);
   const seg=document.getElementById("aiTierSeg");
-  const tier=seg&&seg.querySelector("button.active")&&
-    seg.querySelector("button.active").dataset.tier==="pro"?"pro":"fast";
-  sendToBot({action:"ai",question:q,tier:tier},async()=>{
-    const ok=await askAI(q,tier);
-    if(ok){store.set("aiDraft","");wait.textContent="🤖 Sent to bot — your answer will arrive in chat.";}
-    else{store.set("aiDraft",q);const inp=document.getElementById("askInput");if(inp)inp.value=q;
-      wait.textContent="⚠️ Question too long to send itself — draft saved. Shorten it or copy it into bot chat.";}
-  });
+  const tier=tierOverride||(seg&&seg.querySelector("button.active")&&
+    seg.querySelector("button.active").dataset.tier==="pro"?"pro":"fast");
+  chatBubble(q,true);
+  const wait=chatBubble("🤖 Sending to bot…",false);
+  const btn=document.getElementById("askBtn");
+  _aiSending=true;
+  if(btn){btn.disabled=true;btn.style.opacity=".55";}
+  let ok=false;
+  try{ok=await askAI(q,tier);}catch(e){}
+  _aiSending=false;
+  if(btn){btn.disabled=false;btn.style.opacity="";}
+  if(ok){
+    if(store.get("aiDraft","")===q)store.set("aiDraft","");
+    wait.textContent="🤖 Sent to bot — your answer will arrive in chat.";
+  }else{
+    const inp=document.getElementById("askInput");
+    if(inp&&!inp.value)inp.value=q;
+    if(!store.get("aiDraft",""))store.set("aiDraft",q);
+    wait.textContent="⚠️ Too long to send itself — draft kept here. "
+      +"Copy the command into bot chat, or shorten it.";
+  }
+  aiActionRow(q,tier,ok);
 }
 
 BUILDERS.mail=t=>P("Your temporary inbox",`
   <label style="font-size:13px;color:var(--muted)">Username (optional)</label>
   <input class="txt" id="mailUser" placeholder="Leave empty for random" maxlength="64"
-    style="margin:6px 0 12px" autocomplete="off">
+    style="margin:6px 0 12px" autocomplete="off" autocapitalize="none"
+    autocorrect="off" spellcheck="false">
   <button class="big-btn" id="mailGen">✉️ Generate email in bot</button>
   <button class="ghost-btn" id="mailInbox" style="display:block">📥 Check my inbox in bot</button>
   ${resultBox("mailRes")}
