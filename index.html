@@ -1160,7 +1160,7 @@ function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"
 
 const T=[
 ["ai","AI Chat","🤖","#14b8a6,#0f766e","AI tools","ai","ai","⚡ 10,000+ verified instant answers, live web search for fresh news, and memory that recognises you. Bangladesh-first, Bangla or English.",["/ai latest AI news","/aipro <question>"]],
-["imagine","AI Image","🎨","#ec4899,#7c3aed","AI tools","imagine","imagine","Describe anything and AI draws it — photo, anime, art or logo. Preview right here, best quality in the bot. Bangla prompt-ও চলবে।",["/imagine a red Mars over Dhaka","/imagine --photo Dhaka street sunset"]],
+["imagine","AI Image","🎨","#ec4899,#7c3aed","AI tools","imagine","imagine","Describe anything and AI draws it — photo, anime, art or logo. Gemini / Cloudflare FLUX quality in the bot. Bangla prompt-ও চলবে।",["/imagine a red Mars over Dhaka","/imagine --photo Dhaka street sunset"]],
 ["ocr","Image to Text","🔤","#3b82f6,#1d4ed8","AI tools","ocr","ocr","Extract printed or handwritten text from a photo or screenshot using OCR. Bangla + English.",["/ocr","/ocr ben"]],
 ["speech","Speech to Text","🎙️","#a855f7,#6b21a8","AI tools","ai","speech","Turn voice messages and audio into text. Send a voice note in the bot — Bangla works too.",["Send a voice message in the bot"]],
 ["translator","Translator","🌍","#22c55e,#15803d","AI tools","ai","translator","Translate text between Bangla, English and more — right here in the app. /tr in the bot for long text.",["/tr bn Hello","/tr en <text>"]],
@@ -4977,17 +4977,11 @@ BUILDERS.imagine=t=>P("🎨 Describe your image",`
     <button data-size="wide">▭ Wide</button>
     <button data-size="tall">▯ Tall</button>
   </div>
-  <button class="big-btn" id="imgGen" style="margin-top:14px">🎨 Generate image</button>
+  <button class="big-btn" id="imgBot" style="margin-top:14px">🎨 Generate in bot</button>
   <div id="imgOut" style="text-align:center;margin-top:14px"></div>
-  <div id="imgActions" style="display:none;gap:8px;flex-wrap:wrap;margin-top:12px">
-    <button class="mini-btn" id="imgAgain">🔁 Again</button>
-    <button class="mini-btn" id="imgDl">⬇️ Download</button>
-    <button class="mini-btn" id="imgBot">🤖 Make in bot · best quality</button>
-  </div>
   <p style="margin-top:12px;color:var(--muted);font-size:13px">
-    Preview generates right here in the app (free provider, may
-    carry a small watermark). 🤖 Make in bot uses the bot's best
-    provider chain — no watermark when Cloudflare/Gemini key is set.
+    Image bot chat-এ আসবে — Gemini primary, quota শেষ হলে
+    Cloudflare FLUX fallback. App auto-close হবে না।
     💎 Premium: faster + 100/day in the bot.</p>`);
 
 function chatBubble(text,mine){
@@ -5359,11 +5353,6 @@ function wireV4(t){
 
 
   if(t[0]==="imagine"){
-    const suffix={auto:"",photo:", photorealistic, shot on iPhone, natural skin texture, realistic lighting, sharp focus",
-      anime:", anime style, vibrant colors, clean line art",
-      art:", digital painting, rich colors, dramatic lighting, highly detailed",
-      logo:", minimalist logo design, flat vector, plain background, centered"};
-    const dims={square:[1024,1024],wide:[1280,720],tall:[720,1280]};
     const pick=(segId,attr,saved)=>{
       document.querySelectorAll("#"+segId+" button").forEach(b=>{
         b.classList.toggle("active",b.dataset[attr]===saved);
@@ -5377,49 +5366,17 @@ function wireV4(t){
     inp.addEventListener("input",()=>store.set("imagineDraft",inp.value));
     const sel=(segId,attr)=>{const b=document.querySelector(
       "#"+segId+" button.active");return b?b.dataset[attr]:"auto";};
-    let busy=false,lastUrl="";
-    const gen=()=>{
-      const q=inp.value.trim();
-      if(!q){toast("Describe the image first 🎨");return;}
-      if(busy){toast("One moment — drawing your image 🎨");return;}
-      busy=true;
-      const style=sel("imgStyleSeg","style"),size=sel("imgSizeSeg","size");
-      const d=dims[size]||dims.square;
-      const seed=Math.floor(Math.random()*999999);
-      lastUrl="https://image.pollinations.ai/prompt/"+
-        encodeURIComponent(q+(suffix[style]||""))+
-        "?width="+d[0]+"&height="+d[1]+"&seed="+seed+
-        "&model=flux&nologo=true";
-      const out=$("imgOut"),act=$("imgActions");
-      act.style.display="none";
-      out.innerHTML='<p style="color:var(--muted)">🎨 Drawing… '+
-        'free provider, কয়েক সেকেন্ড লাগতে পারে</p>';
-      const img=new Image();
-      img.style.cssText="max-width:100%;border-radius:18px;"+
-        "box-shadow:0 10px 34px rgba(0,0,0,.35)";
-      img.alt=q;
-      img.onload=()=>{busy=false;out.innerHTML="";out.appendChild(img);
-        act.style.display="flex";haptic();};
-      img.onerror=()=>{busy=false;
-        out.innerHTML='<p>⚠️ Provider busy এখন — একটু পরে Again, '+
-          'অথবা 🤖 Make in bot চাপো, bot queue করে বানিয়ে দেবে।</p>';
-        act.style.display="flex";};
-      img.src=lastUrl;
-    };
-    on("imgGen",gen);
-    on("imgAgain",gen);
-    on("imgDl",async()=>{
-      if(!lastUrl){toast("Generate first 🎨");return;}
-      try{const r=await fetch(lastUrl);if(!r.ok)throw 0;
-        downloadBlob(await r.blob(),"marsai-image.jpg");
-      }catch(e){window.open(lastUrl,"_blank","noopener");}
-    });
     on("imgBot",async()=>{
       const q=inp.value.trim();
       if(!q){toast("Describe the image first 🎨");return;}
       const style=sel("imgStyleSeg","style"),size=sel("imgSizeSeg","size");
       const cmd="/imagine --"+style+" --"+size+" "+q;
-      if(!(await cmdOpen(cmd))){
+      const out=$("imgOut");
+      if(await cmdOpen(cmd)){
+        out.innerHTML='<p style="color:var(--muted)">🎨 Bot chat-এ '+
+          'image বানানো হচ্ছে — Gemini / Cloudflare FLUX, '+
+          'একটু wait করো।</p>';haptic();
+      }else{
         copyText(cmd);
         toast("📋 Command copied — paste it in bot chat");
       }
