@@ -1052,6 +1052,30 @@
   <div class="set-row"><div class="ic" style="background:linear-gradient(145deg,#2dd4bf,#0f766e)">✨</div>
     <div><h3>Ambient motion</h3><p>Slow environmental light and drift. Off keeps the full static scene.</p></div>
     <button class="switch" role="switch" aria-checked="false" id="motionSw" aria-label="Motion"></button></div>
+  <div class="section"><div class="sec-head"><h2>🧠 AI Memory &amp; Instant Answers</h2></div></div>
+  <div class="panel" style="margin-top:0">
+    <h3>⚡ Instant Answers</h3>
+    <p>10,000+ verified answers — BD law, capitals, English and
+      more — reply in a blink. Today&rsquo;s news, prices and
+      weather always live-search, so they stay fresh.</p>
+    <h3>🧠 The bot remembers you</h3>
+    <p>MarsAI recognises you and remembers your language, style
+      and topics, so it behaves your way. Your memory is private
+      to you — view or erase it anytime in the bot.</p>
+    <h3>🎓 Training Grounds</h3>
+    <p>Verified answers the bot delivers can become future
+      instant replies, reviewed by the owner. Private chats are
+      never shared into the bank.</p>
+  </div>
+  <div class="set-row" onclick="openBot('cmd_L21lbW9yeQ')" style="cursor:pointer">
+    <div class="ic" style="background:linear-gradient(145deg,#a855f7,#581c87)">🧠</div>
+    <div><h3>My memory</h3><p>See what MarsAI remembers about you (/memory).</p></div></div>
+  <div class="set-row" onclick="openBot('cmd_L2ZvcmdldA')" style="cursor:pointer">
+    <div class="ic" style="background:linear-gradient(145deg,#f43f5e,#881337)">🧹</div>
+    <div><h3>Forget me</h3><p>Erase your memory from the bot (/forget).</p></div></div>
+  <div class="set-row" onclick="openToolById('ai')" style="cursor:pointer">
+    <div class="ic" style="background:linear-gradient(145deg,#14b8a6,#0f766e)">⚡</div>
+    <div><h3>Ask AI</h3><p>Instant answers + live web search, Bangla or English.</p></div></div>
   <div class="section"><div class="sec-head"><h2>How it works</h2></div></div>
   <div class="panel" style="margin-top:0">
     <h3>🌐 App + Bot, no server</h3>
@@ -1135,7 +1159,7 @@ function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"
   .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 
 const T=[
-["ai","AI Chat","🤖","#14b8a6,#0f766e","AI tools","ai","ai","I search the web while I answer, so news and prices stay fresh. Bangladesh-first answers, in Bangla or English.",["/ai latest AI news","/aipro <question>"]],
+["ai","AI Chat","🤖","#14b8a6,#0f766e","AI tools","ai","ai","⚡ 10,000+ verified instant answers, live web search for fresh news, and memory that recognises you. Bangladesh-first, Bangla or English.",["/ai latest AI news","/aipro <question>"]],
 ["ocr","Image to Text","🔤","#3b82f6,#1d4ed8","AI tools","ocr","ocr","Extract printed or handwritten text from a photo or screenshot using OCR. Bangla + English.",["/ocr","/ocr ben"]],
 ["speech","Speech to Text","🎙️","#a855f7,#6b21a8","AI tools","ai","speech","Turn voice messages and audio into text. Send a voice note in the bot — Bangla works too.",["Send a voice message in the bot"]],
 ["translator","Translator","🌍","#22c55e,#15803d","AI tools","ai","translator","Translate text between Bangla, English and more — right here in the app. /tr in the bot for long text.",["/tr bn Hello","/tr en <text>"]],
