@@ -101,6 +101,11 @@
   body.paused .hero-anim img,body.paused .ha-aura,body.paused .ha-ground,
   body.paused .scene img{animation-play-state:paused!important}
   @media (prefers-reduced-motion:reduce){.hero-anim,.hero-anim *{animation:none!important}}
+
+  /* Theme touch effects: one canvas, transform/opacity only, no blur */
+  #touchFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}
+  body.no-motion #touchFx{display:none}
+  @media (prefers-reduced-motion:reduce){#touchFx{display:none}}
   .hero h1,.hero p{max-width:calc(100% - 108px);position:relative;z-index:2}
   .search{position:relative;z-index:2;margin-top:20px;display:flex;align-items:center;gap:10px;background:#fff;
     border-radius:18px;padding:14px 16px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
@@ -1291,6 +1296,17 @@ const THEMES=[
   {id:"valley",ic:"valley",name:"Misty Valley",icon:"🏔️",desc:"Dawn ridges · drifting mist",pattern:"scene",shape:"squircle",finish:"glass",light:false,hero:["#059669","#022c22"],accent:"#34d399"},
   {id:"volcano",ic:"volcano",name:"Volcano",icon:"🌋",desc:"Black basalt · distant lava",pattern:"scene",shape:"squircle",finish:"glass",light:false,hero:["#dc2626","#1c0505"],accent:"#f97316"},
   {id:"desert",ic:"desert",name:"Golden Desert",icon:"🏜️",desc:"Dune crest · late light",pattern:"scene",shape:"squircle",finish:"glass",light:false,hero:["#f59e0b","#451a03"],accent:"#fbbf24"}];
+
+/* 10 touch effects: 8 bound 1:1 to themes + theme-card preview ring + hero gold burst */
+const TOUCH_FX={
+  jungle:{kind:"leaf",name:"Leaf motes",colors:["#8fd694","#d9b36c","#cdeac0"]},
+  mars:{kind:"dust",name:"Red dust",colors:["#e08a5a","#b87355","#f0c8aa"]},
+  moon:{kind:"sparkle",name:"Moon sparkles",colors:["#eef2f5","#c7d2dc","#7d94a8"]},
+  ocean:{kind:"bubble",name:"Bubbles",colors:["#7fd4d9","#cfe9ee","#3d8fa8"]},
+  space:{kind:"star",name:"Star streaks",colors:["#ffffff","#d7e6ee","#7fa8bd"]},
+  valley:{kind:"petal",name:"Mist petals",colors:["#e8f0e2","#a8c3a0","#d8c9a3"]},
+  volcano:{kind:"ember",name:"Embers",colors:["#ffb37a","#e07a4a","#a63d2a"]},
+  desert:{kind:"sand",name:"Golden sand",colors:["#f3d894","#e3b96a","#b98a4a"]}};
 const _savedSettings=store.get("settings",{});
 let settings=Object.assign({haptic:true,
   motion:!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)},
@@ -1367,7 +1383,7 @@ function renderThemePicker(){
         <span class="tp-ic">${iconSVG("_flame")}</span>
         <span class="tp-icons">${["ai","weather","sports"].map(id=>tileHTML(byId(id),t)).join("")}</span></span>
       <span class="theme-meta" style="display:block"><b>${esc(t.name)}</b>
-        <small>${esc(t.desc)}</small></span></button>`).join("");
+        <small>${esc(t.desc)} · ✨ ${esc(TOUCH_FX[t.id].name)} touch</small></span></button>`).join("");
   _loadThumbs();
   grid.querySelectorAll(".theme-card").forEach(card=>card.onclick=()=>{
     settings.themeId=card.dataset.themeId;
@@ -1397,8 +1413,8 @@ function applySettings(){
   document.querySelectorAll(".theme-card").forEach(c=>
     c.classList.toggle("active",c.dataset.themeId===t.id));
   const now=document.getElementById("themeNow");
-  if(now)now.textContent=t.icon+" "+t.name+(settings.autoTheme?
-    " · auto-rotating, next open a new theme":" · tap a theme to change");
+  if(now)now.textContent=t.icon+" "+t.name+" · ✨ "+TOUCH_FX[t.id].name+" touch"+(settings.autoTheme?
+    " · auto-rotating":" · tap a theme to change");
   document.querySelectorAll("#iconSizeSeg button").forEach(b=>
     b.classList.toggle("active",b.dataset.size===settings.iconSize));
   const iosSw=document.getElementById("iosSw");
@@ -12481,6 +12497,96 @@ window.addEventListener("unhandledrejection",e=>{
       const r=body.querySelector("[data-retry-tool]");
       if(r)r.onclick=()=>renderToolBody(byId(curTool));}}
 });
+
+/* Touch FX engine: single fixed canvas, rAF only while a burst lives (~0.8s),
+   capped particles, DPR<=1.5, no filters/blur, no layout reads per frame. */
+(function(){
+  const cv=document.createElement("canvas");cv.id="touchFx";cv.setAttribute("aria-hidden","true");
+  document.body.appendChild(cv);
+  const ctx=cv.getContext("2d");if(!ctx)return;
+  let W=0,H=0,dpr=1,parts=[],rings=[],raf=0,last=0,lastTap=0;
+  const reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function size(){dpr=Math.min(1.5,window.devicePixelRatio||1);
+    W=window.innerWidth;H=window.innerHeight;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);}
+  size();window.addEventListener("resize",size,{passive:true});
+  const R=(a,b)=>a+Math.random()*(b-a);
+  function spawn(x,y,fx){
+    const n=fx.kind==="gold"?16:13;
+    for(let i=0;i<n;i++){
+      const a=R(0,Math.PI*2),sp=R(.4,2.1);
+      parts.push({kind:fx.kind,x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+        r:R(1.6,3.6),rot:R(0,6.28),vr:R(-.12,.12),ph:R(0,6.28),
+        life:0,ttl:R(34,52),c:fx.colors[i%fx.colors.length]});}
+    if(parts.length>90)parts.splice(0,parts.length-90);
+    if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}
+  }
+  function ring(x,y,fx){rings.push({x:x,y:y,r:6,life:0,ttl:30,c:fx.colors[0],c2:fx.colors[1]});
+    spawn(x,y,{kind:"sparkle",colors:fx.colors});
+    if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}}
+  function draw(p,t){
+    const k=p.life/p.ttl,al=Math.sin(Math.min(1,k)*Math.PI);
+    ctx.save();ctx.globalAlpha=al*.95;ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.fillStyle=p.c;ctx.strokeStyle=p.c;
+    if(p.kind==="leaf"||p.kind==="petal"){
+      ctx.beginPath();ctx.ellipse(0,0,p.r*1.7,p.r*.75,0,0,6.283);ctx.fill();
+    }else if(p.kind==="bubble"){
+      ctx.globalAlpha=al*.75;ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.arc(0,0,p.r*1.5,0,6.283);ctx.stroke();
+      ctx.globalAlpha=al*.9;ctx.beginPath();
+      ctx.arc(-p.r*.5,-p.r*.5,p.r*.32,0,6.283);ctx.fill();
+    }else if(p.kind==="sparkle"||p.kind==="star"||p.kind==="gold"){
+      const L=p.r*(p.kind==="gold"?3.4:2.6)*(0.75+0.25*Math.sin(t*.02+p.ph));
+      ctx.beginPath();
+      ctx.moveTo(0,-L);ctx.quadraticCurveTo(0,0,L,0);ctx.quadraticCurveTo(0,0,0,L);
+      ctx.quadraticCurveTo(0,0,-L,0);ctx.quadraticCurveTo(0,0,0,-L);ctx.fill();
+    }else if(p.kind==="dust"||p.kind==="sand"){
+      ctx.globalAlpha=al*.55;ctx.beginPath();ctx.arc(0,0,p.r*1.25,0,6.283);ctx.fill();
+    }else{ /* ember */
+      ctx.beginPath();ctx.arc(0,0,p.r*.8,0,6.283);ctx.fill();
+      ctx.globalAlpha=al*.4;ctx.beginPath();ctx.arc(0,p.r*1.6,p.r*.45,0,6.283);ctx.fill();
+    }
+    ctx.restore();
+  }
+  function frame(now){
+    raf=0;
+    const dt=Math.min(2.2,(now-last)/16.7||1);last=now;
+    ctx.clearRect(0,0,W,H);
+    for(let i=rings.length-1;i>=0;i--){const g=rings[i];g.life+=dt;g.r+=2.6*dt;
+      const k=g.life/g.ttl;
+      if(k>=1){rings.splice(i,1);continue;}
+      ctx.save();ctx.globalAlpha=(1-k)*.8;ctx.strokeStyle=g.c;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(g.x,g.y,g.r,0,6.283);ctx.stroke();
+      ctx.globalAlpha=(1-k)*.45;ctx.strokeStyle=g.c2;
+      ctx.beginPath();ctx.arc(g.x,g.y,g.r*.68,0,6.283);ctx.stroke();ctx.restore();}
+    for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life+=dt;
+      if(p.life>=p.ttl){parts.splice(i,1);continue;}
+      p.ph+=.16*dt;p.rot+=p.vr*dt;
+      if(p.kind==="bubble"||p.kind==="ember"){p.vy-=.045*dt;p.x+=Math.sin(p.ph)*.55*dt;}
+      else if(p.kind==="leaf"||p.kind==="petal"){p.vy+=.02*dt;p.vx*=.985;p.x+=Math.sin(p.ph)*.7*dt;}
+      else if(p.kind==="dust"||p.kind==="sand"){p.vx*=.94;p.vy=p.vy*.94-.012*dt;
+        const sw=.05*dt;p.x+=-p.vy*sw*8;p.y+=p.vx*sw*8;}
+      else{p.vx*=.96;p.vy*=.96;}
+      p.x+=p.vx*dt;p.y+=p.vy*dt;
+      draw(p,now);}
+    if(parts.length||rings.length)raf=requestAnimationFrame(frame);
+    else ctx.clearRect(0,0,W,H);
+  }
+  document.addEventListener("pointerdown",e=>{
+    if(reduced||!settings.motion||document.body.classList.contains("no-motion"))return;
+    if(document.body.classList.contains("in-game")||document.hidden)return;
+    const t=e.target;
+    if(t.closest("input,textarea,select,[contenteditable],.game-wrap"))return;
+    const now=performance.now();if(now-lastTap<90)return;lastTap=now;
+    const card=t.closest(".theme-card");
+    if(card&&TOUCH_FX[card.dataset.themeId]){ring(e.clientX,e.clientY,TOUCH_FX[card.dataset.themeId]);return;}
+    if(t.closest(".hero-anim")){spawn(e.clientX,e.clientY,
+      {kind:"gold",colors:["#f3d894","#d4af37","#fff3d6"]});return;}
+    spawn(e.clientX,e.clientY,TOUCH_FX[curTheme().id]||TOUCH_FX.jungle);
+  },{passive:true});
+})();
+
 applySettings();
 renderHome();
 function deepLinkId(){
