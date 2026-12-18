@@ -494,6 +494,12 @@
   .center h2{font-size:24px;margin:14px 0 8px}
   .center p{color:var(--muted);line-height:1.55;font-size:14.5px}
   .game-wrap{max-width:460px;margin:0 auto}
+  .game-wrap canvas{border-radius:18px!important;box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08),0 0 24px color-mix(in srgb,var(--accent) 22%,transparent)}
+  .game-head .score-box{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 20%,var(--card2)),var(--card2));border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+  .game-status{letter-spacing:.2px}
+  .game-btns button,.rr-controls button,.dpad button{min-height:52px;-webkit-tap-highlight-color:transparent}
+  .game-wrap button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){.game-wrap *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
   .game-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
   .score-box{background:var(--card2);border:1px solid var(--line);border-radius:14px;
     padding:8px 14px;text-align:center;min-width:84px}
@@ -1950,6 +1956,8 @@ function renderToolBodyInner(t){
       wireTool(t);
       if(typeof wireV4==="function")wireV4(t);
     }catch(e){
+      try{if(window._gameCleanup)window._gameCleanup();}catch(_){}
+      window._gameCleanup=null;
       body.innerHTML=`<div class="panel" style="text-align:center">
         <p style="font-size:34px">⚠️</p>
         <p><b>This tool hit a snag loading.</b></p>
@@ -5892,14 +5900,19 @@ function dpadHtml(prefix){
     <button data-dir="right" aria-label="Right">➡️</button></div>`;
 }
 function swipe(el,fn){
-  let x0=0,y0=0;
-  el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
-  el.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
-  el.addEventListener("touchend",e=>{
-    const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
+  let id=null,x0=0,y0=0,fired=false;
+  el.addEventListener("pointerdown",e=>{if(id!==null)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;fired=false;});
+  el.addEventListener("pointermove",e=>{
+    if(e.pointerId!==id||fired)return;
+    const dx=e.clientX-x0,dy=e.clientY-y0;
     if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+    fired=true;
     fn(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"));
-  },{passive:true});
+  });
+  const end=e=>{if(e.pointerId===id)id=null;};
+  el.addEventListener("pointerup",end);
+  el.addEventListener("pointercancel",end);
+  el.addEventListener("lostpointercapture",end);
 }
 function setGameCleanup(fn){
   if(window._gameCleanup)try{window._gameCleanup();}catch(e){}
@@ -5952,6 +5965,7 @@ function initSnake(){
   const posPool=[];
   const tickMs=()=>Math.max(78,168-Math.floor(score/10)*3);
   function hud(){
+    if(score>best){best=score;store.set("snakeBest",best);}
     if(score!==hudScore){hudScore=score;elScore.textContent=score;}
     const b=Math.max(best,score);
     if(b!==hudBest){hudBest=b;elBest.textContent=b;}
@@ -6101,7 +6115,7 @@ function init2048(){
   let grid,score,won,over;
   let best=store.get("best2048",0);
   const COLORS={2:"#3f6212",4:"#4d7c0f",8:"#b45309",16:"#c2410c",32:"#dc2626",
-    64:"#b91c1c",128:"#a16207",256:"#854d0e",512:"#713f12",1024:"#6d28d9",2048:"#22c55e"};
+    64:"#b91c1c",128:"#a16207",256:"#854d0e",512:"#713f12",1024:"#6d28d9",2048:"#22c55e",4096:"#db2777",8192:"#7c3aed",16384:"#0ea5e9"};
   function emptyCells(){
     const out=[];
     grid.forEach((row,r)=>row.forEach((v,c)=>{if(!v)out.push([r,c]);}));
@@ -6114,7 +6128,7 @@ function init2048(){
   }
   function render(){
     boardEl.innerHTML=[].concat.apply([],grid).map(v=>
-      `<div class="tile2048" style="${v?`background:${COLORS[v]||"#14532d"}`:""}">${v||""}</div>`).join("");
+      `<div class="tile2048" style="${v?`background:linear-gradient(145deg,${COLORS[v]||"#14532d"},#00000055);font-size:${v>=1024?22:v>=128?26:32}px`:""}">${v||""}</div>`).join("");
     $("score2048").textContent=score;
     $("best2048").textContent=Math.max(best,score);
   }
@@ -6128,7 +6142,7 @@ function init2048(){
     const sv=store.get("game2048Save",null);
     if(!sv||!Array.isArray(sv.grid)||sv.grid.length!==4
       ||sv.grid.some(r=>!Array.isArray(r)||r.length!==4
-        ||r.some(v=>!Number.isInteger(v)||v<0||(v>0&&(v&(v-1))!==0))))
+        ||r.some(v=>!Number.isInteger(v)||v===1||v<0||(v>0&&(v&(v-1))!==0)))||![].concat.apply([],sv.grid).some(v=>v>0))
       return false;
     grid=sv.grid.map(r=>r.slice());
     score=isFinite(+sv.score)&&+sv.score>=0?+sv.score:0;
@@ -6161,11 +6175,11 @@ function init2048(){
     score+=gained;spawn();haptic();
     if(score>best){best=score;store.set("best2048",best);}
     render();save();
+    let justWon=false;
     if(!won&&[].concat.apply([],grid).includes(2048)){
-      won=true;save();
+      won=true;justWon=true;save();
       $("status2048").textContent="🏆 2048! You win — keep going for a bigger score 🔥";
       if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred("success");
-      return;
     }
     if(!emptyCells().length){
       let any=false;
@@ -6174,7 +6188,7 @@ function init2048(){
         if(r<3&&grid[r][c]===grid[r+1][c])any=true;
       }
       if(!any){over=true;save();
-        $("status2048").textContent="💀 No moves left. Score "+score+" — tap New game";}
+        $("status2048").textContent=(justWon?"🏆 2048! ":"")+"💀 No moves left. Score "+score+" — tap New game";}
     }
   }
   document.querySelectorAll("#pad2048 button").forEach(b=>
@@ -6182,7 +6196,7 @@ function init2048(){
   swipe(boardEl,move);
   $("restart2048").onclick=()=>{haptic();reset();};
   const keyFn=e=>{
-    const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};
+    const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",W:"up",S:"down",A:"left",D:"right"};
     if(m[e.key]){e.preventDefault();move(m[e.key]);}
   };
   document.addEventListener("keydown",keyFn);
@@ -6350,7 +6364,7 @@ function initLudo(){
     }),650);
   }
   function humanMove(idx){
-    if(busy&&movable.length===0)return;
+    if(busy||over||turn!==0)return;
     if(!movable.includes(idx))return;
     busy=true;haptic();doMove(0,idx);
   }
@@ -6358,12 +6372,12 @@ function initLudo(){
     if(busy||over||turn!==0||movable.length)return;
     rollDice(()=>{
       movable=ludoMovable(state[0],dice);
-      busy=false;
       if(!movable.length){
         status("You rolled "+dice+" — no move 😅");
         render();
         later(()=>{turn=1;nextTurn();},850);
       }else{
+        busy=false;
         status("You rolled "+dice+" — tap a glowing pawn 🔴");
         render();
       }
@@ -6548,7 +6562,7 @@ function initRoadRush(){
     for(let i=cars.length-1;i>=0;i--){
       const c=cars[i];
       c.y+=c.rel*dt;
-      if(!c.counted&&c.y>player.y+10){
+      if(!c.counted&&c.y-player.y>74){
         c.counted=true;
         if(rrNearMiss(player.x,c)){
           bonus+=25;
@@ -6715,7 +6729,7 @@ function initRoadRush(){
     if(state==="ready"){begin();return;}
     if(state==="over"&&performance.now()-overAt>700){begin();return;}
     if(state==="pause"){toggleStart();return;}
-    if(state==="run"){
+    if(state==="run"||state==="count"){
       dragging=true;dragRect=cv.getBoundingClientRect();
       try{cv.setPointerCapture(e.pointerId);}catch(err){}
       player.targetX=canvasX(e);
@@ -6862,7 +6876,7 @@ function initBrick(){
         x:BX+c*(BW+2),y:BY+r*(BH+5)});
   }
   function serve(){
-    paddle.x=W/2;ball.x=W/2;ball.y=paddle.y-14;ball.vx=0;ball.vy=0;
+    dragX=null;paddle.x=W/2;ball.x=W/2;ball.y=paddle.y-14;ball.vx=0;ball.vy=0;
   }
   function hud(){
     $("brickScore").textContent=score;
@@ -6910,23 +6924,23 @@ function initBrick(){
     if(ball.x<ball.r+4){ball.x=ball.r+4;ball.vx=Math.abs(ball.vx);audio.beep(330,.05);}
     if(ball.x>W-ball.r-4){ball.x=W-ball.r-4;ball.vx=-Math.abs(ball.vx);audio.beep(330,.05);}
     if(ball.y<ball.r+34){ball.y=ball.r+34;ball.vy=Math.abs(ball.vy);audio.beep(392,.05);}
-    if(ball.vy>0&&bbCircleRect(ball.x,ball.y,ball.r,
+    if(ball.vy>0&&py+ball.r<=paddle.y+6&&bbCircleRect(ball.x,ball.y,ball.r,
         paddle.x-paddle.w/2,paddle.y,paddle.w,paddle.h)){
       const off=(ball.x-paddle.x)/(paddle.w/2),s=speed();
       ball.vx=bbPaddleVx(off,s);
       ball.vy=-Math.sqrt(Math.max(120*120,s*s-ball.vx*ball.vx));
       ball.y=paddle.y-ball.r-1;audio.beep(523,.06,"square",.05);haptic();
     }
-    for(const b of bricks){
-      if(!b.alive)continue;
-      if(bbCircleRect(ball.x,ball.y,ball.r,b.x,b.y,BW,BH)){
-        b.alive=false;score+=10+(ROWS-b.r)*2;
-        if(py+ball.r<=b.y||py-ball.r>=b.y+BH)ball.vy=-ball.vy;
-        else ball.vx=-ball.vx;
-        audio.beep(660+b.r*60,.06,"square",.05);
-        if(!bricks.some(x=>x.alive)){levelClear();return;}
-        hud();break;
-      }
+    const hitB=bricks.filter(b=>b.alive&&bbCircleRect(ball.x,ball.y,ball.r,b.x,b.y,BW,BH));
+    if(hitB.length){
+      const b=hitB[0];
+      hitB.forEach(x=>{x.alive=false;score+=10+(ROWS-x.r)*2;});
+      if(py+ball.r<=b.y||py-ball.r>=b.y+BH)ball.vy=-ball.vy;
+      else ball.vx=-ball.vx;
+      audio.beep(660+b.r*60,.06,"square",.05);
+      if(score>best){best=score;store.set("brickBest",best);}
+      if(!bricks.some(x=>x.alive)){levelClear();return;}
+      hud();
     }
     if(ball.y-ball.r>H)loseBall();
   }
@@ -6982,6 +6996,8 @@ function initBrick(){
     else if(state==="over"&&performance.now()-overAt>700)toggle();};
   const pm=e=>{if(e.buttons){e.preventDefault();dragX=canvasX(e);}};
   cv.addEventListener("pointerdown",pd);cv.addEventListener("pointermove",pm);
+  ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>
+    cv.addEventListener(ev,()=>{dragX=null;}));
   function bindHold(id,prop){
     const el=$(id),set=v=>e=>{e.preventDefault();keys[prop]=v;
       el.classList.toggle("on",v);if(v)haptic();};
@@ -6998,20 +7014,22 @@ function initBrick(){
   const keyFn=e=>{
     if(e.key==="ArrowLeft"||e.key==="a"){e.preventDefault();keys.left=true;}
     if(e.key==="ArrowRight"||e.key==="d"){e.preventDefault();keys.right=true;}
-    if(e.key===" "){e.preventDefault();toggle();}
+    if(e.key===" "){e.preventDefault();if(!e.repeat)toggle();}
   };
   const keyUp=e=>{
     if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
     if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
   };
-  const vis=()=>{if(document.hidden&&state==="run"){state="pause";hud();}};
+  const vis=()=>{keys.left=keys.right=false;dragX=null;if(document.hidden&&state==="run"){state="pause";hud();}};
   document.addEventListener("keydown",keyFn);
   document.addEventListener("keyup",keyUp);
   document.addEventListener("visibilitychange",vis);
+  window.addEventListener("blur",vis);
   setGameCleanup(()=>{if(raf)cancelAnimationFrame(raf);raf=null;
     document.removeEventListener("keydown",keyFn);
     document.removeEventListener("keyup",keyUp);
     document.removeEventListener("visibilitychange",vis);
+    window.removeEventListener("blur",vis);
     audio.close();state="ready";});
   reset();raf=requestAnimationFrame(frame);
 }
@@ -7055,7 +7073,7 @@ function initFlappy(){
     status("💥 CRASH! SCORE "+score+" — PRESS RETRY");hud();
   }
   function update(dt){
-    frameN++;
+    frameN+=dt*60;
     if(state==="ready"){bird.y=220+Math.sin(frameN*.07)*8;return;}
     if(state!=="run")return;
     const s=flStep(bird.y,bird.vy,dt);bird.y=s.y;bird.vy=s.vy;
@@ -7069,7 +7087,7 @@ function initFlappy(){
     pipes.forEach(p=>{
       p.x-=speed*dt;
       if(!p.scored&&p.x+PIPE_W<90-15){
-        p.scored=true;score++;audio.beep(988,.09,"square",.05);
+        p.scored=true;score++;if(score>best){best=score;store.set("flappyBest",best);}audio.beep(988,.09,"square",.05);
         audio.beep(1319,.14,"square",.045,.08);hud();
       }
     });
@@ -7153,11 +7171,11 @@ function initFlappy(){
     if(!audio.muted)audio.beep(880,.1);haptic();};
   const keyFn=e=>{
     if(e.key===" "||e.key==="ArrowUp"||e.key==="w"){
-      e.preventDefault();
+      e.preventDefault();if(e.repeat)return;
       if(state==="over"&&performance.now()-overAt>700){reset();flap();}
       else if(state!=="pause")flap();
     }
-    if(e.key==="p"||e.key==="P")toggle();
+    if((e.key==="p"||e.key==="P")&&(state==="run"||state==="pause"))toggle();
   };
   const vis=()=>{if(document.hidden&&state==="run"){state="pause";hud();}};
   document.addEventListener("keydown",keyFn);
@@ -7174,11 +7192,11 @@ function initMemory(){
   const $=id=>document.getElementById(id);
   const SYMS=["🚀","🍕","🎮","🐍","🏎️","🎲","🔥","🌙"];
   const audio=arcadeAudio("memoryMuted");
-  let cards=[],first=null,lock=false,moves=0,matched=0,gen=0;
+  let cards=[],first=null,lock=false,moves=0,matched=0,gen=0,flipTimer=null,baseElapsed=0;
   let startedAt=0,elapsed=0,timer=null,won=false;
   let best=store.get("memoryBest",null);
   if(!best||!isFinite(best.moves)||!isFinite(best.secs)
-    ||best.moves<0||best.secs<0)best=null;
+    ||best.moves<8||best.secs<1)best=null;
   function fmt(s){return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");}
   function hud(){
     $("memMoves").textContent=moves;
@@ -7195,6 +7213,7 @@ function initMemory(){
   function reset(){
     gen++;
     if(timer)clearInterval(timer);timer=null;
+    if(flipTimer)clearTimeout(flipTimer);flipTimer=null;baseElapsed=0;
     cards=shuffle(SYMS.concat(SYMS).map((s,i)=>({id:i,sym:s,open:false,done:false})));
     first=null;lock=false;moves=0;matched=0;elapsed=0;startedAt=0;won=false;
     grid.innerHTML=cards.map((c,i)=>
@@ -7207,8 +7226,15 @@ function initMemory(){
   }
   function startTimer(){
     startedAt=Date.now();
-    timer=setInterval(()=>{elapsed=(Date.now()-startedAt)/1000;hud();},250);
+    timer=setInterval(()=>{elapsed=baseElapsed+(Date.now()-startedAt)/1000;hud();},250);
   }
+  const visMem=()=>{
+    if(!startedAt||won)return;
+    if(document.hidden){baseElapsed+=(Date.now()-startedAt)/1000;elapsed=baseElapsed;
+      if(timer)clearInterval(timer);timer=null;}
+    else if(!timer)startTimer();
+  };
+  document.addEventListener("visibilitychange",visMem);
   function flip(i,el){
     const c=cards[i];
     if(lock||won||c.open||c.done)return;
@@ -7223,7 +7249,7 @@ function initMemory(){
       audio.beep(880,.09);audio.beep(1175,.13,"square",.045,.08);
       status("✅ MATCH! "+matched+"/16");
       if(matched===16){
-        won=true;elapsed=(Date.now()-startedAt)/1000;
+        won=true;elapsed=baseElapsed+(Date.now()-startedAt)/1000;
         if(timer)clearInterval(timer);timer=null;
         if(memBestBetter(moves,Math.floor(elapsed),best)){
           best={moves:moves,secs:Math.floor(elapsed)};
@@ -7237,7 +7263,7 @@ function initMemory(){
     }
     lock=true;audio.beep(220,.12,"square",.04);
     const g=gen;
-    setTimeout(()=>{
+    flipTimer=setTimeout(()=>{
       if(g!==gen)return;
       a.open=c.open=false;
       aEl.classList.remove("open");el.classList.remove("open");
@@ -7247,7 +7273,7 @@ function initMemory(){
   $("memRestart").onclick=()=>{haptic();reset();};
   $("memMute").onclick=()=>{audio.toggle();hud();
     if(!audio.muted)audio.beep(880,.1);haptic();};
-  setGameCleanup(()=>{if(timer)clearInterval(timer);timer=null;audio.close();});
+  setGameCleanup(()=>{gen++;if(timer)clearInterval(timer);timer=null;if(flipTimer)clearTimeout(flipTimer);document.removeEventListener("visibilitychange",visMem);audio.close();});
   reset();
 }
 
@@ -7337,7 +7363,8 @@ function initUnicorn(){
     return p;
   }
   function reset(m){
-    mode=m;state="run";distPx=0;coins=0;score=0;speed=192;mile=500;
+    mode=m;if(m==="challenge")chalIdx=Math.min(chalDone,UNI_CHALLENGES.length-1);
+    state="run";distPx=0;coins=0;score=0;speed=192;mile=500;
     vy=0;jumps=0;holding=false;magnetT=0;shake=0;toast="";noteI=0;
     platforms=[{x:-40,w:330,y:330,seed:3}];
     coinArr=[];obstacles=[];parts=[];orbs=[];
@@ -7389,9 +7416,12 @@ function initUnicorn(){
       audio.beep(760,.18,"sine",.05,0,1240);haptic();
     }
   }
-  function press(down){
-    if(down){holding=true;jump();}
-    else holding=false;
+  const pressSrc=new Set();
+  function press(down,src){
+    src=src||"key";
+    if(down){if(pressSrc.has(src))return;const first=pressSrc.size===0;
+      pressSrc.add(src);holding=true;if(first)jump();}
+    else{pressSrc.delete(src);holding=pressSrc.size>0;}
   }
   function update(dt){
     t+=dt;
@@ -7753,12 +7783,13 @@ function initUnicorn(){
     draw();
   }
   function bindHold(el){
-    const dn=e=>{e.preventDefault();press(true);};
-    const up=e=>{e.preventDefault();press(false);};
+    const dn=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}
+      press(true,"p"+e.pointerId);};
+    const up=e=>{e.preventDefault();press(false,"p"+e.pointerId);};
     el.addEventListener("pointerdown",dn);
     el.addEventListener("pointerup",up);
-    el.addEventListener("pointerleave",up);
     el.addEventListener("pointercancel",up);
+    el.addEventListener("lostpointercapture",up);
   }
   bindHold(cv);bindHold($("uniJump"));
   $("uniPlay").onclick=()=>{reset("infinity");haptic();};
@@ -7774,15 +7805,17 @@ function initUnicorn(){
     if(e.code==="KeyP"||e.code==="Escape")$("uniPause").click();
   };
   const keyUp=e=>{if(e.code==="Space"||e.code==="ArrowUp")press(false);};
-  const vis=()=>{if(document.hidden&&state==="run"){state="pause";hud();}};
+  const vis=()=>{pressSrc.clear();holding=false;if(document.hidden&&state==="run"){state="pause";hud();}};
   document.addEventListener("keydown",keyDn);
   document.addEventListener("keyup",keyUp);
   document.addEventListener("visibilitychange",vis);
+  window.addEventListener("blur",vis);
   setGameCleanup(()=>{
     if(raf)cancelAnimationFrame(raf);raf=null;
     document.removeEventListener("keydown",keyDn);
     document.removeEventListener("keyup",keyUp);
     document.removeEventListener("visibilitychange",vis);
+    window.removeEventListener("blur",vis);
     audio.close();
   });
   platforms=[{x:-30,w:300,y:330,seed:5},{x:330,w:190,y:300,seed:9}];
@@ -8018,7 +8051,7 @@ function initBrawl(){
   }
   function heroDie(){
     lives--;hud();
-    if(lives<0){state="over";continueT=9.9;hero.dead=true;
+    if(lives<=0){state="over";continueT=9.9;hero.dead=true;
       audio.beep(392,.4,"square",.05,0,196);
       audio.beep(262,.7,"square",.05,.35,131);}
     else{
@@ -8106,12 +8139,13 @@ function initBrawl(){
       hero.moving=false;return;}
     if(hero.hurtT>0){hero.hurtT-=dt;hero.moving=false;
       if(hero.hurtT<=0)hero.act="idle";return;}
-    if(hero.z>0||hero.vz!==0){
+    if((hero.act==="jump"||hero.act==="jumpkick")&&(hero.z>0||hero.vz!==0)){
       hero.z+=hero.vz*dt;hero.vz-=1150*dt;
       const dir=(keys.has("right")?1:0)-(keys.has("left")?1:0);
       if(dir)hero.face=dir;
       hero.x+=dir*118*dt;
-      if(hero.act==="jumpkick")hero.x+=hero.face*150*dt;
+      if(hero.act==="jumpkick"){hero.x+=hero.face*150*dt;hero.actT+=dt;
+        if(!hero.hitDone&&hero.actT>.05){hero.hitDone=true;heroAttackHit();}}
       if(hero.z<=0){hero.z=0;hero.vz=0;hero.act="idle";
         burst(hero.x,hero.y,["#d6d3d1","#a8a29e"],6,60);}
       hero.moving=false;
@@ -8175,7 +8209,7 @@ function initBrawl(){
       if(musicI%4===2)audio.beep(6000,.03,"square",.008);
       musicI++;}
     timeLeft-=dt;
-    if(timeLeft<=0){timeLeft=99;damageHero(999,hero.x+1,true);
+    if(timeLeft<=0){timeLeft=99;hero.invuln=0;hero.downT=0;damageHero(999,hero.x+1,true);
       popups.push({x:hero.x,y:hero.y-116,text:"TIME UP!",t:1.5,c:"#f87171"});}
     spawnQ.forEach(s=>s.delay-=dt);
     spawnQ=spawnQ.filter(s=>{
@@ -8620,13 +8654,25 @@ function packCanvas(cv,W,H){
   return {ctx,scale};
 }
 function packHold(el,down,up){
-  const d=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}down();};
-  const u=e=>{e.preventDefault();up();};
+  const active=new Set();
+  const d=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}
+    if(active.has(e.pointerId))return;active.add(e.pointerId);
+    if(active.size===1)down();};
+  const u=e=>{if(e.preventDefault)e.preventDefault();
+    if(!active.delete(e.pointerId))return;
+    if(active.size===0)up();};
+  const ctx=e=>e.preventDefault();
   el.addEventListener("pointerdown",d);
   el.addEventListener("pointerup",u);
   el.addEventListener("pointercancel",u);
-  el.addEventListener("lostpointercapture",up);
-  el.addEventListener("contextmenu",e=>e.preventDefault());
+  el.addEventListener("lostpointercapture",u);
+  el.addEventListener("contextmenu",ctx);
+  return ()=>{active.clear();
+    el.removeEventListener("pointerdown",d);
+    el.removeEventListener("pointerup",u);
+    el.removeEventListener("pointercancel",u);
+    el.removeEventListener("lostpointercapture",u);
+    el.removeEventListener("contextmenu",ctx);};
 }
 
 const GEO={speed:262,grav:2500,jump:-900,pad:-1320,ground:242,size:28};
@@ -8667,7 +8713,7 @@ function initGeo(){
   let state="ready",raf=null,lastTs=0,disposed=false;
   let x=60,y=GEO.ground-GEO.size,vy=0,rot=0,grounded=true,holding=false;
   let attempts=store.get("geoAttempts",0),best=store.get("geoBest",0);
-  let practice=false,checkpoint=60,deadT=0,particles=[],beatT=0,beatStep=0,pulse=0;
+  let practice=false,checkpoint=60,checkpointY=GEO.ground-GEO.size,deadT=0,particles=[],beatT=0,beatStep=0,pulse=0,usedOrbs=new Set();
   let hudCache="";
   const pct=()=>Math.max(0,Math.min(100,Math.floor(x/level.length*100)));
   function hud(){
@@ -8687,8 +8733,9 @@ function initGeo(){
   }
   function reset(fromCheckpoint){
     x=fromCheckpoint&&practice?checkpoint:60;
-    y=GEO.ground-GEO.size;vy=0;rot=0;grounded=true;particles=[];
-    if(!practice)checkpoint=60;
+    y=fromCheckpoint&&practice?checkpointY:GEO.ground-GEO.size;
+    vy=0;rot=0;grounded=true;particles=[];usedOrbs=new Set();
+    if(!practice){checkpoint=60;checkpointY=GEO.ground-GEO.size;}
     state="play";beatT=0;beatStep=0;hud();
   }
   function die(){
@@ -8707,8 +8754,8 @@ function initGeo(){
     if(state!=="play")return;
     if(!grounded){
       for(const o of level.orbs){
-        if(Math.abs(o.x-(x+14))<44&&Math.abs(o.y-(y+14))<52){
-          vy=GEO.jump*.92;audio.beep(880,.12,"sine",.05,0,1320);return;
+        if(!usedOrbs.has(o)&&Math.abs(o.x-(x+14))<44&&Math.abs(o.y-(y+14))<52){
+          usedOrbs.add(o);vy=GEO.jump*.92;audio.beep(880,.12,"sine",.05,0,1320);return;
         }
       }
       return;
@@ -8747,7 +8794,7 @@ function initGeo(){
       }
     }
     for(const p of level.pads){
-      if(Math.abs(p.x-(x+14))<20&&y+GEO.size>GEO.ground-16){
+      if(vy>=0&&Math.abs(p.x-(x+14))<20&&y+GEO.size>GEO.ground-16){
         vy=GEO.pad;grounded=false;audio.beep(660,.14,"sine",.05,0,1180);
       }
     }
@@ -8758,11 +8805,11 @@ function initGeo(){
     if(practice){
       const cp=Math.floor(pct()/20)*20;
       const cpX=level.length*cp/100;
-      if(cpX>checkpoint&&grounded)checkpoint=Math.max(60,cpX);
+      if(cpX>checkpoint&&grounded&&x>=cpX){checkpoint=x;checkpointY=y;}
     }
     if(pct()>best&&!practice){best=pct();store.set("geoBest",best);}
     if(x>=level.length){
-      state="win";best=100;store.set("geoBest",100);audio.jingle();
+      state="win";if(!practice){best=100;store.set("geoBest",100);}audio.jingle();
     }
     hud();
   }
@@ -8838,8 +8885,9 @@ function initGeo(){
   }
   function loop(ts){
     if(disposed)return;
-    const dt=Math.min(.033,lastTs?(ts-lastTs)/1000:.016);lastTs=ts;
-    try{update(dt);}catch(e){state="pause";}
+    const dt=Math.min(.05,lastTs?(ts-lastTs)/1000:.016);lastTs=ts;
+    try{const n=Math.max(1,Math.ceil(dt/(1/120)));
+      for(let i=0;i<n;i++)update(dt/n);}catch(e){state="pause";}
     draw(ts||0);
     raf=requestAnimationFrame(loop);
   }
@@ -8952,12 +9000,12 @@ function initHill(){
           const slope=hillSlope(wx);
           const tx=1/Math.hypot(1,slope),ty=slope*tx;
           const vt=car.vx*tx+car.vy*ty;
-          const drive=gas?620:(brake?(vt>25?-760:-420):0);
+          const drive=(gas&&car.fuel>0)?620:(brake?(vt>25?-760:-420):0);
           car.vx+=tx*drive*sdt;car.vy+=ty*drive*sdt;
           const vn=car.vx*(-ty)+car.vy*tx;
           if(vn>0){car.vx-=(-ty)*vn*.9;car.vy-=tx*vn*.9;}
           car.vx*=Math.pow(.35,sdt);
-          car.angVel+=(Math.atan(slope)-car.angle)*7*sdt;
+          car.angVel+=Math.atan2(Math.sin(Math.atan(slope)-car.angle),Math.cos(Math.atan(slope)-car.angle))*7*sdt;
           car.angVel*=Math.pow(.02,sdt);
         }
       }
@@ -8969,7 +9017,7 @@ function initHill(){
         if(brake)car.angVel+=5.2*sdt;
         car.angVel*=Math.pow(.78,sdt);
       }else if(wasAir){
-        if(Math.abs(car.airRot)>=Math.PI*1.6){
+        if(Math.abs(car.airRot)>=Math.PI*1.85){
           car.flips++;audio.jingle();
           $("hillStatus").textContent="🤸 FLIP BONUS +250!";
         }
@@ -9054,7 +9102,7 @@ function initHill(){
       ctx.strokeStyle="#a16207";ctx.lineWidth=2;ctx.stroke();
       ctx.fillStyle="#713f12";ctx.font="900 11px sans-serif";ctx.fillText("¢",cx,cy+4);
     }
-    for(let i=0;i<40;i++){
+    for(let i=Math.max(0,Math.floor((camX-2600)/6800));i<Math.floor((camX-2600)/6800)+3;i++){
       if(fuelGot.has(i))continue;
       const fx=hillFuelAt(i)-camX;if(fx<-50||fx>W+50)continue;
       const fy=hillGroundY(hillFuelAt(i))-camY;
@@ -9440,7 +9488,8 @@ function initShark(){
   };
   cv.addEventListener("pointerdown",e=>{
     e.preventDefault();
-    if(state==="ready"||state==="over"){reset();return;}
+    if(state==="ready"||state==="over")reset();
+    if(joy&&joy.id>=0)return;
     const p=toLocal(e);
     joy={ox:p.x,oy:p.y,dx:0,dy:0,id:e.pointerId};
     try{cv.setPointerCapture(e.pointerId);}catch(_){}
@@ -9471,6 +9520,7 @@ function initShark(){
     let dx=0,dy=0;
     if(keys.has("left"))dx-=1;if(keys.has("right"))dx+=1;
     if(keys.has("up"))dy-=1;if(keys.has("down"))dy+=1;
+    if(joy&&joy.id>=0)return;
     joy=(dx||dy)?{ox:W/2,oy:H-70,dx,dy,id:-1}:null;
   };
   const keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down",
@@ -9549,7 +9599,7 @@ function initGuitar(){
   let state="ready",raf=null,lastTs=0,disposed=false,diff="easy";
   let best=store.get("guitarBest",0);
   let notes=[],songTime=0,songLen=1,beatLen=.45,nextBeat=0;
-  let score=0,combo=0,maxCombo=0,rock=50,hits=0,misses=0;
+  let score=0,combo=0,maxCombo=0,rock=50,hits=0,misses=0,holdFrac=0;
   let judge="",judgeT=0,held=[false,false,false,false],flash=[0,0,0,0];
   let hudCache="",crowdPh=0;
   const mult=()=>Math.min(4,1+Math.floor(combo/10));
@@ -9624,7 +9674,7 @@ function initGuitar(){
     for(const n of notes){
       if(n.lane===i&&n.holding&&!n.done){
         if(songTime<n.t+n.hold-.12){
-          n.holding=false;n.done=true;combo=0;
+          n.holding=false;n.done=true;combo=0;hits=Math.max(0,hits-1);misses++;
           judge="DROPPED 💨";judgeT=.7;rock=Math.max(0,rock-4);
           if(rock<=0)endSong(false);
           hud();
@@ -9653,7 +9703,7 @@ function initGuitar(){
       if(n.done||n.missed)continue;
       if(n.holding){
         if(held[n.lane]){
-          score+=Math.round(90*dt)*mult();
+          holdFrac+=90*dt*mult();score+=Math.floor(holdFrac);holdFrac-=Math.floor(holdFrac);
           rock=Math.min(100,rock+dt*2);
           if(songTime>=n.t+n.hold){n.holding=false;n.done=true;
             judge="SUSTAIN! 🎸";judgeT=.6;hud();}
@@ -9843,13 +9893,13 @@ function initFalling(){
   const PY=150;
   let state="ready",raf=null,lastTs=0,disposed=false;
   let best=store.get("fallBest",0);
-  let px=200,vx=0,tilt=0,depth=0,score=0,coins=0,hearts=3,invuln=0;
+  let px=200,vx=0,tilt=0,depth=0,score=0,scoreFrac=0,coins=0,hearts=3,invuln=0;
   let obs=[],spawnT=0,scroll=0,wind=[],dragX=null,keys={};
   let hudCache="",whistleT=0,kickPh=0;
   const R=(a,b)=>a+Math.random()*(b-a);
   for(let i=0;i<26;i++)wind.push({x:R(30,370),y:R(0,H),l:R(14,34)});
   function reset(){
-    px=200;vx=0;depth=0;score=0;coins=0;hearts=3;invuln=0;
+    px=200;vx=0;depth=0;score=0;scoreFrac=0;coins=0;hearts=3;invuln=0;
     obs=[];spawnT=.7;scroll=0;state="play";hud();
   }
   function hud(){
@@ -9910,7 +9960,7 @@ function initFalling(){
     kickPh+=dt*11;
     const speed=250+Math.min(300,depth*1.15);
     depth+=speed*dt/46;scroll+=speed*dt;
-    score+=Math.round(dt*10);
+    scoreFrac+=dt*10;score+=Math.floor(scoreFrac);scoreFrac-=Math.floor(scoreFrac);
     invuln=Math.max(0,invuln-dt);
     whistleT-=dt;
     if(whistleT<=0){whistleT=2.6;
@@ -10210,7 +10260,7 @@ function initBoxing(){
   }
   function attack(att,def,kind,isPlayer){
     if(state!=="play"||att.anim==="punch"||att.anim==="hook"||
-       att.anim==="hurt"||att.dodgeT>0)return false;
+       att.anim==="hurt"||att.dodgeT>0||att.blockT>0)return false;
     const cost=kind==="hook"?18:8;
     if(att.stam<4)return false;
     att.tired=att.stam<cost;
@@ -10221,6 +10271,7 @@ function initBoxing(){
     return true;
   }
   function landHit(att,def,kind,isPlayer){
+    if(state!=="play")return;
     if(def.dodgeT>0){
       banner="💨 DODGED!";bannerT=.7;
       audio.beep(900,.12,"sine",.03,0,1400);return;
@@ -10308,7 +10359,7 @@ function initBoxing(){
     if(state!=="play")return;
     timer-=dt;
     if(timer<=0){timer=0;
-      startKO(P.hp/E.maxHp>=E.hp/E.maxHp&&P.hp>=E.hp?"P":"E");
+      startKO(P.hp/P.maxHp>=E.hp/E.maxHp?"P":"E");
       banner="⏱️ TIME! Decision!";bannerT=1.4;return;}
     aiThink(dt);
     stepFighter(P,dt);stepFighter(E,dt);
@@ -10506,7 +10557,7 @@ function initBoxing(){
   bindHold("boxJab",()=>attack(P,E,"punch",true));
   bindHold("boxHook",()=>attack(P,E,"hook",true));
   bindHold("boxBlock",()=>{if(state==="play")P.blockT=.65;});
-  bindHold("boxDodge",()=>{if(state==="play"&&P.dodgeT<=0)P.dodgeT=.42;});
+  bindHold("boxDodge",()=>{if(state==="play"&&P.dodgeT<=0&&P.stam>=12){P.stam-=12;P.dodgeT=.42;}});
   const keyDown=e=>{
     const k=(e.key||"").toLowerCase();
     if(k==="j")attack(P,E,"punch",true);
@@ -10700,7 +10751,7 @@ function initDoodle(){
       if(P.ammo<=0){P.reload=.9;audio.beep(300,.12,"square",.03);}
       else{
         P.ammo--;P.fireT=.14;
-        bullets.push({x:P.x+20*P.face,y:P.y-40,vx:560*P.face});
+        bullets.push({x:P.x+20*P.face,y:Math.max(GROUND-52,P.y-40),vx:560*P.face});
         audio.beep(1500+Math.random()*500,.045,"sawtooth",.02,0,500);
         hud();
       }
@@ -10729,12 +10780,12 @@ function initDoodle(){
           e.fireT=e.type==="tank"?1.5:1.7+Math.random()*.7;
           const n=e.type==="tank"?3:1;
           for(let i=0;i<n;i++)
-            eBullets.push({x:e.x-24,y:e.y-(e.type==="tank"?42:40),
-              vx:-330,vy:(i-(n-1)/2)*46,dmg:e.dmg});
+            eBullets.push({x:e.x+24*Math.sign(dx||-1),y:e.y-(e.type==="tank"?42:40),
+              vx:330*Math.sign(dx||-1),vy:(i-(n-1)/2)*46,dmg:e.dmg});
           audio.beep(900,.06,"sawtooth",.016,0,350);
         }else if(e.type==="grenadier"){
           e.fireT=2.6+Math.random();
-          grenades.push({x:e.x-12,y:e.y-48,vx:-185,vy:-270,
+          grenades.push({x:e.x+12*Math.sign(dx||-1),y:e.y-48,vx:185*Math.sign(dx||-1),vy:-270,
             spin:0,enemy:true});
         }else if(dist<44){
           e.fireT=.85;hurtPlayer(e.dmg);
@@ -11136,11 +11187,11 @@ function initBlock(){
   function save(){
     try{store.set("blockSave",{w:bcEncode(world),inv,sel,creative,
       px:P.x,py:P.y,hp:P.hp,hunger:P.hunger,day,t:timeOfDay,
-      mined,kills,apples,bonus:bonusScore});}catch(e){}
+      mined,kills,apples,bonus:bonusScore,dead:state==="over"||P.hp<=0});}catch(e){}
   }
   function load(){
     const s=store.get("blockSave",null);
-    if(!s||typeof s!=="object")return false;
+    if(!s||typeof s!=="object"||s.dead)return false;
     const w=bcDecode(s.w);
     if(!w)return false;
     freshWorld(7);world=w;
@@ -11317,7 +11368,8 @@ function initBlock(){
     if(state!=="play")return;
     const prevT=timeOfDay;
     timeOfDay+=dt/240;
-    if(timeOfDay>=1){timeOfDay-=1;day++;
+    if(timeOfDay>=1)timeOfDay-=1;
+    if(prevT<.22&&timeOfDay>=.22){day++;
       banner="☀️ DAY "+day;bannerT=2;audio.jingle();
       P.hp=Math.min(20,P.hp+4);hud();}
     if(prevT<.72&&timeOfDay>=.72){banner="🌙 NIGHT FALLS…";bannerT=2;}
@@ -11335,7 +11387,7 @@ function initBlock(){
     }
     const fallV=P.vy;
     moveEntity(P,dt);
-    if(!creative&&P.ground&&fallV>760)hurtPlayer(4,P.x);
+    if(!creative&&P.ground&&fallV>620)hurtPlayer(4,P.x);
     P.x=Math.max(2,Math.min(BC.W*T-P.w-2,P.x));
     P.invuln=Math.max(0,P.invuln-dt);
     P.swing=Math.max(0,P.swing-dt);
@@ -11727,7 +11779,7 @@ function initTrip(){
   let state="ready",raf=null,lastTs=0,disposed=false,hudCache="";
   let best=store.get("tripBest",0);
   let position,playerX,speed,steerVis,skyOff,hillOff;
-  let timer,distM,score,checkpointAt,checkpoints,nitro,spinT;
+  let timer,distM,score,scoreFrac=0,checkpointAt,checkpoints,nitro,spinT;
   let traffic,engineT,banner,bannerT,offroad;
   const keys={left:false,right:false,brake:false,nitro:false};
   let dragX=null;
@@ -11736,11 +11788,11 @@ function initTrip(){
   }
   function reset(){
     position=0;playerX=0;speed=0;steerVis=0;
-    skyOff=0;hillOff=0;timer=42;distM=0;score=0;
+    skyOff=0;hillOff=0;timer=42;distM=0;score=0;scoreFrac=0;
     checkpointAt=1500;checkpoints=0;nitro=55;spinT=0;
     engineT=0;banner="🏁 GO!";bannerT=1.4;offroad=false;
     traffic=[];
-    for(let i=0;i<26;i++)addTraffic(18+i*17);
+    for(let i=0;i<26;i++)addTraffic(18+i*32);
     state="play";hud();
   }
   function addTraffic(segIndex){
@@ -11796,7 +11848,7 @@ function initTrip(){
     }else playerX+=steer*dx;
     steerVis+=(steer-steerVis)*Math.min(1,dt*9);
     playerX-=dx*speedPct*playerSeg.curve*.31;
-    const boosting=keys.nitro&&nitro>0&&spinT<=0;
+    const boosting=keys.nitro&&!keys.brake&&nitro>0&&spinT<=0;
     if(boosting){
       nitro=Math.max(0,nitro-dt*34);
       speed+=TRIP.maxSpeed*.62*dt;
@@ -11812,7 +11864,7 @@ function initTrip(){
     playerX=Math.max(-2.35,Math.min(2.35,playerX));
     position=(position+speed*dt)%trackLen;
     const moved=speed*dt/TRIP.segLen*14;
-    distM+=moved;score+=Math.floor(moved*speedPct*2);
+    distM+=moved;scoreFrac+=moved*speedPct*2;score+=Math.floor(scoreFrac);scoreFrac-=Math.floor(scoreFrac);
     skyOff+=playerSeg.curve*speedPct*dt*.55;
     hillOff+=playerSeg.curve*speedPct*dt*1.5;
     for(const car of traffic){
@@ -12126,9 +12178,9 @@ function initTrip(){
   };
   $("tripMute").onclick=()=>{audio.toggle();hudCache="";hud();};
   position=0;playerX=0;speed=0;steerVis=0;skyOff=0;hillOff=0;
-  timer=42;distM=0;score=0;checkpointAt=1500;checkpoints=0;
+  timer=42;distM=0;score=0;scoreFrac=0;checkpointAt=1500;checkpoints=0;
   nitro=55;spinT=0;traffic=[];banner="";bannerT=0;offroad=false;
-  for(let i=0;i<26;i++)addTraffic(18+i*17);
+  for(let i=0;i<26;i++)addTraffic(18+i*32);
   setGameCleanup(()=>{
     disposed=true;if(raf)cancelAnimationFrame(raf);raf=null;
     document.removeEventListener("keydown",keyDown);
