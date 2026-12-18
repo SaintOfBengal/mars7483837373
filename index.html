@@ -13652,19 +13652,42 @@ async function googleSync(){
   renderProfile();
 }
 function googleConnect(){
-  const start=()=>{
-    try{
-      const tc=google.accounts.oauth2.initTokenClient({client_id:gClientId,
-        scope:"https://www.googleapis.com/auth/youtube.readonly",
-        callback:resp=>{if(resp&&resp.access_token){gToken=resp.access_token;
-          store.set(NS+"gconnected",true);googleSync().catch(()=>toast("YouTube sync failed 🥲 Check API enabled + test user")); }
-          else toast("Google login cancelled");}});
-      tc.requestAccessToken();
-    }catch(e){toast("Google login could not start 🥲");}};
-  if(window.google&&google.accounts&&google.accounts.oauth2)start();
-  else{const sc=document.createElement("script");
-    sc.src="https://accounts.google.com/gsi/client";sc.onload=start;
-    sc.onerror=()=>toast("Google login script blocked 🥲");document.head.appendChild(sc);}
+  /* Telegram WebView kills the GIS popup: it opens as a separate in-app
+     browser tab with no opener, so after picking the account Google has
+     nowhere to post the token back and shows a blank white page.
+     Use a full-page redirect in the same view instead; Google returns to
+     this page with #access_token, parsed on load below. */
+  saveAll();clearTimeout(cloudTimer);cloudSave();
+  const state="mmg-"+Math.random().toString(36).slice(2)+Date.now().toString(36);
+  try{sessionStorage.setItem("mmgGState",state);}catch(e){}
+  store.set(NS+"gpending",state);
+  const redirectUri=location.origin+location.pathname;
+  const url="https://accounts.google.com/o/oauth2/v2/auth"
+    +"?client_id="+encodeURIComponent(gClientId)
+    +"&redirect_uri="+encodeURIComponent(redirectUri)
+    +"&response_type=token"
+    +"&scope="+encodeURIComponent("https://www.googleapis.com/auth/youtube.readonly")
+    +"&include_granted_scopes=true&prompt=select_account"
+    +"&state="+encodeURIComponent(state);
+  toast("🔴 Opening Google login…");
+  setTimeout(()=>{location.href=url;},250);
+}
+function googleReturn(){
+  const h=location.hash||"";
+  if(h.indexOf("access_token=")<0&&h.indexOf("error=")<0)return;
+  const p=new URLSearchParams(h.replace(/^#/,""));
+  history.replaceState(null,"",location.pathname+location.search);
+  const err=p.get("error"),tok=p.get("access_token"),state=p.get("state")||"";
+  let want="";try{want=sessionStorage.getItem("mmgGState")||"";}catch(e){}
+  if(!want)want=store.get(NS+"gpending","");
+  store.set(NS+"gpending","");
+  if(err){toast(err==="access_denied"
+    ?"Google blocked 🥲 Add your Gmail as Test user in Google Console"
+    :"Google login failed: "+err);return;}
+  if(!tok)return;
+  if(want&&state&&want!==state){toast("Google login state mismatch — try again 🥲");return;}
+  gToken=tok;store.set(NS+"gconnected",true);
+  setTimeout(()=>googleSync().catch(()=>toast("YouTube sync failed 🥲 Check API enabled + test user")),900);
 }
 function renderProfile(){
   const u=ME||{};
@@ -13854,6 +13877,7 @@ window.initMMG=function(){
     if(e.code==="Space"&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();togglePlay();}
     if(e.key==="Escape"){closeMenu();closeSheet();}});
   renderHome();
+  googleReturn();
 };
 initMMG();
 window.MMG={playList,fetchSongs,renderLibrary,openSheet,parseImport,
