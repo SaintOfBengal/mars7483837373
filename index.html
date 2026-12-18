@@ -7,6 +7,9 @@
 <meta name="description" content="Mars Ai Assistant — 65 tools and 18 games in one Telegram Mini App.">
 <meta name="theme-color" content="#1e1e2e">
 <meta name="color-scheme" content="dark light">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1187,7 +1190,7 @@ body:not(.no-motion) .mg-sheet.on{animation:mgUp .32s cubic-bezier(.22,1,.36,1)}
 @keyframes mgUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
 .mg-np-top{display:flex;align-items:center;justify-content:space-between;color:#e8d9a8;font-weight:800}
 .mg-iconbtn{background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.3);color:#f5d67b;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:18px}
-#mgYtWrap{position:fixed;right:0;bottom:0;z-index:1;width:200px;height:200px;overflow:hidden;display:none;background:#000;opacity:.01;pointer-events:none;transform:scale(.01);transform-origin:100% 100%}#mgYtWrap.on{display:block}#mgYtWrap iframe{width:100%;height:100%;border:0;pointer-events:none}.mg-ytbadge{display:inline-block;background:#ff0033;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:900;letter-spacing:.5px}.mg-art{width:min(78vw,340px);aspect-ratio:1;margin:26px auto 8px;display:block;border-radius:28px;object-fit:cover;box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 0 1px rgba(212,175,55,.35),0 0 70px rgba(212,175,55,.22)}
+#mgYtWrap{position:fixed!important;right:0!important;bottom:0!important;left:auto!important;top:auto!important;z-index:0!important;width:200px!important;height:200px!important;max-width:200px!important;max-height:200px!important;overflow:hidden!important;display:none!important;background:#000;opacity:.01!important;pointer-events:none!important;transform:scale(.01)!important;transform-origin:100% 100%!important;clip-path:inset(49%)!important}#mgYtWrap.on{display:block!important}#mgYtWrap iframe{width:200px!important;height:200px!important;border:0!important;pointer-events:none!important}.mg-ytbadge{display:inline-block;background:#ff0033;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:900;letter-spacing:.5px}.mg-art{width:min(78vw,340px);aspect-ratio:1;margin:26px auto 8px;display:block;border-radius:28px;object-fit:cover;box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 0 1px rgba(212,175,55,.35),0 0 70px rgba(212,175,55,.22)}
 .mg-np-title{text-align:center;margin-top:18px}
 .mg-np-title h2{font-size:29px;line-height:1.12}
 .mg-np-title p{color:#cbb26a;margin-top:5px;font-weight:600}
@@ -13103,14 +13106,50 @@ const realAudio=new Audio();realAudio.preload="auto";realAudio.setAttribute("pla
 realAudio.style.display="none";document.body.appendChild(realAudio);
 realAudio.crossOrigin="anonymous";realAudio.volume=1;
 let ytPlayer=null,ytReady=false,ytMode=false,ytState=-1,ytPending=null,ytPoll=0,ytEndedFor="";
+let streamMode=false,playToken=0,bgRetryAt=0;const streamCache=new Map();
+const PIPED=["https://pipedapi.adminforge.de","https://api.piped.yt",
+  "https://pipedapi.drgns.space","https://piped-api.garudalinux.org",
+  "https://pipedapi.kavin.rocks"];
 const audioHandlers={};
 function emitAudio(ev){(audioHandlers[ev]||[]).slice().forEach(f=>{try{f();}catch(e){}});}
 ["play","pause","ended","error","timeupdate","loadedmetadata","seeked"].forEach(ev=>
   realAudio.addEventListener(ev,()=>{if(!ytMode)emitAudio(ev);}));
+function hideYtWrap(w){w=w||$("mgYtWrap");if(!w)return w;
+  /* inline !important: stale cached CSS can never resurrect the overlay */
+  const st=w.style,imp=(k,v)=>st.setProperty(k,v,"important");
+  imp("position","fixed");imp("right","0");imp("bottom","0");imp("left","auto");
+  imp("top","auto");imp("z-index","0");imp("width","200px");imp("height","200px");
+  imp("max-width","200px");imp("max-height","200px");imp("overflow","hidden");
+  imp("opacity",".01");imp("pointer-events","none");imp("transform","scale(.01)");
+  imp("transform-origin","100% 100%");imp("clip-path","inset(49%)");
+  const f=w.querySelector("iframe");
+  if(f){f.style.setProperty("width","200px","important");
+    f.style.setProperty("height","200px","important");
+    f.style.setProperty("pointer-events","none","important");}
+  return w;}
 function ytWrapEl(){let w=$("mgYtWrap");
   if(!w){w=document.createElement("div");w.id="mgYtWrap";
     w.setAttribute("aria-hidden","true");w.innerHTML='<div id="mgYtPlayer"></div>';document.body.appendChild(w);}
-  return w;}
+  if(w.parentNode!==document.body)document.body.appendChild(w);
+  return hideYtWrap(w);}
+async function pipedStream(base,ytId){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
+  try{const r=await fetch(base+"/streams/"+encodeURIComponent(ytId),{signal:ctl.signal});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json(),list=(d.audioStreams||[]).filter(x=>x&&x.url);
+    if(!list.length)throw new Error("no audio");
+    const mp4=list.filter(x=>/mp4|m4a/i.test((x.mimeType||"")+(x.format||"")));
+    const pool=(mp4.length?mp4:list).sort((a,b)=>(b.bitrate||0)-(a.bitrate||0));
+    return pool[0].url;
+  }finally{clearTimeout(tm);}}
+function resolveStream(ytId){
+  const hit=streamCache.get(ytId);
+  if(hit&&hit.exp>Date.now())return hit.p;
+  const p=Promise.any(PIPED.map(b=>pipedStream(b,ytId)))
+    .catch(()=>null);
+  streamCache.set(ytId,{p,exp:Date.now()+3*3600*1000});
+  p.then(url=>{if(!url)streamCache.delete(ytId);});
+  return p;}
 function loadYtApi(){
   if(window.YT&&window.YT.Player)return Promise.resolve();
   if(loadYtApi.p)return loadYtApi.p;
@@ -13129,8 +13168,8 @@ async function ensureYtPlayer(){
   await new Promise((res,rej)=>{
     ytPlayer=new YT.Player("mgYtPlayer",{width:"100%",height:"100%",
       playerVars:{playsinline:1,rel:0,modestbranding:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,cc_load_policy:0},
-      events:{onReady:()=>{ytReady=true;res();},
-        onStateChange:e=>{ytState=e.data;
+      events:{onReady:()=>{ytReady=true;hideYtWrap();res();},
+        onStateChange:e=>{ytState=e.data;hideYtWrap();
           if(e.data===1)emitAudio("play");
           else if(e.data===2)emitAudio("pause");
           else if(e.data===0){const id=cur()&&cur().ytId;
@@ -13139,7 +13178,8 @@ async function ensureYtPlayer(){
     setTimeout(()=>rej(new Error("yt player timeout")),15000);});
   return ytPlayer;}
 function ytStartPoll(){clearInterval(ytPoll);
-  ytPoll=setInterval(()=>{if(ytMode&&ytState===1)emitAudio("timeupdate");},500);}
+  ytPoll=setInterval(()=>{hideYtWrap();
+    if(ytMode&&ytState===1)emitAudio("timeupdate");},500);}
 const audio={
   dataset:{fell:""},playbackRate:1,volume:1,
   addEventListener(ev,f){(audioHandlers[ev]=audioHandlers[ev]||[]).push(f);},
@@ -13151,16 +13191,33 @@ const audio={
     else realAudio.currentTime=v;emitAudio("seeked");}catch(e){}},
   get src(){return realAudio.src;},
   set src(v){realAudio.src=v||"";},
-  play(){const s=cur();
-    if(s&&s.ytId){ytMode=true;realAudio.pause();ytWrapEl().classList.add("on");
-      return ensureYtPlayer().then(p=>{
-        if(ytPending!==s.ytId){ytPending=s.ytId;p.loadVideoById(s.ytId);}
-        else p.playVideo();
-        ytStartPoll();});}
-    ytMode=false;ytPending=null;const w=$("mgYtWrap");if(w)w.classList.remove("on");
+  play(){const s=cur(),tok=++playToken;
+    if(s&&s.ytId&&audio.dataset.fell!==s.id){
+      /* direct audio first: no YT overlay, real background play, bass works.
+         Official YT iframe stays as fallback only. */
+      return resolveStream(s.ytId).then(url=>{
+        if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id)return;
+        if(url){ytMode=false;streamMode=true;ytPending=null;
+          const w=$("mgYtWrap");if(w)w.classList.remove("on");
+          if(ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
+          if(realAudio.src!==url)realAudio.src=url;
+          ensureBass();return realAudio.play();}
+        return audio.playIframe(s,tok);});}
+    if(s&&s.ytId)return audio.playIframe(s,tok);
+    ytMode=false;streamMode=false;ytPending=null;
+    const w=$("mgYtWrap");if(w)w.classList.remove("on");
     if(ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
     return realAudio.play();},
-  pause(){if(ytMode&&ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
+  playIframe(s,tok){ytMode=true;streamMode=false;realAudio.pause();
+    ytWrapEl().classList.add("on");hideYtWrap();
+    return ensureYtPlayer().then(p=>{
+      hideYtWrap();
+      if(tok!==playToken||!wantPlay)return;
+      if(ytPending!==s.ytId){ytPending=s.ytId;p.loadVideoById(s.ytId);}
+      else p.playVideo();
+      ytStartPoll();});},
+  pause(){playToken++;
+    if(ytMode&&ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
     else realAudio.pause();}
 };
 let bass=Math.min(100,Math.max(0,+store.get(NS+"bass",0)||0));
@@ -13639,7 +13696,9 @@ function playCurrent(){
   haptic();
   audio.dataset.fell="";
   if(!s.ytId)audio.src=s.url160||s.url; /* legacy saved songs */
-  wantPlay=true;if(!s.ytId)ensureBass();
+  wantPlay=true;ensureBass();
+  const nx=oi<order.length-1?queue[order[oi+1]]:null;
+  if(nx&&nx.ytId)resolveStream(nx.ytId); /* prefetch: gapless-ish next */
   const pr=audio.play();
   if(pr&&pr.catch)pr.catch(()=>{if(seq!==playSeq)return;
     if(!s.ytId&&audio.src!==s.url96&&s.url96){audio.src=s.url96;audio.play().catch(()=>{});}
@@ -13734,7 +13793,7 @@ function updateSheet(){
    +'<button class="mg-round big" id="mgPlay" aria-label="Play or pause">'+(audio.paused?svg.play:svg.pause)+'</button>'
    +'<button class="mg-iconbtn" id="mgNext" aria-label="Next">'+svg.next+'</button>'
    +'<button class="mg-iconbtn'+(repeat?" act":"")+'" id="mgRepeat" aria-label="Repeat">'+svg.repeat+(repeat===2?'<small>1</small>':"")+'</button></div>'
-   +(s.ytId?'<p class="mg-syncnote" style="text-align:center">YouTube Music · clean audio mode</p>':'<div class="mg-bass"><span class="lab">BASS</span><input id="mgBass" type="range" min="0" max="100" value="'+bass+'" aria-label="Bass increaser"><b id="mgBassVal">'+bass+'%</b></div>')+'<div class="mg-actions">'
+   +'<div class="mg-bass"><span class="lab">BASS</span><input id="mgBass" type="range" min="0" max="100" value="'+bass+'" aria-label="Bass increaser"><b id="mgBassVal">'+bass+'%</b></div>'+'<div class="mg-actions">'
    +'<button id="mgLike">'+svg.heart(isLiked(s.id))+'<br>'+(isLiked(s.id)?"Liked":"Like")+'</button>'
    +'<button id="mgDownload">⬇<br>Download</button>'
    +'<button id="mgLyrics">♪<br>Lyrics</button></div>'
@@ -13770,6 +13829,9 @@ function paintProgress(){
   const wave=$("mgWave");
   if(wave){const bars=wave.children,n=Math.round(ratio*bars.length);
     for(let i=0;i<bars.length;i++)bars[i].classList.toggle("done",i<n);}
+  if(d>0&&"mediaSession" in navigator&&navigator.mediaSession.setPositionState){
+    try{navigator.mediaSession.setPositionState(
+      {duration:d,playbackRate:1,position:Math.min(t,d)});}catch(e){}}
 }
 async function showLyrics(s){
   const box=$("mgLyricsBox");if(!box)return;
@@ -14021,7 +14083,13 @@ window.initMMG=function(){
   const tryResume=()=>{if(wantPlay&&cur()&&audio.paused&&!audio.ended){
     clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(wantPlay&&audio.paused)audio.play().catch(()=>{});},350);}};
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden){saveAll();clearTimeout(cloudTimer);cloudSave();}
+    if(document.hidden){saveAll();clearTimeout(cloudTimer);cloudSave();
+      /* background: keep the media session alive, fight system pause */
+      if(wantPlay&&cur()){
+        if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
+        [400,1200,3000,7000].forEach(ms=>setTimeout(()=>{
+          if(wantPlay&&document.hidden&&audio.paused&&!audio.ended)
+            audio.play().catch(()=>{});},ms));}}
     else tryResume();});
   window.addEventListener("pageshow",tryResume);
   window.addEventListener("focus",tryResume);
@@ -14034,16 +14102,25 @@ window.initMMG=function(){
   audio.addEventListener("pause",()=>{
     if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused";
     updateMini();if($("mgSheet").classList.contains("on"))updateSheet();
-    /* system/app-switch pause: user did not ask to stop, resume on return */
-    if(wantPlay&&document.hidden){const iv=setInterval(()=>{
-      if(!wantPlay||!audio.paused){clearInterval(iv);return;}
-      if(!document.hidden){clearInterval(iv);audio.play().catch(()=>{});}},1000);
-      setTimeout(()=>clearInterval(iv),120000);}});
+    /* system/app-switch pause: user did not ask to stop.
+       Retry immediately in background, then keep watching for return. */
+    if(wantPlay&&document.hidden&&!audio.ended){
+      if(Date.now()-bgRetryAt>1500){bgRetryAt=Date.now();
+        setTimeout(()=>{if(wantPlay&&document.hidden&&audio.paused)
+          audio.play().catch(()=>{});},250);}
+      const iv=setInterval(()=>{
+        if(!wantPlay||!audio.paused){clearInterval(iv);return;}
+        if(!document.hidden){clearInterval(iv);audio.play().catch(()=>{});}},1000);
+      setTimeout(()=>clearInterval(iv),300000);}});
   audio.addEventListener("ended",()=>{errSkips=0;
     if(repeat===2){audio.currentTime=0;audio.play().catch(()=>{});}
     else advance(false);});
   audio.addEventListener("error",()=>{
     const s=cur();if(!s)return;
+    if(s.ytId&&streamMode&&audio.dataset.fell!==s.id){
+      /* direct stream died: drop cache, fall back to official player */
+      audio.dataset.fell=s.id;streamMode=false;streamCache.delete(s.ytId);
+      if(wantPlay)audio.play().catch(()=>{});return;}
     if(!s.ytId&&audio.dataset.fell!==s.id){audio.dataset.fell=s.id;
       const next=s.url96&&audio.src!==s.url96?s.url96:s.url;
       if(next&&next!==audio.src){audio.src=next;audio.play().catch(()=>{});return;}}
