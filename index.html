@@ -1152,7 +1152,13 @@ body:not(.no-motion) .mg-skel{animation:mgSh 1.2s linear infinite}
 .mg-profrow b{margin-left:auto;color:#fff6d8;text-align:right;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-profcard{background:var(--mpan);border:1px solid var(--mline);border-radius:22px;padding:4px 16px;margin:0 0 16px}
 .mg-pl{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:var(--mpan);border:1px solid var(--mline);margin:10px 0;cursor:pointer}
-.mg-pl .pic{width:52px;height:52px;border-radius:14px;background:linear-gradient(145deg,#f5d67b,#8a6d1f);display:grid;place-items:center;color:#1a1405;font-weight:900;font-size:22px}
+.mg-pl .pic{width:52px;height:52px;border-radius:14px;background:linear-gradient(145deg,#f5d67b,#8a6d1f);display:grid;place-items:center;color:#1a1405;font-weight:900;font-size:22px;flex:0 0 auto}
+.mg-pl img.pic{object-fit:cover}
+.mg-impsearch{width:100%;box-sizing:border-box;border:1px solid var(--mline);background:rgba(24,20,12,.7);color:#fff6d8;border-radius:16px;padding:14px 16px;font:inherit;font-size:15px;outline:none;margin:4px 0 14px}
+.mg-impsearch::placeholder{color:#a68d4b}
+.mg-loadmore{display:block;width:100%;margin:16px 0 6px;border:1px solid var(--mline);background:var(--mpan);color:var(--mg2);border-radius:16px;padding:15px;font:inherit;font-weight:900;cursor:pointer}
+body[data-mg-theme="glass"] .mg-impsearch{background:rgba(255,255,255,.72);color:#0b2e3a;border-color:rgba(3,105,161,.32)}
+body[data-mg-theme="glass"] .mg-loadmore{background:rgba(255,255,255,.68);color:#0369a1}
 #mgMini{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:60;display:none;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:22px;background:rgba(16,13,7,.92);border:1px solid var(--mline,#d4af37);backdrop-filter:blur(12px);box-shadow:0 18px 40px rgba(0,0,0,.55);color:#fff6d8;cursor:pointer}
 #mgMini.on{display:flex}
 #mgMini img{width:50px;height:50px;border-radius:14px;object-fit:cover}
@@ -13019,7 +13025,7 @@ if(window.initMMG)initMMG();
 "use strict";
 const YTM="https://ytm.vrma.dev"; /* YouTube Music catalog (CORS API) + official YT player */
 const CATS=[
- ["For you","trending songs",""],["Trending","trending songs bangladesh",""],["Bangla","bangla song","bangla"],
+ ["For you","trending songs",""],["⬇ Imported","","imported"],["Trending","trending songs bangladesh",""],["Bangla","bangla song","bangla"],
  ["Hindi","hindi song","hindi"],["Chill & Lo-fi","lofi chill",""],["Punjabi","punjabi song","punjabi"],
  ["English","english pop song","english"],["New Releases","new song",""]];
 const $=id=>document.getElementById(id);
@@ -13160,7 +13166,7 @@ function cloudSave(){
       year:x.year||"",plays:0,source:x.source||"YouTube Music"});
     const data=JSON.stringify({v:2,ts:Date.now(),liked:liked.slice(0,2500).map(slim),
       recent:recent.slice(0,60).map(slim),
-      playlists:playlists.map(pl=>({name:pl.name,songs:(pl.songs||[]).map(slim)})),
+      playlists:playlists.map(pl=>({name:pl.name,imported:!!pl.imported,importedAt:pl.importedAt||0,songs:(pl.songs||[]).map(slim)})),
       stats,theme:mgTheme,bass});
     const chunks=[];for(let i=0;i<data.length;i+=3500)chunks.push(data.slice(i,i+3500));
     chunks.forEach((c,i)=>tg.CloudStorage.setItem("mmg_lib_"+i,c,()=>{}));
@@ -13192,8 +13198,8 @@ function cloudLoad(){
       recent=union(data.recent||[],recent).slice(0,60);
       const pl={};(data.playlists||[]).concat(playlists).forEach(x=>{
         if(!x||!x.name)return;
-        if(!pl[x.name])pl[x.name]={name:x.name,songs:x.songs||[]};
-        else pl[x.name].songs=union(pl[x.name].songs,x.songs||[]);});
+        if(!pl[x.name])pl[x.name]={name:x.name,imported:!!x.imported,importedAt:x.importedAt||0,songs:x.songs||[]};
+        else{pl[x.name].songs=union(pl[x.name].songs,x.songs||[]);pl[x.name].imported=pl[x.name].imported||!!x.imported;}});
       playlists=Object.values(pl);
       if(data.stats){stats.plays=Math.max(stats.plays,data.stats.plays||0);
         stats.secs=Math.max(stats.secs,data.stats.secs||0);
@@ -13241,12 +13247,12 @@ async function fetchSongs(q,limit,lang){
     return[];
   }
 }
-function rowHTML(s,i,rank){
+function rowHTML(s,i,rank,album){
   const playing=cur()&&cur().id===s.id;
   return '<div class="mg-row'+(playing?" playing":"")+'" data-mg-play="'+i+'" role="button" tabindex="0" aria-label="Play '+esc(s.title)+'">'
    +(rank?'<div class="n">'+String(i+1).padStart(2,"0")+'</div>':"")
    +'<img loading="lazy" src="'+esc(s.imgSm||s.img)+'" alt="">'
-   +'<div class="tt"><b>'+esc(s.title)+'</b><span>'+esc(s.artist)+(s.preview?" · preview":"")+'</span></div>'
+   +'<div class="tt"><b title="'+esc(s.title)+'">'+esc(s.title)+'</b><span title="'+esc(s.artist+(s.album?" • "+s.album:""))+'">'+esc(s.artist)+(album&&s.album?' • '+esc(s.album):"")+(s.preview?" · preview":"")+'</span></div>'
    +(playing&&!audio.paused?'<div class="mg-eq"><i></i><i></i><i></i></div>':'<div class="dur">'+fmt(s.dur)+'</div>')
    +'<button class="dots" data-mg-menu="'+i+'" aria-label="Options for '+esc(s.title)+'">•••</button></div>';
 }
@@ -13304,7 +13310,91 @@ async function recommend(){
     s._sc=sc;seen.set(s.id,s);}));
   return{list:[...seen.values()].sort((a,b)=>b._sc-a._sc),seed:seeds[0]||""};
 }
+
+function isImportedPl(p){return !!(p&&(p.imported||/^imported\b/i.test(p.name||"")));}
+function importedPlaylists(){return playlists.filter(p=>isImportedPl(p)&&p.songs&&p.songs.length);}
+function importedSongs(){const seen=new Set(),out=[];
+  importedPlaylists().forEach(p=>p.songs.forEach(s=>{
+    if(s&&s.id&&!seen.has(s.id)){seen.add(s.id);out.push(s);}}));return out;}
+function goHome(){cat=0;const chips=$("mgChips");
+  if(chips)chips.querySelectorAll(".mg-chip").forEach(x=>x.classList.toggle("on",+x.dataset.mgCat===0));
+  renderHome();}
+let impSel=-1,impShown=100,impQuery="";
+function impFiltered(){
+  const pls=importedPlaylists();
+  let list=impSel>=0&&pls[impSel]?pls[impSel].songs.slice():importedSongs();
+  const q=impQuery.trim().toLowerCase();
+  if(q)list=list.filter(s=>(s.title+" "+s.artist+" "+(s.album||"")).toLowerCase().indexOf(q)>=0);
+  return list;}
+function renderImported(sel){
+  view="imported";fetchSeq++;
+  if(sel!==undefined){impSel=sel;impShown=100;impQuery="";}
+  const pls=importedPlaylists(),all=importedSongs(),list=impFiltered(),body=$("mgBody");
+  if(!all.length){
+    body.innerHTML='<div class="mg-sec"><h3>⬇ Imported songs</h3><button id="mgBackHome">Home</button></div>'
+     +'<p class="mg-empty">No imported songs yet 🎵 Import a Spotify / YouTube Music playlist and every song will live here — title, artist & album.</p>'
+     +'<button class="mg-playbtn" id="mgImpGo" type="button">⬇ Import Playlist</button>';
+    $("mgBackHome").onclick=goHome;$("mgImpGo").onclick=renderImport;return;}
+  const shown=list.slice(0,impShown);
+  body.innerHTML='<div class="mg-sec"><h3>⬇ Imported songs</h3><button id="mgBackHome">Home</button></div>'
+   +'<p class="mg-syncnote">'+all.length+' songs · '+pls.length+' imported playlist'+(pls.length>1?"s":"")
+   +' · auto-synced to your Telegram account ☁️</p>'
+   +'<div class="mg-actions"><button id="mgImpPlay">▶<br>Play all</button>'
+   +'<button id="mgImpShuffle">🔀<br>Shuffle</button>'
+   +'<button id="mgImpGo">⬇<br>Import more</button></div>'
+   +'<input class="mg-impsearch" id="mgImpSearch" type="search" placeholder="Search imported — title, artist, album" value="'+esc(impQuery)+'">'
+   +'<div class="mg-chips" style="margin-bottom:8px">'
+   +'<button class="mg-chip'+(impSel<0?" on":"")+'" data-mg-impsel="-1">All · '+all.length+'</button>'
+   +pls.map((p,i)=>'<button class="mg-chip'+(impSel===i?" on":"")+'" data-mg-impsel="'+i+'">'+esc(p.name)+' · '+p.songs.length+'</button>').join("")
+   +'</div>'
+   +(list.length?'<p class="mg-syncnote">Showing '+shown.length+' of '+list.length+' songs</p><div id="mgImpRows">'
+      +shown.map((s,i)=>rowHTML(s,i,false,true)).join("")+'</div>'
+      +(list.length>impShown?'<button class="mg-loadmore" id="mgImpMore" type="button">Load more · '+(list.length-impShown)+' left</button>':"")
+     :'<p class="mg-empty">No imported song matches “'+esc(impQuery)+'” 🥲</p>');
+  $("mgBackHome").onclick=goHome;
+  $("mgImpGo").onclick=renderImport;
+  $("mgImpPlay").onclick=()=>{if(list.length)playList(list,0);};
+  $("mgImpShuffle").onclick=()=>{if(!list.length)return;shuffle=true;playList(list,Math.floor(Math.random()*list.length));toast("🔀 Shuffle on — imported songs");};
+  body.querySelectorAll("[data-mg-impsel]").forEach(b=>b.onclick=()=>renderImported(+b.dataset.mgImpsel));
+  const inp=$("mgImpSearch");let t=0;
+  inp.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{impQuery=inp.value;impShown=100;renderImported();
+    const n=$("mgImpSearch");if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}},350);};
+  const rows=$("mgImpRows");if(rows)bindRows(list,rows);
+  const more=$("mgImpMore");if(more)more.onclick=()=>{impShown+=150;renderImported();};
+}
+function renderPlaylistDetail(p,shown){
+  view="playlist";fetchSeq++;shown=shown||100;
+  const list=p.songs||[],body=$("mgBody");
+  body.innerHTML='<div class="mg-sec"><h3>'+(isImportedPl(p)?"⬇ ":"")+esc(p.name)+'</h3><button id="mgBackLib">Library</button></div>'
+   +'<p class="mg-syncnote">'+list.length+' songs · title, artist & album</p>'
+   +'<div class="mg-actions"><button id="mgPlPlay">▶<br>Play all</button>'
+   +'<button id="mgPlShuffle">🔀<br>Shuffle</button>'
+   +'<button id="mgPlHome">🏠<br>Home</button></div>'
+   +(list.length?'<div id="mgPlRows">'+list.slice(0,shown).map((s,i)=>rowHTML(s,i,false,true)).join("")+'</div>'
+      +(list.length>shown?'<button class="mg-loadmore" id="mgPlMore" type="button">Load more · '+(list.length-shown)+' left</button>':"")
+     :'<p class="mg-empty">Playlist is empty — add songs from ••• menu.</p>');
+  $("mgBackLib").onclick=()=>renderLibrary("playlists");
+  $("mgPlHome").onclick=goHome;
+  $("mgPlPlay").onclick=()=>{if(list.length)playList(list,0);};
+  $("mgPlShuffle").onclick=()=>{if(!list.length)return;shuffle=true;playList(list,Math.floor(Math.random()*list.length));};
+  const rows=$("mgPlRows");if(rows)bindRows(list,rows);
+  const more=$("mgPlMore");if(more)more.onclick=()=>renderPlaylistDetail(p,shown+150);
+}
+function importedHomeHTML(){
+  const pls=importedPlaylists(),all=importedSongs();
+  if(!all.length)return"";
+  return '<div class="mg-sec"><h3>⬇ Imported songs</h3><button data-mg-imported="-1">See all '+all.length+'</button></div>'
+   +pls.map((p,i)=>'<div class="mg-pl" data-mg-imported="'+i+'">'
+     +(p.songs[0]&&p.songs[0].img?'<img class="pic" loading="lazy" src="'+esc(p.songs[0].imgSm||p.songs[0].img)+'" alt="">':'<div class="pic">⬇</div>')
+     +'<div style="min-width:0"><b>'+esc(p.name)+'</b><div style="color:var(--mg2);font-size:13px">'+p.songs.length+' songs · tap to open list</div></div></div>').join("")
+   +'<div id="mgImpHomeRows">'+all.slice(0,5).map((s,i)=>rowHTML(s,i,false,true)).join("")+'</div>';
+}
+function bindImportedHome(body){
+  body.querySelectorAll("[data-mg-imported]").forEach(el=>el.onclick=()=>renderImported(+el.dataset.mgImported));
+  const rows=$("mgImpHomeRows");if(rows)bindRows(importedSongs(),rows);
+}
 async function renderHome(){
+  if(CATS[cat]&&CATS[cat][2]==="imported"){renderImported();return;}
   view="home";
   const body=$("mgBody");
   body.innerHTML='<div class="mg-skel"></div><div class="mg-skel"></div><div class="mg-skel"></div>';
@@ -13314,26 +13404,26 @@ async function renderHome(){
     :await fetchSongs(CATS[myCat][1],30,CATS[myCat][2]);
   if(view!=="home"||seq!==fetchSeq||myCat!==cat)return;
   songs=list;
-  if(!songs.length){body.innerHTML='<p class="mg-empty">Music could not load 🥲 Check connection and tap a category again.</p>';return;}
+  if(!songs.length){body.innerHTML=importedHomeHTML()
+    +'<p class="mg-empty">Music could not load 🥲 Check connection and tap a category again.</p>';
+    bindImportedHome(body);return;}
   const hero=songs[0],trend=songs.slice(0,8),fresh=songs.slice(8,17);
   body.innerHTML=
    '<div class="mg-hero"><div><div class="made">MADE FOR '+esc(userName().toUpperCase().slice(0,18))+'</div>'
    +'<h2>'+esc(hero.title)+'</h2><p>'+esc(hero.artist)+'</p>'
    +'<button class="mg-playbtn" id="mgHeroPlay" type="button">▶ Play now</button></div>'
    +'<div class="mg-vinyl'+(cur()&&!audio.paused?" playing":"")+'"><img src="'+esc(hero.img)+'" alt=""></div></div>'
-   +(recent.length?'<div class="mg-sec"><h3>Recently played</h3><button data-mg-lib="recent">See all</button></div>'
-      +recent.slice(0,3).map((s,i)=>rowHTML(s,i,false)).join(""):'<div class="mg-sec"><h3>Recently played</h3></div><p class="mg-empty">Your next play will appear here.</p>')
+   +importedHomeHTML()
+   +(recent.length?'<div class="mg-sec"><h3>Recently played</h3><button data-mg-lib="recent">See all</button></div><div id="mgRecentRows">'
+      +recent.slice(0,3).map((s,i)=>rowHTML(s,i,false)).join("")+'</div>':'<div class="mg-sec"><h3>Recently played</h3></div><p class="mg-empty">Your next play will appear here.</p>')
    +'<div class="mg-sec"><h3>'+(cat===0?(seedName?'Daily Mix · '+esc(seedName):'Made for you'):esc(CATS[cat][0])+' songs')+'</h3><button data-mg-lib="liked">Library</button></div>'
-   +trend.map((s,i)=>rowHTML(s,i,true)).join("")
+   +'<div id="mgTrendRows">'+trend.map((s,i)=>rowHTML(s,i,true)).join("")+'</div>'
    +(fresh.length?'<div class="mg-sec"><h3>New Releases</h3></div><div class="mg-grid">'
       +fresh.map((s,i)=>'<div class="mg-card" data-mg-card="'+(i+8)+'"><img loading="lazy" src="'+esc(s.img)+'" alt=""><b>'+esc(s.title)+'</b><span>'+esc(s.artist)+'</span></div>').join("")+'</div>':"");
   $("mgHeroPlay").onclick=()=>playList(songs,0);
-  bindRows(songs,body);
-  /* recent rows share indexes 0..2 visually; rebind them to recent list */
-  const rows=body.querySelectorAll("[data-mg-play]");
-  if(recent.length)rows.forEach((el,i)=>{if(i<Math.min(3,recent.length)){
-    el.onclick=e=>{if(e.target.closest("[data-mg-menu]"))return;playList(recent,i);};
-    const d=el.querySelector("[data-mg-menu]");if(d)d.onclick=e=>{e.stopPropagation();openMenu(recent[i]);};}});
+  bindImportedHome(body);
+  const rr=$("mgRecentRows");if(rr)bindRows(recent,rr);
+  const tr=$("mgTrendRows");if(tr)bindRows(songs,tr);
   body.querySelectorAll("[data-mg-card]").forEach(el=>el.onclick=()=>playList(songs,+el.dataset.mgCard));
   body.querySelectorAll("[data-mg-lib]").forEach(el=>el.onclick=()=>renderLibrary(el.dataset.mgLib));
 }
@@ -13345,16 +13435,22 @@ async function renderSearch(q){
   const list=await fetchSongs(q,25);
   if(view!=="search"||seq!==fetchSeq)return;
   songs=list;
+  const ql=q.toLowerCase();
+  const local=importedSongs().filter(s=>(s.title+" "+s.artist+" "+(s.album||"")).toLowerCase().indexOf(ql)>=0).slice(0,10);
   body.innerHTML='<div class="mg-sec"><h3>Results for “'+esc(q)+'”</h3><button id="mgBackHome">Home</button></div>'
-    +(list.length?list.map((s,i)=>rowHTML(s,i,false)).join("")
-      :'<p class="mg-empty">No songs found 🥲 Try another name or artist.</p>');
-  $("mgBackHome").onclick=renderHome;
-  bindRows(list,body);
+    +(local.length?'<div class="mg-sec"><h3>⬇ In your imported songs</h3><button id="mgSearchImp">See all</button></div><div id="mgLocalRows">'
+      +local.map((s,i)=>rowHTML(s,i,false,true)).join("")+'</div>':"")
+    +(list.length?'<div id="mgSearchRows">'+list.map((s,i)=>rowHTML(s,i,false)).join("")+'</div>'
+      :(local.length?"":'<p class="mg-empty">No songs found 🥲 Try another name or artist.</p>'));
+  $("mgBackHome").onclick=goHome;
+  const si=$("mgSearchImp");if(si)si.onclick=()=>{impQuery=q;impSel=-1;impShown=100;renderImported();};
+  const lr=$("mgLocalRows");if(lr)bindRows(local,lr);
+  const sr=$("mgSearchRows");if(sr)bindRows(list,sr);
 }
 function renderLibrary(tab){
   view="library";tab=tab||"liked";
   const artists=Object.keys(stats.artists).length||new Set(recent.map(s=>s.artist)).size;
-  const list=tab==="liked"?liked:tab==="recent"?recent:[];
+  const list=tab==="liked"?liked:tab==="recent"?recent:tab==="imported"?importedSongs():[];
   $("mgBody").innerHTML=
    '<div class="mg-sec"><h3>Library</h3><button id="mgBackHome">Home</button></div>'
    +'<div class="mg-libstats"><div><b>'+liked.length+'</b><span>Liked</span></div>'
@@ -13364,10 +13460,10 @@ function renderLibrary(tab){
    +'<button id="mgRestoreBtn">↺<br>Restore</button></div>'
    +'<p class="mg-syncnote">'+(cloudOK()?"☁️ Auto-synced to your Telegram account — liked, playlists & history survive clearing app data and come back on any phone.":"✅ Auto-saved under your Telegram account in this app.")+" Backup / Sync also stores a copy in the bot.</p>"
    +'<div class="mg-tabs">'
-   +[["liked","Liked Songs"],["recent","Recently played"],["playlists","Playlists"]]
+   +[["liked","Liked Songs"],["recent","Recently played"],["imported","⬇ Imported"],["playlists","Playlists"]]
      .map(t=>'<button class="mg-chip'+(tab===t[0]?" on":"")+'" data-mg-tab="'+t[0]+'">'+t[1]+'</button>').join("")
    +'</div><div id="mgLibBody"></div>';
-  $("mgBackHome").onclick=renderHome;
+  $("mgBackHome").onclick=goHome;
   $("mgImportBtn").onclick=renderImport;
   $("mgExportBtn").onclick=exportLibrary;
   $("mgRestoreBtn").onclick=()=>cmdOpen("/mmg restore");
@@ -13375,17 +13471,27 @@ function renderLibrary(tab){
   const lb=$("mgLibBody");
   if(tab==="playlists"){
     lb.innerHTML='<button class="mg-playbtn" id="mgNewPl" type="button">+ New playlist</button>'
-      +(playlists.length?playlists.map((p,i)=>'<div class="mg-pl" data-mg-pl="'+i+'"><div class="pic">M</div><div><b>'+esc(p.name)+'</b><div style="color:var(--mg2);font-size:13px">'+p.songs.length+' songs</div></div></div>').join("")
+      +(playlists.length?playlists.map((p,i)=>'<div class="mg-pl" data-mg-pl="'+i+'">'
+        +(p.songs[0]&&p.songs[0].img?'<img class="pic" loading="lazy" src="'+esc(p.songs[0].imgSm||p.songs[0].img)+'" alt="">':'<div class="pic">'+(isImportedPl(p)?"⬇":"M")+'</div>')
+        +'<div style="min-width:0"><b>'+esc(p.name)+'</b><div style="color:var(--mg2);font-size:13px">'+p.songs.length+' songs'+(isImportedPl(p)?' · ⬇ imported · tap to open list':' · tap to open list')+'</div></div></div>').join("")
         :'<p class="mg-empty">No playlists yet. Create one, then add songs from ••• menu.</p>');
     $("mgNewPl").onclick=()=>{
       const name=(prompt("Playlist name","My Galaxy Mix")||"").trim();
       if(!name)return;playlists.push({name,songs:[]});saveAll();renderLibrary("playlists");toast("🎵 Playlist created");};
     lb.querySelectorAll("[data-mg-pl]").forEach(el=>el.onclick=()=>{
       const p=playlists[+el.dataset.mgPl];
-      if(!p.songs.length){toast("Playlist is empty — add songs from •••");return;}
-      playList(p.songs,0);});
+      if(isImportedPl(p)){const idx=importedPlaylists().indexOf(p);renderImported(idx>=0?idx:-1);return;}
+      renderPlaylistDetail(p);});
     return;
   }
+  if(tab==="imported"){
+    lb.innerHTML=list.length?'<p class="mg-syncnote">'+list.length+' imported songs · title, artist & album</p><div id="mgLibImpRows">'
+      +list.slice(0,50).map((s,i)=>rowHTML(s,i,false,true)).join("")+'</div>'
+      +(list.length>50?'<button class="mg-loadmore" id="mgLibImpAll" type="button">See all '+list.length+' imported songs</button>':"")
+      :'<p class="mg-empty">No imported songs yet. Tap Import Playlist above 🎵</p>';
+    const ir=$("mgLibImpRows");if(ir)bindRows(list,ir);
+    const ia=$("mgLibImpAll");if(ia)ia.onclick=()=>renderImported(-1);
+    return;}
   lb.innerHTML=list.length?list.map((s,i)=>rowHTML(s,i,false)).join("")
     :'<p class="mg-empty">'+(tab==="liked"?"No liked songs yet. Tap the heart on any song.":"Nothing played yet.")+'</p>';
   bindRows(list,lb);
@@ -13640,11 +13746,12 @@ function renderProfile(){
     +'<div class="mg-sec" style="text-align:left"><h3>Playlist Import</h3></div>'
     +'<p class="mg-syncnote" style="text-align:left">Spotify / YouTube Music public playlist link, track list, CSV or JSON — imported playlists auto-sync to your Telegram account ☁️ No Google login needed.</p>'
     +'<button class="mg-playbtn" id="mgProfImport" type="button" style="width:100%;background:linear-gradient(145deg,#ff4d6d,#ff0033);color:#fff">⬇ Import Playlist</button>'
+    +'<button class="mg-playbtn" id="mgProfImported" type="button" style="width:100%">⬇ Imported Songs ('+importedSongs().length+')</button>'
     +'<button class="mg-playbtn" id="mgProfLiked" type="button" style="width:100%">View Liked Songs</button>'
    +'<button class="mg-mi" id="mgProfClose" style="justify-content:center;color:#b7a26e">Close</button></div>';
   m.classList.add("on");
   m.querySelectorAll("[data-mg-theme]").forEach(b=>b.onclick=()=>{mgTheme=b.dataset.mgTheme;applyMgTheme();saveAll();haptic();renderProfile();toast("🎨 Theme: "+b.textContent.trim());});
-  $("mgProfImport").onclick=()=>{closeMenu();renderImport();};$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
+  $("mgProfImport").onclick=()=>{closeMenu();renderImport();};$("mgProfImported").onclick=()=>{closeMenu();renderImported(-1);};$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
   $("mgProfClose").onclick=closeMenu;$("mgProfX").onclick=closeMenu;
 }
 function parseImport(text){
@@ -13669,7 +13776,7 @@ function renderImport(){
    +'<button id="mgImportPaste">📋<br>Paste</button></div>'
    +'<input type="file" id="mgImportFile" accept=".csv,.json,.txt,text/*,application/json" hidden>'
    +'<div id="mgImportOut"></div>';
-  $("mgBackHome").onclick=renderHome;
+  $("mgBackHome").onclick=goHome;
   $("mgImportFileBtn").onclick=()=>$("mgImportFile").click();
   $("mgImportFile").onchange=e=>{const f=e.target.files[0];if(!f)return;
     f.text().then(t=>{$("mgImportText").value=t;previewImport();});};
@@ -13693,11 +13800,11 @@ async function previewImport(){
       recent=union(recent,j.recent||[]).slice(0,60);
       const pl={};playlists.concat(j.playlists).forEach(x=>{
         if(!x||!x.name)return;
-        if(!pl[x.name])pl[x.name]={name:x.name,songs:x.songs||[]};
-        else pl[x.name].songs=union(pl[x.name].songs,x.songs||[]);});
+        if(!pl[x.name])pl[x.name]={name:x.name,imported:!!x.imported||/^imported\b/i.test(x.name),importedAt:x.importedAt||0,songs:x.songs||[]};
+        else{pl[x.name].songs=union(pl[x.name].songs,x.songs||[]);pl[x.name].imported=pl[x.name].imported||!!x.imported||/^imported\b/i.test(x.name);}});
       playlists=Object.values(pl);saveAll();clearTimeout(cloudTimer);cloudSave();
       toast("☁️ Library merged & synced to your Telegram account");
-      renderLibrary("playlists");return;}}catch(e){}
+      if(importedSongs().length)renderImported(-1);else renderLibrary("playlists");return;}}catch(e){}
   const parsed=parseImport(raw);
   const out=$("mgImportOut");
   if(!parsed.items.length){out.innerHTML='<p class="mg-empty">Add at least one track first 🎵</p>';return;}
@@ -13721,16 +13828,17 @@ async function previewImport(){
   out.innerHTML='<div class="mg-sec"><h3>'+esc(parsed.name)+'</h3></div>'
    +'<p class="mg-syncnote">✅ '+matched.length+' matched · ⚠️ '+missing.length+' unavailable · ♻️ '+dupes.length+' duplicates skipped</p>'
    +(missing.length?'<p class="mg-syncnote">Unavailable: '+esc(missing.slice(0,20).join(", "))+(missing.length>20?" … +"+(missing.length-20)+" more":"")+'</p>':"")
-   +matched.slice(0,100).map((s,i)=>rowHTML(s,i,false)).join("")
+   +matched.slice(0,100).map((s,i)=>rowHTML(s,i,false,true)).join("")
    +(matched.length>100?'<p class="mg-syncnote">… +'+(matched.length-100)+' more songs will be saved in the playlist 🎵</p>':"")
-   +(matched.length?'<button class="mg-playbtn" id="mgImportSave" type="button">Save as playlist</button>':"");
+   +(matched.length?'<button class="mg-playbtn" id="mgImportSave" type="button">Save & view in ⬇ Imported</button>':"");
   bindRows(matched.slice(0,100),out);
   const save=$("mgImportSave");
   if(save)save.onclick=()=>{
     let name=parsed.name,n=2;
     while(playlists.some(p=>p.name===name))name=parsed.name+" "+(n++);
-    playlists.push({name,songs:matched});saveAll();
-    toast("🎵 Saved playlist: "+name);renderLibrary("playlists");};
+    playlists.push({name,songs:matched,imported:true,importedAt:Date.now()});saveAll();
+    toast("🎵 Saved "+matched.length+" songs — find them in ⬇ Imported");
+    renderImported(importedPlaylists().length-1);};
 }
 function exportLibrary(){
   const data={app:"Mars Music Galaxy",version:2,exported:new Date().toISOString(),
@@ -13814,7 +13922,7 @@ initMMG();
 window.MMG={playList,fetchSongs,renderLibrary,openSheet,parseImport,
   setShuffle:v=>{shuffle=!!v;buildOrder(true);},setRepeat:v=>{repeat=v;},
   step,advance,audio,
-  state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,liked:liked.length,recent:recent.length,playlists:playlists.length,view,theme:mgTheme,wantPlay,uid:ME?ME.id:null,ns:NS,stats:{plays:stats.plays,secs:Math.round(stats.secs),since:stats.since,top:topArtist()}}),renderProfile,userName};
+  state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,liked:liked.length,recent:recent.length,playlists:playlists.length,imported:importedSongs().length,view,theme:mgTheme,wantPlay,uid:ME?ME.id:null,ns:NS,stats:{plays:stats.plays,secs:Math.round(stats.secs),since:stats.since,top:topArtist()}}),renderProfile,userName};
 })();
 
 function deepLinkId(){
