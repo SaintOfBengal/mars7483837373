@@ -122,10 +122,24 @@
   @keyframes haAura{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:scale(1.05)}}
   @keyframes haGround{from{opacity:.85;transform:scaleX(1)}to{opacity:.45;transform:scaleX(.82)}}
   body:not(.no-motion) .hero-anim img{animation:heroRise 6.5s ease-in-out infinite alternate}
+  /* Cape cloth: body layer clipped clear of the cape, cape halves cloned by JS
+     and waved on compositor transforms only (no layout/paint per frame) */
+  .hero-anim img.ha-body{clip-path:polygon(0 0,100% 0,100% 46%,66% 50%,64% 100%,36% 100%,34% 50%,0 46%)}
+  .ha-cape{inset:0;z-index:2;pointer-events:none;will-change:transform}
+  .ha-cape img{filter:none;will-change:transform}
+  .ha-cape-l img{clip-path:polygon(0 44%,35% 49%,37% 94%,7% 94%,0 76%);transform-origin:92% 47%}
+  .ha-cape-r img{clip-path:polygon(100% 44%,65% 49%,63% 89%,93% 89%,100% 70%);transform-origin:8% 47%}
+  @keyframes capeWaveL{0%,100%{transform:rotate(-1.7deg) skewX(-1.6deg) translate3d(-1.5px,0,0)}
+    50%{transform:rotate(1.3deg) skewX(1.8deg) translate3d(1.5px,-1px,0)}}
+  @keyframes capeWaveR{0%,100%{transform:rotate(1.6deg) skewX(1.5deg) translate3d(1.5px,0,0)}
+    50%{transform:rotate(-1.2deg) skewX(-1.9deg) translate3d(-1.5px,-1px,0)}}
+  body:not(.no-motion) .ha-cape{animation:heroRise 6.5s ease-in-out infinite alternate}
+  body:not(.no-motion) .ha-cape-l img{animation:capeWaveL 2.9s ease-in-out infinite}
+  body:not(.no-motion) .ha-cape-r img{animation:capeWaveR 3.4s ease-in-out infinite -1.2s}
   body:not(.no-motion) .ha-aura{animation:haAura 6.5s ease-in-out infinite alternate}
   body:not(.no-motion) .ha-ground{animation:haGround 6.5s ease-in-out infinite alternate}
   body.no-motion .hero-anim,body.no-motion .hero-anim *{animation:none!important}
-  body.paused .hero-anim img,body.paused .ha-aura,body.paused .ha-ground,
+  body.paused .hero-anim img,body.paused .ha-cape,body.paused .ha-aura,body.paused .ha-ground,
   body.paused .scene img{animation-play-state:paused!important}
   @media (prefers-reduced-motion:reduce){.hero-anim,.hero-anim *{animation:none!important}}
 
@@ -12602,6 +12616,25 @@ window.addEventListener("unhandledrejection",e=>{
       const r=body.querySelector("[data-retry-tool]");
       if(r)r.onclick=()=>renderToolBody(byId(curTool));}}
 });
+
+/* Hero cape cloth: clone the cutout into two clipped cape layers that wave
+   gently in the wind; body layer is clipped clear of the cape so no static
+   ghost hem shows. Transform-only, paused with the page, off in no-motion. */
+(function(){
+  const hero=document.querySelector(".hero-anim");if(!hero)return;
+  const base=hero.querySelector("img");if(!base)return;
+  base.classList.add("ha-body");
+  ["l","r"].forEach(side=>{
+    const wrap=document.createElement("div");
+    wrap.className="ha-cape ha-cape-"+side;wrap.setAttribute("aria-hidden","true");
+    const img=base.cloneNode();img.classList.remove("ha-body");img.alt="";
+    wrap.appendChild(img);hero.insertBefore(wrap,base);
+  });
+  const rise=base.getAnimations&&base.getAnimations()[0];
+  if(rise)hero.querySelectorAll(".ha-cape").forEach(w=>{
+    const a=w.getAnimations&&w.getAnimations()[0];
+    if(a)a.currentTime=rise.currentTime;});
+})();
 
 /* Touch FX engine: single fixed canvas, rAF only while a burst lives (~0.8s),
    capped particles, DPR<=1.5, no filters/blur, no layout reads per frame. */
