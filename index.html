@@ -1187,7 +1187,7 @@ body:not(.no-motion) .mg-sheet.on{animation:mgUp .32s cubic-bezier(.22,1,.36,1)}
 @keyframes mgUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
 .mg-np-top{display:flex;align-items:center;justify-content:space-between;color:#e8d9a8;font-weight:800}
 .mg-iconbtn{background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.3);color:#f5d67b;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:18px}
-#mgYtWrap{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 176px);z-index:65;width:168px;aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.6);border:1px solid rgba(212,175,55,.5);display:none;background:#000}#mgYtWrap.on{display:block}#mgYtWrap iframe{width:100%;height:100%;border:0}body.mg-sheet-open #mgYtWrap{right:50%;transform:translateX(50%);bottom:auto;top:96px;width:min(88vw,380px);z-index:85}.mg-ytbadge{display:inline-block;background:#ff0033;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:900;letter-spacing:.5px}.mg-art{width:min(78vw,340px);aspect-ratio:1;margin:26px auto 8px;display:block;border-radius:28px;object-fit:cover;box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 0 1px rgba(212,175,55,.35),0 0 70px rgba(212,175,55,.22)}
+#mgYtWrap{position:fixed;right:0;bottom:0;z-index:1;width:200px;height:200px;overflow:hidden;display:none;background:#000;opacity:.01;pointer-events:none;transform:scale(.01);transform-origin:100% 100%}#mgYtWrap.on{display:block}#mgYtWrap iframe{width:100%;height:100%;border:0;pointer-events:none}.mg-ytbadge{display:inline-block;background:#ff0033;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:900;letter-spacing:.5px}.mg-art{width:min(78vw,340px);aspect-ratio:1;margin:26px auto 8px;display:block;border-radius:28px;object-fit:cover;box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 0 1px rgba(212,175,55,.35),0 0 70px rgba(212,175,55,.22)}
 .mg-np-title{text-align:center;margin-top:18px}
 .mg-np-title h2{font-size:29px;line-height:1.12}
 .mg-np-title p{color:#cbb26a;margin-top:5px;font-weight:600}
@@ -13109,7 +13109,7 @@ function emitAudio(ev){(audioHandlers[ev]||[]).slice().forEach(f=>{try{f();}catc
   realAudio.addEventListener(ev,()=>{if(!ytMode)emitAudio(ev);}));
 function ytWrapEl(){let w=$("mgYtWrap");
   if(!w){w=document.createElement("div");w.id="mgYtWrap";
-    w.innerHTML='<div id="mgYtPlayer"></div>';document.body.appendChild(w);}
+    w.setAttribute("aria-hidden","true");w.innerHTML='<div id="mgYtPlayer"></div>';document.body.appendChild(w);}
   return w;}
 function loadYtApi(){
   if(window.YT&&window.YT.Player)return Promise.resolve();
@@ -13128,7 +13128,7 @@ async function ensureYtPlayer(){
   ytWrapEl();
   await new Promise((res,rej)=>{
     ytPlayer=new YT.Player("mgYtPlayer",{width:"100%",height:"100%",
-      playerVars:{playsinline:1,rel:0,modestbranding:1,controls:1},
+      playerVars:{playsinline:1,rel:0,modestbranding:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,cc_load_policy:0},
       events:{onReady:()=>{ytReady=true;res();},
         onStateChange:e=>{ytState=e.data;
           if(e.data===1)emitAudio("play");
@@ -13734,7 +13734,7 @@ function updateSheet(){
    +'<button class="mg-round big" id="mgPlay" aria-label="Play or pause">'+(audio.paused?svg.play:svg.pause)+'</button>'
    +'<button class="mg-iconbtn" id="mgNext" aria-label="Next">'+svg.next+'</button>'
    +'<button class="mg-iconbtn'+(repeat?" act":"")+'" id="mgRepeat" aria-label="Repeat">'+svg.repeat+(repeat===2?'<small>1</small>':"")+'</button></div>'
-   +(s.ytId?'<p class="mg-syncnote" style="text-align:center">▶ Playing via YouTube Music player — bass boost works on downloaded/legacy tracks</p>':'<div class="mg-bass"><span class="lab">BASS</span><input id="mgBass" type="range" min="0" max="100" value="'+bass+'" aria-label="Bass increaser"><b id="mgBassVal">'+bass+'%</b></div>')+'<div class="mg-actions">'
+   +(s.ytId?'<p class="mg-syncnote" style="text-align:center">YouTube Music · clean audio mode</p>':'<div class="mg-bass"><span class="lab">BASS</span><input id="mgBass" type="range" min="0" max="100" value="'+bass+'" aria-label="Bass increaser"><b id="mgBassVal">'+bass+'%</b></div>')+'<div class="mg-actions">'
    +'<button id="mgLike">'+svg.heart(isLiked(s.id))+'<br>'+(isLiked(s.id)?"Liked":"Like")+'</button>'
    +'<button id="mgDownload">⬇<br>Download</button>'
    +'<button id="mgLyrics">♪<br>Lyrics</button></div>'
