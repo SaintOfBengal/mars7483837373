@@ -13717,12 +13717,11 @@ function renderProfile(){
       :"Connect your Google account to import your YouTube playlists & liked songs into MMG, saved under your Telegram account.")+'</p>'
     +'<p class="mg-syncnote" style="text-align:left">📧 Please send your Gmail address to <a href="https://t.me/zevax" target="_blank" rel="noopener" style="color:#ffd700;font-weight:700">@zevax</a> for connecting your YouTube account in our bot.</p>'
     +'<button class="mg-playbtn" id="mgGoogle" type="button" style="width:100%;background:linear-gradient(145deg,#ff4d6d,#ff0033);color:#fff">▶ '+(store.get(NS+"gconnected",false)?"Sync YouTube again":"Connect Google / YouTube Music")+'</button>'
-    +'<button class="mg-mi" id="mgYtmOpen" style="justify-content:center">Open music.youtube.com ↗</button>'
     +'<button class="mg-playbtn" id="mgProfLiked" type="button" style="width:100%">View Liked Songs</button>'
    +'<button class="mg-mi" id="mgProfClose" style="justify-content:center;color:#b7a26e">Close</button></div>';
   m.classList.add("on");
   m.querySelectorAll("[data-mg-theme]").forEach(b=>b.onclick=()=>{mgTheme=b.dataset.mgTheme;applyMgTheme();saveAll();haptic();renderProfile();toast("🎨 Theme: "+b.textContent.trim());});
-  $("mgGoogle").onclick=googleConnect;$("mgYtmOpen").onclick=()=>{const u="https://music.youtube.com";if(tg&&tg.openLink)tg.openLink(u);else window.open(u,"_blank");};$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
+  $("mgGoogle").onclick=googleConnect;$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
   $("mgProfClose").onclick=closeMenu;$("mgProfX").onclick=closeMenu;
 }
 function parseImport(text){
