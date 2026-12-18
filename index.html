@@ -145,6 +145,12 @@
 
   /* Theme touch effects: one canvas, transform/opacity only, no blur */
   #touchFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}
+  @keyframes firePageIn{from{opacity:0;transform:translate3d(0,22px,0) scale(.982)}
+    60%{opacity:1}to{opacity:1;transform:none}}
+  body.fire-nav:not(.no-motion) .page.on{animation:firePageIn .4s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+  @keyframes firePop{0%{transform:scale(.94)}45%{transform:scale(1.14)}100%{transform:scale(1.05)}}
+  body:not(.no-motion) .tool.fire-pop .tile{animation:firePop .26s cubic-bezier(.22,1,.36,1) both}
+  @media (prefers-reduced-motion:reduce){body.fire-nav .page.on,.tool.fire-pop .tile{animation:none!important}}
   body.no-motion #touchFx{display:none}
   @media (prefers-reduced-motion:reduce){#touchFx{display:none}}
   .hero h1,.hero p{max-width:calc(100% - 108px);position:relative;z-index:2}
@@ -1883,8 +1889,29 @@ function cleanIds(list){
   return out;
 }
 function openToolById(id){const t=byId(id);if(t)openTool(t);}
+let _fireOrigin=null,_fireBusy=0;
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest(".tool,.fab");
+  if(!b)return;
+  const tile=b.querySelector(".tile")||b,r=tile.getBoundingClientRect();
+  _fireOrigin={x:r.left+r.width/2,y:r.top+r.height/2,el:b,t:performance.now()};
+},true);
 function openTool(t,opts){
   opts=opts||{};
+  const fo=_fireOrigin;_fireOrigin=null;
+  if(fo&&!opts.restore&&!opts._fireDone&&window._fireBurst&&
+     performance.now()-fo.t<600&&settings.motion&&
+     !document.body.classList.contains("no-motion")&&
+     !(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){
+    if(performance.now()<_fireBusy)return;
+    _fireBusy=performance.now()+260;
+    fo.el.classList.add("fire-pop");
+    window._fireBurst(fo.x,fo.y);
+    document.body.classList.add("fire-nav");
+    setTimeout(()=>{fo.el.classList.remove("fire-pop");
+      openTool(t,Object.assign({},opts,{_fireDone:1}));
+      setTimeout(()=>document.body.classList.remove("fire-nav"),460);},250);
+    return;}
   if(!opts.restore&&curPage==="tool"&&curTool===t[0])return;
   if(window._gameCleanup){try{window._gameCleanup();}catch(e){}window._gameCleanup=null;}
   haptic();
@@ -12642,7 +12669,7 @@ window.addEventListener("unhandledrejection",e=>{
   const cv=document.createElement("canvas");cv.id="touchFx";cv.setAttribute("aria-hidden","true");
   document.body.appendChild(cv);
   const ctx=cv.getContext("2d");if(!ctx)return;
-  let W=0,H=0,dpr=1,parts=[],rings=[],raf=0,last=0,lastTap=0;
+  let W=0,H=0,dpr=1,parts=[],rings=[],flashes=[],raf=0,last=0,lastTap=0;
   const reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   function size(){dpr=1;
     W=window.innerWidth;H=window.innerHeight;
@@ -12657,14 +12684,15 @@ window.addEventListener("unhandledrejection",e=>{
       parts.push({kind:fx.kind,x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
         r:R(1.6,3.6),rot:R(0,6.28),vr:R(-.12,.12),ph:R(0,6.28),
         life:0,ttl:R(34,52),c:fx.colors[i%fx.colors.length]});}
-    if(parts.length>56)parts.splice(0,parts.length-56);
+    const cap=parts.some(q=>q.kind==="flame")?130:56;
+    if(parts.length>cap)parts.splice(0,parts.length-cap);
     if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}
   }
   function ring(x,y,fx){rings.push({x:x,y:y,r:6,life:0,ttl:30,c:fx.colors[0],c2:fx.colors[1]});
     spawn(x,y,{kind:"sparkle",colors:fx.colors});
     if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}}
   function draw(p,t){
-    const k=p.life/p.ttl,al=Math.sin(Math.min(1,k)*Math.PI);
+    const k=Math.max(0,p.life/p.ttl),al=Math.sin(Math.min(1,k)*Math.PI);
     ctx.save();ctx.globalAlpha=al*.95;ctx.translate(p.x,p.y);ctx.rotate(p.rot);
     ctx.fillStyle=p.c;ctx.strokeStyle=p.c;
     if(p.kind==="leaf"||p.kind==="petal"){
@@ -12681,6 +12709,19 @@ window.addEventListener("unhandledrejection",e=>{
       ctx.quadraticCurveTo(0,0,-L,0);ctx.quadraticCurveTo(0,0,0,-L);ctx.fill();
     }else if(p.kind==="dust"||p.kind==="sand"){
       ctx.globalAlpha=al*.55;ctx.beginPath();ctx.arc(0,0,p.r*1.25,0,6.283);ctx.fill();
+    }else if(p.kind==="flame"){
+      const gr=Math.sin(Math.min(1,k*1.15)*Math.PI),h=p.r*3.4*gr+2,w=p.r*1.5*gr+1;
+      ctx.globalCompositeOperation="lighter";
+      ctx.globalAlpha=al*.85;
+      ctx.beginPath();ctx.moveTo(0,-h);
+      ctx.quadraticCurveTo(w,-h*.25,w*.55,h*.45);
+      ctx.quadraticCurveTo(0,h*.8,-w*.55,h*.45);
+      ctx.quadraticCurveTo(-w,-h*.25,0,-h);ctx.fill();
+      ctx.globalAlpha=al*.9;ctx.fillStyle="#fff3c4";
+      ctx.beginPath();ctx.moveTo(0,-h*.55);
+      ctx.quadraticCurveTo(w*.45,-h*.1,w*.28,h*.4);
+      ctx.quadraticCurveTo(0,h*.62,-w*.28,h*.4);
+      ctx.quadraticCurveTo(-w*.45,-h*.1,0,-h*.55);ctx.fill();
     }else{ /* ember */
       ctx.beginPath();ctx.arc(0,0,p.r*.8,0,6.283);ctx.fill();
       ctx.globalAlpha=al*.4;ctx.beginPath();ctx.arc(0,p.r*1.6,p.r*.45,0,6.283);ctx.fill();
@@ -12691,7 +12732,15 @@ window.addEventListener("unhandledrejection",e=>{
     raf=0;
     const dt=Math.min(2.2,(now-last)/16.7||1);last=now;
     ctx.clearRect(0,0,W,H);
-    for(let i=rings.length-1;i>=0;i--){const g=rings[i];g.life+=dt;g.r+=2.6*dt;
+    for(let i=flashes.length-1;i>=0;i--){const f=flashes[i];f.life+=dt;
+      const k=f.life/f.ttl;if(k>=1){flashes.splice(i,1);continue;}
+      const rad=20+150*k,g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,rad);
+      g.addColorStop(0,"rgba(255,214,120,"+(.55*(1-k))+")");
+      g.addColorStop(.45,"rgba(255,110,20,"+(.34*(1-k))+")");
+      g.addColorStop(1,"rgba(255,60,0,0)");
+      ctx.save();ctx.globalCompositeOperation="lighter";ctx.fillStyle=g;
+      ctx.beginPath();ctx.arc(f.x,f.y,rad,0,6.283);ctx.fill();ctx.restore();}
+    for(let i=rings.length-1;i>=0;i--){const g=rings[i];g.life+=dt;g.r+=(g.sp||2.6)*dt;
       const k=g.life/g.ttl;
       if(k>=1){rings.splice(i,1);continue;}
       ctx.save();ctx.globalAlpha=(1-k)*.8;ctx.strokeStyle=g.c;ctx.lineWidth=2;
@@ -12701,21 +12750,38 @@ window.addEventListener("unhandledrejection",e=>{
     for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life+=dt;
       if(p.life>=p.ttl){parts.splice(i,1);continue;}
       p.ph+=.16*dt;p.rot+=p.vr*dt;
-      if(p.kind==="bubble"||p.kind==="ember"){p.vy-=.045*dt;p.x+=Math.sin(p.ph)*.55*dt;}
+      if(p.kind==="flame"){p.vy-=.09*dt;p.vx*=.97;p.x+=Math.sin(p.ph)*.9*dt;p.rot=Math.sin(p.ph)*.22;}
+      else if(p.kind==="bubble"||p.kind==="ember"){p.vy-=.045*dt;p.x+=Math.sin(p.ph)*.55*dt;}
       else if(p.kind==="leaf"||p.kind==="petal"){p.vy+=.02*dt;p.vx*=.985;p.x+=Math.sin(p.ph)*.7*dt;}
       else if(p.kind==="dust"||p.kind==="sand"){p.vx*=.94;p.vy=p.vy*.94-.012*dt;
         const sw=.05*dt;p.x+=-p.vy*sw*8;p.y+=p.vx*sw*8;}
       else{p.vx*=.96;p.vy*=.96;}
       p.x+=p.vx*dt;p.y+=p.vy*dt;
       draw(p,now);}
-    if(parts.length||rings.length)raf=requestAnimationFrame(frame);
+    if(parts.length||rings.length||flashes.length)raf=requestAnimationFrame(frame);
     else ctx.clearRect(0,0,W,H);
   }
+  window._fireBurst=function(x,y){
+    const cols=["#ff3d00","#ff6d00","#ff9100","#ffb300","#ffd54f"];
+    flashes.push({x:x,y:y,life:0,ttl:26});
+    rings.push({x:x,y:y,r:14,life:0,ttl:34,sp:5.2,c:"#ffb300",c2:"#ff6d00"});
+    for(let i=0;i<46;i++){
+      const a=R(-Math.PI*.92,-Math.PI*.08),sp=R(.6,3.4);
+      parts.push({kind:"flame",x:x+R(-16,16),y:y+R(-8,14),
+        vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-R(.4,1.6),
+        r:R(5,11),rot:0,vr:0,ph:R(0,6.28),life:-R(0,9),ttl:R(34,56),
+        c:cols[i%cols.length]});}
+    for(let i=0;i<16;i++){const a=R(0,6.28),sp=R(1.2,3.6);
+      parts.push({kind:"ember",x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1,
+        r:R(1.8,3.4),rot:0,vr:0,ph:R(0,6.28),life:0,ttl:R(30,50),
+        c:cols[i%cols.length]});}
+    if(parts.length>130)parts.splice(0,parts.length-130);
+    if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}};
   document.addEventListener("pointerdown",e=>{
     if(reduced||!settings.motion||document.body.classList.contains("no-motion"))return;
     if(document.body.classList.contains("in-game")||document.hidden)return;
     const t=e.target;
-    if(t.closest("input,textarea,select,[contenteditable],.game-wrap"))return;
+    if(t.closest("input,textarea,select,[contenteditable],.game-wrap,.tool,.fab"))return;
     const now=performance.now();if(now-lastTap<90)return;lastTap=now;
     const card=t.closest(".theme-card");
     if(card&&TOUCH_FX[card.dataset.themeId]){ring(e.clientX,e.clientY,TOUCH_FX[card.dataset.themeId]);return;}
