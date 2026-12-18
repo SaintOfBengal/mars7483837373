@@ -13609,86 +13609,6 @@ function openQueue(){
   m.querySelectorAll("[data-mg-menu]").forEach(el=>el.onclick=e=>{e.stopPropagation();openMenu(queue[+el.dataset.mgMenu]);});
 }
 
-let gToken="";const gClientId="846831479702-44km6jd2vvs18uicimaitk75bpjpve2h.apps.googleusercontent.com";
-function ytSongFromApi(v){
-  const sn=v.snippet||{},th=sn.thumbnails||{};
-  const img=(th.high||th.medium||th.default||{}).url||"";
-  const vid=(v.id&&v.id.videoId)||(sn.resourceId&&sn.resourceId.videoId)||v.id;
-  if(!vid||typeof vid!=="string")return null;
-  return{id:"yt"+vid,ytId:vid,title:dec(sn.title||"Unknown"),
-    artist:dec(sn.videoOwnerChannelTitle||sn.channelTitle||"YouTube"),
-    album:"",dur:0,img,imgSm:img,url:"",url160:"",url96:"",source:"YouTube Music"};
-}
-async function gApi(path){
-  const r=await fetch("https://www.googleapis.com/youtube/v3/"+path,
-    {headers:{Authorization:"Bearer "+gToken}});
-  if(!r.ok)throw new Error("google "+r.status);
-  return r.json();}
-async function googleSync(){
-  toast("🔄 Syncing your YouTube playlists & liked…");
-  const union=(a,b)=>{const seen=new Set(a.map(x=>x.id));
-    return a.concat(b.filter(x=>x&&x.id&&!seen.has(x.id)));};
-  let likedN=0,plN=0;
-  try{
-    const lv=await gApi("videos?part=snippet&myRating=like&maxResults=50");
-    const songs=(lv.items||[]).map(ytSongFromApi).filter(Boolean);
-    likedN=songs.length;liked=union(liked,songs).slice(0,300);
-  }catch(e){}
-  const pls=await gApi("playlists?part=snippet,contentDetails&mine=true&maxResults=25");
-  for(const pl of (pls.items||[])){
-    const name="▶ "+((pl.snippet||{}).title||"YouTube playlist");
-    let items=[],page="";
-    for(let i=0;i<2;i++){
-      const d=await gApi("playlistItems?part=snippet&maxResults=50&playlistId="
-        +encodeURIComponent(pl.id)+(page?"&pageToken="+page:""));
-      items=items.concat((d.items||[]).map(ytSongFromApi).filter(Boolean));
-      page=d.nextPageToken||"";if(!page)break;}
-    if(!items.length)continue;
-    const ex=playlists.find(x=>x.name===name);
-    if(ex)ex.songs=union(ex.songs,items);else playlists.push({name,songs:items});
-    plN++;}
-  saveAll();clearTimeout(cloudTimer);cloudSave();
-  toast("✅ YouTube synced: "+plN+" playlists, "+likedN+" liked — saved to your Telegram account ☁️");
-  renderProfile();
-}
-function googleConnect(){
-  /* Telegram WebView kills the GIS popup: it opens as a separate in-app
-     browser tab with no opener, so after picking the account Google has
-     nowhere to post the token back and shows a blank white page.
-     Use a full-page redirect in the same view instead; Google returns to
-     this page with #access_token, parsed on load below. */
-  saveAll();clearTimeout(cloudTimer);cloudSave();
-  const state="mmg-"+Math.random().toString(36).slice(2)+Date.now().toString(36);
-  try{sessionStorage.setItem("mmgGState",state);}catch(e){}
-  store.set(NS+"gpending",state);
-  const redirectUri=location.origin+location.pathname;
-  const url="https://accounts.google.com/o/oauth2/v2/auth"
-    +"?client_id="+encodeURIComponent(gClientId)
-    +"&redirect_uri="+encodeURIComponent(redirectUri)
-    +"&response_type=token"
-    +"&scope="+encodeURIComponent("https://www.googleapis.com/auth/youtube.readonly")
-    +"&include_granted_scopes=true&prompt=select_account"
-    +"&state="+encodeURIComponent(state);
-  toast("🔴 Opening Google login…");
-  setTimeout(()=>{location.href=url;},250);
-}
-function googleReturn(){
-  const h=location.hash||"";
-  if(h.indexOf("access_token=")<0&&h.indexOf("error=")<0)return;
-  const p=new URLSearchParams(h.replace(/^#/,""));
-  history.replaceState(null,"",location.pathname+location.search);
-  const err=p.get("error"),tok=p.get("access_token"),state=p.get("state")||"";
-  let want="";try{want=sessionStorage.getItem("mmgGState")||"";}catch(e){}
-  if(!want)want=store.get(NS+"gpending","");
-  store.set(NS+"gpending","");
-  if(err){toast(err==="access_denied"
-    ?"Google blocked 🥲 Add your Gmail as Test user in Google Console"
-    :"Google login failed: "+err);return;}
-  if(!tok)return;
-  if(want&&state&&want!==state){toast("Google login state mismatch — try again 🥲");return;}
-  gToken=tok;store.set(NS+"gconnected",true);
-  setTimeout(()=>googleSync().catch(()=>toast("YouTube sync failed 🥲 Check API enabled + test user")),900);
-}
 function renderProfile(){
   const u=ME||{};
   const artists=Object.keys(stats.artists).length||new Set(recent.map(x=>x.artist)).size;
@@ -13711,17 +13631,14 @@ function renderProfile(){
        +'<div class="mg-sec" style="text-align:left"><h3>Music theme</h3></div><div class="mg-themes">'
     +[["galaxy","Galaxy Gold","Current"],["neon","Neon Pulse","Premium"],["glass","Glass Wave","Premium"]].map(t=>'<button class="mg-theme'+(mgTheme===t[0]?' on':'')+'" data-mg-theme="'+t[0]+'">'+t[1]+'<small>'+t[2]+'</small></button>').join("")
     +'</div>'
-    +'<div class="mg-sec" style="text-align:left"><h3>YouTube Music account</h3></div>'
-    +'<p class="mg-syncnote" style="text-align:left">'+(store.get(NS+"gconnected",false)
-      ?"✅ Google connected — playlists & liked sync into MMG and your Telegram account."
-      :"Connect your Google account to import your YouTube playlists & liked songs into MMG, saved under your Telegram account.")+'</p>'
-    +'<p class="mg-syncnote" style="text-align:left">📧 Please send your Gmail address to <a href="https://t.me/zevax" target="_blank" rel="noopener" style="color:#ffd700;font-weight:700">@zevax</a> for connecting your YouTube account in our bot.</p>'
-    +'<button class="mg-playbtn" id="mgGoogle" type="button" style="width:100%;background:linear-gradient(145deg,#ff4d6d,#ff0033);color:#fff">▶ '+(store.get(NS+"gconnected",false)?"Sync YouTube again":"Connect Google / YouTube Music")+'</button>'
+    +'<div class="mg-sec" style="text-align:left"><h3>Playlist Import</h3></div>'
+    +'<p class="mg-syncnote" style="text-align:left">Spotify / YouTube Music public playlist link, track list, CSV or JSON — imported playlists auto-sync to your Telegram account ☁️ No Google login needed.</p>'
+    +'<button class="mg-playbtn" id="mgProfImport" type="button" style="width:100%;background:linear-gradient(145deg,#ff4d6d,#ff0033);color:#fff">⬇ Import Playlist</button>'
     +'<button class="mg-playbtn" id="mgProfLiked" type="button" style="width:100%">View Liked Songs</button>'
    +'<button class="mg-mi" id="mgProfClose" style="justify-content:center;color:#b7a26e">Close</button></div>';
   m.classList.add("on");
   m.querySelectorAll("[data-mg-theme]").forEach(b=>b.onclick=()=>{mgTheme=b.dataset.mgTheme;applyMgTheme();saveAll();haptic();renderProfile();toast("🎨 Theme: "+b.textContent.trim());});
-  $("mgGoogle").onclick=googleConnect;$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
+  $("mgProfImport").onclick=()=>{closeMenu();renderImport();};$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
   $("mgProfClose").onclick=closeMenu;$("mgProfX").onclick=closeMenu;
 }
 function parseImport(text){
@@ -13739,8 +13656,8 @@ function parseImport(text){
 function renderImport(){
   view="import";
   $("mgBody").innerHTML='<div class="mg-sec"><h3>Import Playlist</h3><button id="mgBackHome">Home</button></div>'
-   +'<p class="mg-syncnote">Paste a <b>Spotify / YouTube public playlist link</b>, a track list (Title - Artist), CSV, JSON, or your mmg-library.json backup. Max 50 tracks. Saved playlists auto-sync to your Telegram account ☁️</p>'
-   +'<textarea class="mg-import" id="mgImportText" placeholder="https://open.spotify.com/playlist/...\nhttps://youtube.com/playlist?list=...\nor: Tum Hi Ho - Arijit Singh"></textarea>'
+   +'<p class="mg-syncnote">Paste a <b>Spotify / YouTube / YouTube Music public playlist link</b>, a track list (Title - Artist), CSV, JSON, or your mmg-library.json backup. Max 50 tracks. Saved playlists auto-sync to your Telegram account ☁️</p>'
+   +'<textarea class="mg-import" id="mgImportText" placeholder="https://open.spotify.com/playlist/...\nhttps://music.youtube.com/playlist?list=...\nor: Tum Hi Ho - Arijit Singh"></textarea>'
    +'<div class="mg-actions"><button id="mgImportFileBtn">📁<br>Choose file</button>'
    +'<button id="mgImportPreview">🔍<br>Preview matches</button>'
    +'<button id="mgImportPaste">📋<br>Paste</button></div>'
@@ -13749,7 +13666,7 @@ function renderImport(){
   $("mgBackHome").onclick=renderHome;
   $("mgImportFileBtn").onclick=()=>$("mgImportFile").click();
   $("mgImportFile").onchange=e=>{const f=e.target.files[0];if(!f)return;
-    f.text().then(t=>{$("mgImportText").value=t;});};
+    f.text().then(t=>{$("mgImportText").value=t;previewImport();});};
   $("mgImportPaste").onclick=async()=>{try{$("mgImportText").value=await navigator.clipboard.readText();}
     catch(e){toast("Paste manually in the box 📋");}};
   $("mgImportPreview").onclick=previewImport;
@@ -13757,10 +13674,11 @@ function renderImport(){
 async function previewImport(){
   const raw=$("mgImportText").value.trim();
   const link=(raw.match(/https?:\/\/[^\s]+/)||[])[0]||"";
-  if(/open\.spotify\.com\/(intl-[a-z-]+\/)?(playlist|album)\//.test(link)
+  if(/open\.spotify\.com\/(intl-[a-z-]+\/)?(embed\/)?(playlist|album)\//.test(link)
+     ||/^spotify:(playlist|album):/.test(raw)
      ||/youtu[^\s]*[?&]list=/.test(link)){
     toast("🎵 Bot is importing your playlist — check bot chat");
-    cmdOpen("/mmg import "+link);return;}
+    cmdOpen("/mmg import "+(link||raw));return;}
   try{const j=JSON.parse(raw);
     if(j&&j.app==="Mars Music Galaxy"&&Array.isArray(j.playlists)){
       const union=(a,b)=>{const seen=new Set(a.map(x=>x.id));
@@ -13778,15 +13696,19 @@ async function previewImport(){
   const out=$("mgImportOut");
   if(!parsed.items.length){out.innerHTML='<p class="mg-empty">Add at least one track first 🎵</p>';return;}
   out.innerHTML='<p class="mg-empty">Matching '+parsed.items.length+' tracks…</p>';
-  const seen=new Set(),matched=[],missing=[],dupes=[];
-  for(const item of parsed.items){
-    const q=item.replace(/\s+-\s+/g," ");
-    const list=await fetchSongs(q,5);
-    const hit=list[0];
-    if(!hit){missing.push(item);continue;}
-    if(seen.has(hit.id)){dupes.push(item);continue;}
-    seen.add(hit.id);matched.push(hit);
-  }
+  const seen=new Set(),matched=[],missing=[],dupes=[];let doneN=0;
+  const results=new Array(parsed.items.length);
+  let cursor=0;
+  await Promise.all(Array.from({length:Math.min(6,parsed.items.length)},async()=>{
+    while(cursor<parsed.items.length){const i=cursor++;
+      const item=parsed.items[i];
+      try{results[i]=(await fetchSongs(item.replace(/\s+-\s+/g," "),5))[0]||null;}
+      catch(e){results[i]=null;}
+      out.innerHTML='<p class="mg-empty">Matching '+(++doneN)+' / '+parsed.items.length+' tracks…</p>';}}));
+  parsed.items.forEach((item,i)=>{const hit=results[i];
+    if(!hit){missing.push(item);return;}
+    if(seen.has(hit.id)){dupes.push(item);return;}
+    seen.add(hit.id);matched.push(hit);});
   out.innerHTML='<div class="mg-sec"><h3>'+esc(parsed.name)+'</h3></div>'
    +'<p class="mg-syncnote">✅ '+matched.length+' matched · ⚠️ '+missing.length+' unavailable · ♻️ '+dupes.length+' duplicates skipped</p>'
    +(missing.length?'<p class="mg-syncnote">Unavailable: '+esc(missing.join(", "))+'</p>':"")
@@ -13877,7 +13799,6 @@ window.initMMG=function(){
     if(e.code==="Space"&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();togglePlay();}
     if(e.key==="Escape"){closeMenu();closeSheet();}});
   renderHome();
-  googleReturn();
 };
 initMMG();
 window.MMG={playList,fetchSongs,renderLibrary,openSheet,parseImport,
