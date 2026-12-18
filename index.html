@@ -13609,7 +13609,7 @@ function openQueue(){
   m.querySelectorAll("[data-mg-menu]").forEach(el=>el.onclick=e=>{e.stopPropagation();openMenu(queue[+el.dataset.mgMenu]);});
 }
 
-let gToken="",gClientId=store.get(NS+"gclient","");
+let gToken="";const gClientId="846831479702-44km6jd2vvs18uicimaitk75bpjpve2h.apps.googleusercontent.com";
 function ytSongFromApi(v){
   const sn=v.snippet||{},th=sn.thumbnails||{};
   const img=(th.high||th.medium||th.default||{}).url||"";
@@ -13652,9 +13652,6 @@ async function googleSync(){
   renderProfile();
 }
 function googleConnect(){
-  if(!gClientId){
-    const id=(prompt("Paste your Google OAuth Client ID (one-time setup).\nCreate it free at console.cloud.google.com → YouTube Data API v3 → OAuth Web client, authorized origin: https://saintofbengal.github.io")||"").trim();
-    if(!id)return;gClientId=id;store.set(NS+"gclient",id);}
   const start=()=>{
     try{
       const tc=google.accounts.oauth2.initTokenClient({client_id:gClientId,
