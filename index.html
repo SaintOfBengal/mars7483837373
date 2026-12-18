@@ -1147,6 +1147,10 @@ body:not(.no-motion) .mg-skel{animation:mgSh 1.2s linear infinite}
 .mg-libstats div{background:var(--mpan);border:1px solid var(--mline);border-radius:20px;padding:16px;text-align:center}
 .mg-libstats b{font-size:26px;color:var(--mg2);display:block}
 .mg-libstats span{color:#b7a26e;font-size:12px;font-weight:700}
+.mg-profrow{display:flex;align-items:center;gap:12px;padding:15px 4px;border-bottom:1px solid rgba(212,175,55,.14);text-align:left}
+.mg-profrow:last-child{border-bottom:0}.mg-profrow span{color:#e8d9ae;font-weight:650}
+.mg-profrow b{margin-left:auto;color:#fff6d8;text-align:right;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-profcard{background:var(--mpan);border:1px solid var(--mline);border-radius:22px;padding:4px 16px;margin:0 0 16px}
 .mg-pl{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:var(--mpan);border:1px solid var(--mline);margin:10px 0;cursor:pointer}
 .mg-pl .pic{width:52px;height:52px;border-radius:14px;background:linear-gradient(145deg,#f5d67b,#8a6d1f);display:grid;place-items:center;color:#1a1405;font-weight:900;font-size:22px}
 #mgMini{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:60;display:none;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:22px;background:rgba(16,13,7,.92);border:1px solid var(--mline,#d4af37);backdrop-filter:blur(12px);box-shadow:0 18px 40px rgba(0,0,0,.55);color:#fff6d8;cursor:pointer}
@@ -12958,15 +12962,88 @@ const svg={
  heart:f=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.3c0 6.1-8.5 11.2-8.5 11.2z"/></svg>',
  shuffle:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h4l10 12h2M20 6h-2l-3.5 4.2M4 18h4l2.8-3.4M17 15l3 3-3 3M17 3l3 3-3 3"/></svg>',
  repeat:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4"/></svg>'};
-let liked=store.get("mmg_liked",[]),recent=store.get("mmg_recent",[]),
-    playlists=store.get("mmg_playlists",[]),cache=store.get("mmg_cache",{});
+function tgUser(){try{let u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+  if(u&&u.id)return u;
+  if(tg&&tg.initData){const raw=new URLSearchParams(tg.initData).get("user");
+    if(raw){u=JSON.parse(raw);if(u&&u.id)return u;}}}catch(e){}return null;}
+const ME=tgUser(),NS="mmg_"+(ME?ME.id:"guest")+"_";
+(function migrate(){try{if(store.get(NS+"migrated",false))return;
+  ["liked","recent","playlists"].forEach(k=>{
+    if(localStorage.getItem("marsai_"+NS+k)===null){
+      const old=localStorage.getItem("marsai_mmg_"+k);
+      if(old!==null){localStorage.setItem("marsai_"+NS+k,old);
+        localStorage.removeItem("marsai_mmg_"+k);}}});
+  store.set(NS+"migrated",true);}catch(e){}})();
+let liked=store.get(NS+"liked",[]),recent=store.get(NS+"recent",[]),
+    playlists=store.get(NS+"playlists",[]),cache=store.get("mmg_cache",{});
+let stats=store.get(NS+"stats",{plays:0,secs:0,since:Date.now(),artists:{}});
+stats.plays=Math.max(+stats.plays||0,recent.length);
+stats.secs=+stats.secs||0;stats.since=+stats.since||Date.now();
+if(!stats.artists||typeof stats.artists!=="object")stats.artists={};
+if(!Object.keys(stats.artists).length)recent.forEach(x=>{if(x.artist)stats.artists[x.artist]=(stats.artists[x.artist]||0)+1;});
 let cat=0,view="home",songs=[],queue=[],qi=-1,shuffle=false,repeat=0,started=false,searchTimer=0,order=[],oi=-1,history=[],playSeq=0,errSkips=0,lastPaint=0,fetchSeq=0;
 const audio=new Audio();audio.preload="auto";
 audio.volume=store.get("mmg_vol",0.9);
 const cur=()=>queue[qi]||null;
 const isLiked=id=>liked.some(x=>x.id===id);
-function saveAll(){store.set("mmg_liked",liked.slice(0,300));store.set("mmg_recent",recent.slice(0,60));
-  store.set("mmg_playlists",playlists);store.set("mmg_vol",audio.volume);}
+let cloudTimer=0,cloudChunks=0,cloudReady=false;
+const cloudOK=()=>!!(ME&&tg&&tg.CloudStorage&&tg.CloudStorage.setItem);
+function saveAll(){store.set(NS+"liked",liked.slice(0,300));store.set(NS+"recent",recent.slice(0,60));
+  store.set(NS+"playlists",playlists);store.set(NS+"stats",stats);store.set("mmg_vol",audio.volume);
+  store.set(NS+"updated",Date.now());
+  clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,2500);}
+function cloudSave(){
+  if(!cloudOK())return;
+  try{
+    const data=JSON.stringify({v:2,ts:Date.now(),liked:liked.slice(0,300),
+      recent:recent.slice(0,60),playlists,stats});
+    const chunks=[];for(let i=0;i<data.length;i+=3000)chunks.push(data.slice(i,i+3000));
+    chunks.forEach((c,i)=>tg.CloudStorage.setItem("mmg_lib_"+i,c,()=>{}));
+    tg.CloudStorage.setItem("mmg_lib_meta",
+      JSON.stringify({n:chunks.length,ts:Date.now(),len:data.length}),()=>{});
+    for(let i=chunks.length;i<cloudChunks;i++)
+      tg.CloudStorage.removeItem("mmg_lib_"+i,()=>{});
+    cloudChunks=chunks.length;
+  }catch(e){}
+}
+function cloudLoad(){
+  if(!cloudOK()||cloudReady)return;cloudReady=true;
+  try{tg.CloudStorage.getItem("mmg_lib_meta",(err,raw)=>{
+    if(err||!raw){cloudSave();return;}
+    let meta;try{meta=JSON.parse(raw);}catch(e){cloudSave();return;}
+    cloudChunks=meta.n||0;
+    const keys=[];for(let i=0;i<cloudChunks;i++)keys.push("mmg_lib_"+i);
+    if(!keys.length){cloudSave();return;}
+    tg.CloudStorage.getItems(keys,(err2,vals)=>{
+      if(err2||!vals)return;
+      let data;try{data=JSON.parse(keys.map(k=>vals[k]||"").join(""));}
+      catch(e){return;}
+      const localTs=store.get(NS+"updated",0);
+      const localEmpty=!liked.length&&!recent.length&&!playlists.length&&!stats.plays;
+      if(!localEmpty&&(data.ts||0)<=localTs)return;
+      const union=(a,b)=>{const seen=new Set(a.map(x=>x.id));
+        return a.concat((b||[]).filter(x=>x&&x.id&&!seen.has(x.id)));};
+      liked=union(data.liked||[],liked).slice(0,300);
+      recent=union(data.recent||[],recent).slice(0,60);
+      const pl={};(data.playlists||[]).concat(playlists).forEach(x=>{
+        if(!x||!x.name)return;
+        if(!pl[x.name])pl[x.name]={name:x.name,songs:x.songs||[]};
+        else pl[x.name].songs=union(pl[x.name].songs,x.songs||[]);});
+      playlists=Object.values(pl);
+      if(data.stats){stats.plays=Math.max(stats.plays,data.stats.plays||0);
+        stats.secs=Math.max(stats.secs,data.stats.secs||0);
+        stats.since=Math.min(stats.since,data.stats.since||stats.since);
+        for(const a in (data.stats.artists||{}))
+          stats.artists[a]=Math.max(stats.artists[a]||0,data.stats.artists[a]);}
+      store.set(NS+"liked",liked);store.set(NS+"recent",recent);
+      store.set(NS+"playlists",playlists);store.set(NS+"stats",stats);
+      store.set(NS+"updated",Date.now());
+      if(view==="home")renderHome();else if(view==="library")renderLibrary("liked");
+      toast("☁️ Library restored from your Telegram account");
+      cloudSave();
+    });
+  });}catch(e){}
+}
 function norm(r){
   const img=(r.image||[]),dl=(r.downloadUrl||[]);
   const pick=(a,q)=>{const f=a.find(x=>x.quality===q);return f?f.link:(a.length?a[a.length-1].link:"");};
@@ -13019,10 +13096,15 @@ function bindRows(list,root){
   });
 }
 function userName(){
-  try{const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
-    if(u)return [u.first_name,u.last_name].filter(Boolean).join(" ")||u.username||"Mars";}catch(e){}
-  return "Mars";
+  if(ME)return [ME.first_name,ME.last_name].filter(Boolean).join(" ")||ME.username||"Mars";
+  return "Guest";
 }
+function topArtist(){let best="",n=0;
+  for(const a in stats.artists)if(stats.artists[a]>n){n=stats.artists[a];best=a;}
+  return best||(recent[0]&&recent[0].artist)||"—";}
+function fmtListen(sec){sec=Math.round(sec||0);if(sec<60)return sec?sec+"s":"—";
+  const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);
+  return h?h+"h "+m+"m":m+"m";}
 async function renderHome(){
   view="home";
   const body=$("mgBody");
@@ -13070,16 +13152,16 @@ async function renderSearch(q){
 }
 function renderLibrary(tab){
   view="library";tab=tab||"liked";
-  const artists=new Set(recent.map(s=>s.artist)).size;
+  const artists=Object.keys(stats.artists).length||new Set(recent.map(s=>s.artist)).size;
   const list=tab==="liked"?liked:tab==="recent"?recent:[];
   $("mgBody").innerHTML=
    '<div class="mg-sec"><h3>Library</h3><button id="mgBackHome">Home</button></div>'
    +'<div class="mg-libstats"><div><b>'+liked.length+'</b><span>Liked</span></div>'
-   +'<div><b>'+recent.length+'</b><span>Played</span></div><div><b>'+artists+'</b><span>Artists</span></div></div>'
+   +'<div><b>'+stats.plays+'</b><span>Played</span></div><div><b>'+artists+'</b><span>Artists</span></div></div>'
    +'<div class="mg-actions"><button id="mgImportBtn">⬇<br>Import Playlist</button>'
    +'<button id="mgExportBtn">⇪<br>Backup / Sync</button>'
    +'<button id="mgRestoreBtn">↺<br>Restore</button></div>'
-   +'<p class="mg-syncnote">Library is saved on this device. Backup sends a file to the bot chat — send that file back to @MarsAi_X_Bot anytime to store it under your Telegram account, then /mmg restore brings it back on any phone.</p>'
+   +'<p class="mg-syncnote">'+(cloudOK()?"☁️ Auto-synced to your Telegram account — liked, playlists & history survive clearing app data and come back on any phone.":"✅ Auto-saved under your Telegram account in this app.")+" Backup / Sync also stores a copy in the bot.</p>"
    +'<div class="mg-tabs">'
    +[["liked","Liked Songs"],["recent","Recently played"],["playlists","Playlists"]]
      .map(t=>'<button class="mg-chip'+(tab===t[0]?" on":"")+'" data-mg-tab="'+t[0]+'">'+t[1]+'</button>').join("")
@@ -13128,7 +13210,9 @@ function playCurrent(){
   if(pr&&pr.catch)pr.catch(()=>{if(seq!==playSeq)return;
     if(audio.src!==s.url96&&s.url96){audio.src=s.url96;audio.play().catch(()=>{});}
     else toast("Tap play to start 🎵");});
-  recent=[s].concat(recent.filter(x=>x.id!==s.id)).slice(0,60);saveAll();
+  recent=[s].concat(recent.filter(x=>x.id!==s.id)).slice(0,60);
+  stats.plays++;if(s.artist)stats.artists[s.artist]=(stats.artists[s.artist]||0)+1;
+  saveAll();
   updateMini();updateSheet();refreshPlayingRows();
   if("mediaSession" in navigator){try{
     navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist,album:s.album||"Mars Music Galaxy",
@@ -13322,21 +13406,29 @@ function openQueue(){
   m.querySelectorAll("[data-mg-menu]").forEach(el=>el.onclick=e=>{e.stopPropagation();openMenu(queue[+el.dataset.mgMenu]);});
 }
 function renderProfile(){
-  const u=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
-  const artists=new Set(recent.map(s=>s.artist)).size;
+  const u=ME||{};
+  const artists=Object.keys(stats.artists).length||new Set(recent.map(x=>x.artist)).size;
+  const since=new Date(stats.since).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
   const m=$("mgMenu");
-  m.innerHTML='<div style="text-align:center;padding:8px 0 4px">'
-   +(u.photo_url?'<img src="'+esc(u.photo_url)+'" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #d4af37" alt="">'
-     :'<div class="mg-logo" style="margin:0 auto;width:96px;height:96px;font-size:52px;border-radius:50%">M</div>')
-   +'<h2 style="margin:14px 0 2px">'+esc(userName())+'</h2>'
-   +(u.username?'<div style="color:#b7a26e">@'+esc(u.username)+'</div>':"")
+  m.innerHTML='<div style="text-align:center;padding:2px 0 4px">'
+   +'<div style="display:flex;align-items:center"><h2 style="font-size:26px">Profile</h2>'
+   +'<button class="mg-iconbtn" id="mgProfX" style="margin-left:auto" aria-label="Close profile">×</button></div>'
+   +(u.photo_url?'<img src="'+esc(u.photo_url)+'" onerror="this.outerHTML=\'<div class=&quot;mg-logo&quot; style=&quot;margin:10px auto 0;width:104px;height:104px;font-size:54px;border-radius:50%&quot;>'+esc((userName()[0]||"M").toUpperCase())+'</div>\'" style="width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid #d4af37;box-shadow:0 0 34px rgba(212,175,55,.35);margin-top:10px" alt="">'
+     :'<div class="mg-logo" style="margin:10px auto 0;width:104px;height:104px;font-size:54px;border-radius:50%">'+esc((userName()[0]||"M").toUpperCase())+'</div>')
+   +'<h2 style="margin:14px 0 2px;font-size:25px;overflow-wrap:anywhere">'+esc(userName())+'</h2>'
+   +(u.username?'<div style="color:#b7a26e">@'+esc(u.username)+'</div>'
+     :'<div style="color:#b7a26e">'+(ME?"Telegram account":"Guest — open from Telegram to sync")+'</div>')
    +'<div class="mg-libstats"><div><b>'+liked.length+'</b><span>Liked</span></div>'
-   +'<div><b>'+recent.length+'</b><span>Played</span></div><div><b>'+artists+'</b><span>Artists</span></div></div>'
+   +'<div><b>'+stats.plays+'</b><span>Played</span></div><div><b>'+artists+'</b><span>Artists</span></div></div>'
+   +'<div class="mg-profcard">'
+   +'<div class="mg-profrow"><span>🎤 Top artist</span><b>'+esc(topArtist())+'</b></div>'
+   +'<div class="mg-profrow"><span>🕐 Listening time</span><b>'+fmtListen(stats.secs)+'</b></div>'
+   +'<div class="mg-profrow"><span>📅 Listening since</span><b>'+esc(since)+'</b></div></div>'
    +'<button class="mg-playbtn" id="mgProfLiked" type="button" style="width:100%">View Liked Songs</button>'
    +'<button class="mg-mi" id="mgProfClose" style="justify-content:center;color:#b7a26e">Close</button></div>';
   m.classList.add("on");
   $("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
-  $("mgProfClose").onclick=closeMenu;
+  $("mgProfClose").onclick=closeMenu;$("mgProfX").onclick=closeMenu;
 }
 function parseImport(text){
   text=String(text||"").trim();if(!text)return{name:"Imported Galaxy Mix",items:[]};
@@ -13396,8 +13488,9 @@ async function previewImport(){
     toast("🎵 Saved playlist: "+name);renderLibrary("playlists");};
 }
 function exportLibrary(){
-  const data={app:"Mars Music Galaxy",version:1,exported:new Date().toISOString(),
-    liked,recent,playlists};
+  const data={app:"Mars Music Galaxy",version:2,exported:new Date().toISOString(),
+    user:ME?{id:ME.id,username:ME.username||"",name:userName()}:null,
+    stats,liked,recent,playlists};
   const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download="mmg-library.json";a.click();
@@ -13421,10 +13514,20 @@ window.initMMG=function(){
     searchTimer=setTimeout(()=>{if(q.length>=2)renderSearch(q);else if(!q)renderHome();},420);});
   inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&inp.value.trim())renderSearch(inp.value.trim());});
   $("mgSearchClear").onclick=()=>{inp.value="";$("mgSearchClear").hidden=true;renderHome();};
-  const u=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
-  if(u.photo_url)$("mgAva").innerHTML='<img src="'+esc(u.photo_url)+'" alt="">';
+  if(ME&&ME.photo_url)$("mgAva").innerHTML='<img src="'+esc(ME.photo_url)+'" onerror="this.remove()" alt="">';
   else $("mgAva").textContent=(userName()[0]||"M").toUpperCase();
+  $("mgAva").title=userName()+(ME&&ME.username?" (@"+ME.username+")":"");
   $("mgAva").onclick=renderProfile;
+  let lastT=0,lastSave=0;
+  audio.addEventListener("timeupdate",()=>{
+    const now=audio.currentTime,d=now-lastT;lastT=now;
+    if(!audio.paused&&d>0&&d<2){stats.secs+=d;
+      if(Date.now()-lastSave>5000){lastSave=Date.now();store.set(NS+"stats",stats);}}});
+  ["pause","ended","seeked"].forEach(ev=>audio.addEventListener(ev,()=>{
+    lastT=audio.currentTime;store.set(NS+"stats",stats);}));
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){saveAll();clearTimeout(cloudTimer);cloudSave();}});
+  cloudLoad();
   audio.addEventListener("timeupdate",paintProgress);
   audio.addEventListener("loadedmetadata",paintProgress);
   audio.addEventListener("play",()=>{updateMini();if($("mgSheet").classList.contains("on"))updateSheet();});
@@ -13449,7 +13552,7 @@ initMMG();
 window.MMG={playList,fetchSongs,renderLibrary,openSheet,parseImport,
   setShuffle:v=>{shuffle=!!v;buildOrder(true);},setRepeat:v=>{repeat=v;},
   step,advance,audio,
-  state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,liked:liked.length,recent:recent.length,playlists:playlists.length,view})};
+  state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,liked:liked.length,recent:recent.length,playlists:playlists.length,view,uid:ME?ME.id:null,ns:NS,stats:{plays:stats.plays,secs:Math.round(stats.secs),since:stats.since,top:topArtist()}}),renderProfile,userName};
 })();
 
 function deepLinkId(){
