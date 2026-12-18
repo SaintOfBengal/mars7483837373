@@ -13593,8 +13593,8 @@ function parseImport(text){
 function renderImport(){
   view="import";
   $("mgBody").innerHTML='<div class="mg-sec"><h3>Import Playlist</h3><button id="mgBackHome">Home</button></div>'
-   +'<p class="mg-syncnote">Paste a track list (one per line: Title - Artist), CSV, or JSON. Or choose a file. Max 50 tracks. You will preview matches before saving — nothing is substituted silently.</p>'
-   +'<textarea class="mg-import" id="mgImportText" placeholder="# My Playlist\nTum Hi Ho - Arijit Singh\nMayabini - ..."></textarea>'
+   +'<p class="mg-syncnote">Paste a <b>Spotify / YouTube public playlist link</b>, a track list (Title - Artist), CSV, JSON, or your mmg-library.json backup. Max 50 tracks. Saved playlists auto-sync to your Telegram account ☁️</p>'
+   +'<textarea class="mg-import" id="mgImportText" placeholder="https://open.spotify.com/playlist/...\nhttps://youtube.com/playlist?list=...\nor: Tum Hi Ho - Arijit Singh"></textarea>'
    +'<div class="mg-actions"><button id="mgImportFileBtn">📁<br>Choose file</button>'
    +'<button id="mgImportPreview">🔍<br>Preview matches</button>'
    +'<button id="mgImportPaste">📋<br>Paste</button></div>'
@@ -13609,7 +13609,26 @@ function renderImport(){
   $("mgImportPreview").onclick=previewImport;
 }
 async function previewImport(){
-  const parsed=parseImport($("mgImportText").value);
+  const raw=$("mgImportText").value.trim();
+  const link=(raw.match(/https?:\/\/[^\s]+/)||[])[0]||"";
+  if(/open\.spotify\.com\/(intl-[a-z-]+\/)?(playlist|album)\//.test(link)
+     ||/youtu[^\s]*[?&]list=/.test(link)){
+    toast("🎵 Bot is importing your playlist — check bot chat");
+    cmdOpen("/mmg import "+link);return;}
+  try{const j=JSON.parse(raw);
+    if(j&&j.app==="Mars Music Galaxy"&&Array.isArray(j.playlists)){
+      const union=(a,b)=>{const seen=new Set(a.map(x=>x.id));
+        return a.concat((b||[]).filter(x=>x&&x.id&&!seen.has(x.id)));};
+      liked=union(liked,j.liked||[]).slice(0,300);
+      recent=union(recent,j.recent||[]).slice(0,60);
+      const pl={};playlists.concat(j.playlists).forEach(x=>{
+        if(!x||!x.name)return;
+        if(!pl[x.name])pl[x.name]={name:x.name,songs:x.songs||[]};
+        else pl[x.name].songs=union(pl[x.name].songs,x.songs||[]);});
+      playlists=Object.values(pl);saveAll();clearTimeout(cloudTimer);cloudSave();
+      toast("☁️ Library merged & synced to your Telegram account");
+      renderLibrary("playlists");return;}}catch(e){}
+  const parsed=parseImport(raw);
   const out=$("mgImportOut");
   if(!parsed.items.length){out.innerHTML='<p class="mg-empty">Add at least one track first 🎵</p>';return;}
   out.innerHTML='<p class="mg-empty">Matching '+parsed.items.length+' tracks…</p>';
