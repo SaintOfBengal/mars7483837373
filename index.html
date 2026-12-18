@@ -1591,9 +1591,11 @@ const store={
     if(typeof d==="string")return typeof parsed==="string"?parsed:d;
     if(typeof d==="boolean")return typeof parsed==="boolean"?parsed:d;
     return parsed;}catch(e){return d}},
-  set(k,v){try{localStorage.setItem("marsai_"+k,JSON.stringify(v))}
-    catch(e){if(!store._warned){store._warned=1;
-      try{toast("Could not save on this device")}catch(_){}}}}
+  set(k,v){try{localStorage.setItem("marsai_"+k,JSON.stringify(v));return true}
+    catch(e){try{localStorage.removeItem("marsai_mmg_cache");
+        localStorage.setItem("marsai_"+k,JSON.stringify(v));return true}catch(_){}
+      if(!store._warned){store._warned=1;
+        try{toast("Could not save on this device")}catch(_){}}return false}}
 };
 const THEMES=[
   {id:"jungle",ic:"jungle",name:"Emerald Jungle",icon:"🌿",desc:"Rainforest after rain · wet leaves",pattern:"scene",shape:"squircle",finish:"glass",light:false,hero:["#16a34a","#052e16"],accent:"#4ade80"},
@@ -13067,6 +13069,28 @@ const ME=tgUser(),NS="mmg_"+(ME?ME.id:"guest")+"_";
   store.set(NS+"migrated",true);}catch(e){}})();
 let liked=store.get(NS+"liked",[]),recent=store.get(NS+"recent",[]),
     playlists=store.get(NS+"playlists",[]),cache=store.get("mmg_cache",{});
+let deletedIds=store.get(NS+"deleted",[]);
+(function pruneCache(){try{const keys=Object.keys(cache);
+  if(keys.length>40||JSON.stringify(cache).length>250000){
+    const keep={};keys.slice(-20).forEach(k=>keep[k]=cache[k]);cache=keep;
+    store.set("mmg_cache",cache);}}catch(e){cache={};}})();
+(function mergeGuest(){try{if(!ME||store.get(NS+"guestMerged",false))return;
+  const gl=store.get("mmg_guest_liked",[]),gr=store.get("mmg_guest_recent",[]),
+        gp=store.get("mmg_guest_playlists",[]);
+  if(gl.length||gr.length||gp.length){
+    const uni=(a,b)=>{const seen=new Set(a.map(x=>x&&x.id));
+      return a.concat((b||[]).filter(x=>x&&x.id&&!seen.has(x.id)));};
+    liked=uni(liked,gl).slice(0,2500);recent=uni(recent,gr).slice(0,60);
+    const by={};playlists.concat(gp).forEach(x=>{if(!x||!x.name)return;
+      if(!by[x.name])by[x.name]={name:x.name,imported:!!x.imported||/^imported\b/i.test(x.name),
+        importedAt:x.importedAt||0,songs:x.songs||[]};
+      else{by[x.name].songs=uni(by[x.name].songs,x.songs||[]);
+        by[x.name].imported=by[x.name].imported||!!x.imported;}});
+    playlists=Object.values(by);
+    store.set(NS+"liked",liked);store.set(NS+"recent",recent);
+    store.set(NS+"playlists",playlists);
+    ["liked","recent","playlists"].forEach(k=>localStorage.removeItem("marsai_mmg_guest_"+k));}
+  store.set(NS+"guestMerged",true);}catch(e){}})();
 let stats=store.get(NS+"stats",{plays:0,secs:0,since:Date.now(),artists:{}});
 stats.plays=Math.max(+stats.plays||0,recent.length);
 stats.secs=+stats.secs||0;stats.since=+stats.since||Date.now();
@@ -13165,31 +13189,60 @@ function ensureBass(){
 }
 const cur=()=>queue[qi]||null;
 const isLiked=id=>liked.some(x=>x.id===id);
-let cloudTimer=0,cloudChunks=0,cloudReady=false;
+let cloudTimer=0,cloudChunks=0,cloudReady=false,cloudBusy=false,cloudAgain=false;
 const cloudOK=()=>!!(ME&&tg&&tg.CloudStorage&&tg.CloudStorage.setItem);
-function saveAll(){store.set(NS+"liked",liked.slice(0,2500));store.set(NS+"recent",recent.slice(0,60));
-  store.set(NS+"playlists",playlists);store.set(NS+"stats",stats);store.set(NS+"bass",bass);
+const slimSong=x=>x&&x.id?{id:x.id,ytId:x.ytId||"",title:x.title||"",artist:x.artist||"",
+  album:x.album||"",dur:x.dur||0,img:x.img||"",imgSm:x.imgSm||x.img||"",
+  url:x.url||"",url160:x.url160||"",url96:x.url96||"",lang:x.lang||"",
+  year:x.year||"",source:x.source||"YouTube Music"}:null;
+function saveAll(){
+  liked=liked.map(slimSong).filter(Boolean).slice(0,2500);
+  recent=recent.map(slimSong).filter(Boolean).slice(0,60);
+  playlists.forEach(pl=>{pl.songs=(pl.songs||[]).map(slimSong).filter(Boolean);});
+  const okPl=store.set(NS+"playlists",playlists);
+  store.set(NS+"liked",liked);store.set(NS+"recent",recent);
+  store.set(NS+"stats",stats);store.set(NS+"bass",bass);
+  store.set(NS+"deleted",deletedIds.slice(-3000));
   store.set(NS+"updated",Date.now());store.set(NS+"theme",mgTheme);
-  clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,2500);}
-function cloudSave(){
+  const back=store.get(NS+"playlists",[]);
+  const ok=okPl&&back.length===playlists.length&&
+    back.reduce((n,x)=>n+((x.songs||[]).length),0)===
+    playlists.reduce((n,x)=>n+((x.songs||[]).length),0);
+  clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,1200);
+  return ok;}
+function cloudChunksOf(data){
+  const out=[];let cur="",bytes=0;
+  for(const ch of data){const cp=ch.codePointAt(0);
+    const b=cp<128?1:cp<2048?2:cp<65536?3:4;
+    if(bytes+b>3000){out.push(cur);cur="";bytes=0;}
+    cur+=ch;bytes+=b;}
+  if(cur)out.push(cur);return out;}
+function cloudSave(attempt){
   if(!cloudOK())return;
+  if(cloudBusy){cloudAgain=true;return;}
+  cloudBusy=true;
   try{
-    const slim=x=>x&&({id:x.id,ytId:x.ytId||"",title:x.title,artist:x.artist,
-      album:x.album||"",dur:x.dur||0,img:x.img||"",imgSm:x.imgSm||x.img||"",
-      url:x.url||"",url160:x.url160||"",url96:x.url96||"",lang:x.lang||"",
-      year:x.year||"",plays:0,source:x.source||"YouTube Music"});
-    const data=JSON.stringify({v:2,ts:Date.now(),liked:liked.slice(0,2500).map(slim),
-      recent:recent.slice(0,60).map(slim),
-      playlists:playlists.map(pl=>({name:pl.name,imported:!!pl.imported,importedAt:pl.importedAt||0,songs:(pl.songs||[]).map(slim)})),
-      stats,theme:mgTheme,bass});
-    const chunks=[];for(let i=0;i<data.length;i+=3500)chunks.push(data.slice(i,i+3500));
-    chunks.forEach((c,i)=>tg.CloudStorage.setItem("mmg_lib_"+i,c,()=>{}));
-    tg.CloudStorage.setItem("mmg_lib_meta",
-      JSON.stringify({n:chunks.length,ts:Date.now(),len:data.length}),()=>{});
-    for(let i=chunks.length;i<cloudChunks;i++)
-      tg.CloudStorage.removeItem("mmg_lib_"+i,()=>{});
-    cloudChunks=chunks.length;
-  }catch(e){}
+    const data=JSON.stringify({v:3,ts:Date.now(),liked,recent,
+      playlists:playlists.map(pl=>({name:pl.name,imported:!!pl.imported,
+        importedAt:pl.importedAt||0,songs:pl.songs||[]})),
+      deleted:deletedIds.slice(-3000),stats,theme:mgTheme,bass});
+    const chunks=cloudChunksOf(data);
+    let done=0,failed=0;
+    const finish=()=>{cloudBusy=false;
+      if(failed&&!attempt){setTimeout(()=>cloudSave(1),2500);return;}
+      if(cloudAgain){cloudAgain=false;cloudSave();}};
+    if(!chunks.length){finish();return;}
+    chunks.forEach((c,i)=>tg.CloudStorage.setItem("mmg_lib_"+i,c,err=>{
+      if(err)failed++;
+      if(++done<chunks.length)return;
+      if(failed){finish();return;}
+      tg.CloudStorage.setItem("mmg_lib_meta",
+        JSON.stringify({n:chunks.length,ts:Date.now(),len:data.length}),err2=>{
+          if(!err2){for(let j=chunks.length;j<cloudChunks;j++)
+              tg.CloudStorage.removeItem("mmg_lib_"+j,()=>{});
+            cloudChunks=chunks.length;}
+          finish();});}));
+  }catch(e){cloudBusy=false;}
 }
 function cloudLoad(){
   if(!cloudOK()||cloudReady)return;cloudReady=true;
@@ -13203,9 +13256,7 @@ function cloudLoad(){
       if(err2||!vals)return;
       let data;try{data=JSON.parse(keys.map(k=>vals[k]||"").join(""));}
       catch(e){return;}
-      const localTs=store.get(NS+"updated",0);
-      const localEmpty=!liked.length&&!recent.length&&!playlists.length&&!stats.plays;
-      if(!localEmpty&&(data.ts||0)<=localTs)return;
+      const before=playlists.reduce((n,x)=>n+((x.songs||[]).length),0);
       const union=(a,b)=>{const seen=new Set(a.map(x=>x.id));
         return a.concat((b||[]).filter(x=>x&&x.id&&!seen.has(x.id)));};
       liked=union(data.liked||[],liked).slice(0,2500);
@@ -13215,6 +13266,11 @@ function cloudLoad(){
         if(!pl[x.name])pl[x.name]={name:x.name,imported:!!x.imported,importedAt:x.importedAt||0,songs:x.songs||[]};
         else{pl[x.name].songs=union(pl[x.name].songs,x.songs||[]);pl[x.name].imported=pl[x.name].imported||!!x.imported;}});
       playlists=Object.values(pl);
+      deletedIds=[...new Set(deletedIds.concat(data.deleted||[]))].slice(-3000);
+      const delSet=new Set(deletedIds);
+      playlists.forEach(x=>{if(x.imported||/^imported\b/i.test(x.name))
+        x.songs=(x.songs||[]).filter(y=>!delSet.has(y.id));});
+      playlists=playlists.filter(x=>!(x.imported||/^imported\b/i.test(x.name))||(x.songs&&x.songs.length));
       if(data.stats){stats.plays=Math.max(stats.plays,data.stats.plays||0);
         stats.secs=Math.max(stats.secs,data.stats.secs||0);
         stats.since=Math.min(stats.since,data.stats.since||stats.since);
@@ -13222,11 +13278,15 @@ function cloudLoad(){
           stats.artists[a]=Math.max(stats.artists[a]||0,data.stats.artists[a]);}
       store.set(NS+"liked",liked);store.set(NS+"recent",recent);
       store.set(NS+"playlists",playlists);store.set(NS+"stats",stats);
+      store.set(NS+"deleted",deletedIds);
       if(data.theme&&["galaxy","neon","glass"].indexOf(data.theme)>=0){mgTheme=data.theme;applyMgTheme();}
       if(data.bass!=null){bass=Math.min(100,Math.max(0,+data.bass||0));store.set(NS+"bass",bass);applyBass();}
       store.set(NS+"updated",Date.now());
-      if(view==="home")renderHome();else if(view==="library")renderLibrary("liked");
-      toast("☁️ Library restored from your Telegram account");
+      if(view==="home")renderHome();
+      else if(view==="imported")renderImported();
+      else if(view==="library")renderLibrary("imported");
+      if(playlists.reduce((n,x)=>n+((x.songs||[]).length),0)>before)
+        toast("☁️ Library restored from your Telegram account");
       cloudSave();
     });
   });}catch(e){}
@@ -13245,7 +13305,7 @@ function normYTM(r){
       (/B/.test(r.plays||"")?1e9:/M/.test(r.plays||"")?1e6:/K/.test(r.plays||"")?1e3:1)||0,
     source:"YouTube Music"};
 }
-async function fetchSongs(q,limit,lang){
+async function fetchSongs(q,limit,lang,noCache){
   const key="ytm1|"+q.toLowerCase();
   try{
     const res=await fetch(YTM+"/search?q="+encodeURIComponent(q)+"&type=songs");
@@ -13254,7 +13314,9 @@ async function fetchSongs(q,limit,lang){
     let list=((data||{}).results||[]).filter(x=>x.videoId).map(normYTM)
       .filter(x=>x.dur>40&&x.dur<900); /* drop compilations/full albums */
     if(limit)list=list.slice(0,limit);
-    if(list.length){cache[key]=list.slice(0,25);store.set("mmg_cache",cache);return list;}
+    if(list.length){if(!noCache){cache[key]=list.slice(0,10).map(slimSong);
+      const ck=Object.keys(cache);if(ck.length>40)ck.slice(0,ck.length-40).forEach(k=>delete cache[k]);
+      store.set("mmg_cache",cache);}return list;}
     throw new Error("empty");
   }catch(e){
     if(cache[key]&&cache[key].length)return cache[key];
@@ -13341,6 +13403,7 @@ function impDeleteSelected(list){
   const sel=impSelectedSongs(list);if(!sel.length)return;
   if(!confirm("Delete "+sel.length+" selected song"+(sel.length>1?"s":"")+" from Imported?\n\nThey will be removed from your imported playlists and Telegram sync. Liked / your own playlists stay untouched."))return;
   const ids=new Set(sel.map(x=>x.id));
+  deletedIds=[...new Set(deletedIds.concat([...ids]))].slice(-3000);
   playlists.forEach(pl=>{if(isImportedPl(pl))pl.songs=(pl.songs||[]).filter(x=>!ids.has(x.id));});
   playlists=playlists.filter(pl=>!isImportedPl(pl)||(pl.songs&&pl.songs.length));
   if(impSel>=importedPlaylists().length)impSel=-1;
@@ -13865,7 +13928,10 @@ async function previewImport(){
         if(!x||!x.name)return;
         if(!pl[x.name])pl[x.name]={name:x.name,imported:!!x.imported||/^imported\b/i.test(x.name),importedAt:x.importedAt||0,songs:x.songs||[]};
         else{pl[x.name].songs=union(pl[x.name].songs,x.songs||[]);pl[x.name].imported=pl[x.name].imported||!!x.imported||/^imported\b/i.test(x.name);}});
-      playlists=Object.values(pl);saveAll();clearTimeout(cloudTimer);cloudSave();
+      playlists=Object.values(pl);
+      const impIds=new Set();playlists.forEach(x=>{if(x.imported)(x.songs||[]).forEach(y=>impIds.add(y.id));});
+      deletedIds=deletedIds.filter(id=>!impIds.has(id));
+      saveAll();clearTimeout(cloudTimer);cloudSave();
       toast("☁️ Library merged & synced to your Telegram account");
       if(importedSongs().length)renderImported(-1);else renderLibrary("playlists");return;}}catch(e){}
   const parsed=parseImport(raw);
@@ -13880,7 +13946,7 @@ async function previewImport(){
     const batch=parsed.items.slice(base,base+60);let cursor=0;
     await Promise.all(Array.from({length:Math.min(6,batch.length)},async()=>{
       while(cursor<batch.length){const j=cursor++;
-        try{results[base+j]=(await fetchSongs(batch[j].replace(/\s+-\s+/g," "),5))[0]||null;}
+        try{results[base+j]=(await fetchSongs(batch[j].replace(/\s+-\s+/g," "),5,"",true))[0]||null;}
         catch(e){results[base+j]=null;}}}));
     doneN+=batch.length;
     out.innerHTML='<p class="mg-empty">Matching '+doneN+' / '+parsed.items.length+' tracks…</p>';}
@@ -13888,20 +13954,28 @@ async function previewImport(){
     if(!hit){missing.push(item);return;}
     if(seen.has(hit.id)){dupes.push(item);return;}
     seen.add(hit.id);matched.push(hit);});
+  let savedPl=null,addedN=0;
+  if(matched.length){
+    savedPl=playlists.find(x=>isImportedPl(x)&&x.name.toLowerCase()===parsed.name.toLowerCase());
+    if(!savedPl){savedPl={name:parsed.name,songs:[],imported:true,importedAt:Date.now()};
+      playlists.push(savedPl);}
+    const have=new Set(savedPl.songs.map(x=>x.id));
+    matched.forEach(x=>{if(!have.has(x.id)){savedPl.songs.push(slimSong(x));addedN++;}});
+    savedPl.imported=true;
+    const delSet=new Set(deletedIds);
+    savedPl.songs=savedPl.songs.filter(x=>!delSet.has(x.id)||matched.some(m=>m.id===x.id));
+    deletedIds=deletedIds.filter(id=>!matched.some(m=>m.id===id));
+    const ok=saveAll();clearTimeout(cloudTimer);cloudSave();
+    toast(ok?"🎵 Saved "+savedPl.songs.length+" songs in ⬇ Imported":"🎵 Imported — syncing to your Telegram account ☁️");}
   out.innerHTML='<div class="mg-sec"><h3>'+esc(parsed.name)+'</h3></div>'
+   +(matched.length?'<button class="mg-playbtn" id="mgImportSave" type="button" style="width:100%">✅ Saved · View '+savedPl.songs.length+' songs in ⬇ Imported</button>':"")
    +'<p class="mg-syncnote">✅ '+matched.length+' matched · ⚠️ '+missing.length+' unavailable · ♻️ '+dupes.length+' duplicates skipped</p>'
    +(missing.length?'<p class="mg-syncnote">Unavailable: '+esc(missing.slice(0,20).join(", "))+(missing.length>20?" … +"+(missing.length-20)+" more":"")+'</p>':"")
    +matched.slice(0,100).map((s,i)=>rowHTML(s,i,false,true)).join("")
-   +(matched.length>100?'<p class="mg-syncnote">… +'+(matched.length-100)+' more songs will be saved in the playlist 🎵</p>':"")
-   +(matched.length?'<button class="mg-playbtn" id="mgImportSave" type="button">Save & view in ⬇ Imported</button>':"");
+   +(matched.length>100?'<p class="mg-syncnote">… +'+(matched.length-100)+' more songs saved in the playlist 🎵</p>':"");
   bindRows(matched.slice(0,100),out);
   const save=$("mgImportSave");
-  if(save)save.onclick=()=>{
-    let name=parsed.name,n=2;
-    while(playlists.some(p=>p.name===name))name=parsed.name+" "+(n++);
-    playlists.push({name,songs:matched,imported:true,importedAt:Date.now()});saveAll();
-    toast("🎵 Saved "+matched.length+" songs — find them in ⬇ Imported");
-    renderImported(importedPlaylists().length-1);};
+  if(save)save.onclick=()=>renderImported(importedPlaylists().indexOf(savedPl));
 }
 function exportLibrary(){
   const data={app:"Mars Music Galaxy",version:2,exported:new Date().toISOString(),
