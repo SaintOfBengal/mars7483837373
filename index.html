@@ -146,6 +146,7 @@
   /* Theme touch effects: one canvas, transform/opacity only, no blur */
   #touchFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}
   @keyframes firePageIn{from{transform:translate3d(0,14px,0)}to{transform:none}}
+  body:not(.no-motion) #page-tool.on{animation:none}
   body.fire-nav:not(.no-motion) #page-tool.on{animation:firePageIn .28s cubic-bezier(.22,1,.36,1) both;will-change:transform}
   body.fire-nav .hero-anim *,body.fire-nav .scene img{animation-play-state:paused!important}
   @keyframes firePop{0%{transform:scale(.94)}45%{transform:scale(1.14)}100%{transform:scale(1.05)}}
@@ -1890,27 +1891,48 @@ function cleanIds(list){
 }
 function openToolById(id){const t=byId(id);if(t)openTool(t);}
 let _fireOrigin=null,_fireBusy=0;
-document.addEventListener("click",e=>{
+function _fireOk(){return window._fireBurst&&settings.motion&&
+  !document.body.classList.contains("no-motion")&&
+  !(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);}
+document.addEventListener("pointerdown",e=>{
   const b=e.target.closest&&e.target.closest(".tool,.fab");
   if(!b)return;
   const tile=b.querySelector(".tile")||b,r=tile.getBoundingClientRect();
-  _fireOrigin={x:r.left+r.width/2,y:r.top+r.height/2,el:b,t:performance.now()};
-},true);
+  _fireOrigin={x:r.left+r.width/2,y:r.top+r.height/2,el:b,t:performance.now(),
+    id:e.pointerId,sx:e.clientX,sy:e.clientY,fired:0};
+},{capture:true,passive:true});
+document.addEventListener("pointermove",e=>{
+  const fo=_fireOrigin;
+  if(fo&&!fo.fired&&e.pointerId===fo.id&&
+     Math.hypot(e.clientX-fo.sx,e.clientY-fo.sy)>12)_fireOrigin=null;
+},{capture:true,passive:true});
+document.addEventListener("pointerup",e=>{
+  const fo=_fireOrigin;
+  if(!fo||fo.fired||e.pointerId!==fo.id||!_fireOk())return;
+  if(performance.now()<_fireBusy)return;
+  _fireBusy=performance.now()+320;fo.fired=1;fo.t=performance.now();
+  fo.el.classList.add("fire-pop");
+  window._fireBurst(fo.x,fo.y);
+  document.body.classList.add("fire-nav");
+},{capture:true,passive:true});
+document.addEventListener("pointercancel",e=>{
+  if(_fireOrigin&&!_fireOrigin.fired&&e.pointerId===_fireOrigin.id)_fireOrigin=null;
+},{capture:true,passive:true});
 function openTool(t,opts){
   opts=opts||{};
   const fo=_fireOrigin;_fireOrigin=null;
-  if(fo&&!opts.restore&&!opts._fireDone&&window._fireBurst&&
-     performance.now()-fo.t<600&&settings.motion&&
-     !document.body.classList.contains("no-motion")&&
-     !(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){
-    if(performance.now()<_fireBusy)return;
-    _fireBusy=performance.now()+180;
-    fo.el.classList.add("fire-pop");
-    window._fireBurst(fo.x,fo.y);
-    document.body.classList.add("fire-nav");
+  if(fo&&!opts.restore&&!opts._fireDone&&_fireOk()&&
+     performance.now()-fo.t<900){
+    if(!fo.fired){
+      if(performance.now()<_fireBusy)return;
+      _fireBusy=performance.now()+320;fo.t=performance.now();
+      fo.el.classList.add("fire-pop");
+      window._fireBurst(fo.x,fo.y);
+      document.body.classList.add("fire-nav");}
+    const wait=Math.max(70,300-(performance.now()-fo.t));
     setTimeout(()=>{fo.el.classList.remove("fire-pop");
       openTool(t,Object.assign({},opts,{_fireDone:1}));
-      setTimeout(()=>document.body.classList.remove("fire-nav"),320);},140);
+      setTimeout(()=>document.body.classList.remove("fire-nav"),320);},wait);
     return;}
   if(!opts.restore&&curPage==="tool"&&curTool===t[0])return;
   if(window._gameCleanup){try{window._gameCleanup();}catch(e){}window._gameCleanup=null;}
@@ -12684,7 +12706,7 @@ window.addEventListener("unhandledrejection",e=>{
       parts.push({kind:fx.kind,x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
         r:R(1.6,3.6),rot:R(0,6.28),vr:R(-.12,.12),ph:R(0,6.28),
         life:0,ttl:R(34,52),c:fx.colors[i%fx.colors.length]});}
-    const cap=parts.some(q=>q.kind==="flame")?40:56;
+    const cap=56;
     if(parts.length>cap)parts.splice(0,parts.length-cap);
     if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}
   }
@@ -12718,8 +12740,8 @@ window.addEventListener("unhandledrejection",e=>{
     }else if(p.kind==="dust"||p.kind==="sand"){
       ctx.globalAlpha=al*.55;ctx.beginPath();ctx.arc(0,0,p.r*1.25,0,6.283);ctx.fill();
     }else if(p.kind==="flame"){
-      const gr=Math.sin(Math.min(1,k*1.15)*Math.PI),h=p.r*3.6*gr+2,w=p.r*1.7*gr+1;
-      ctx.globalAlpha=al*.9;
+      const gr=Math.min(1,k*6)*(1-k*.3),h=p.r*3.4*gr+2,w=p.r*1.8*gr+1;
+      ctx.globalAlpha=Math.min(1,k*8)*(1-k*k)*.95;
       ctx.drawImage(flameSprite(p.c),-w,-h,w*2,h*1.7);
     }else{ /* ember */
       ctx.beginPath();ctx.arc(0,0,p.r*.8,0,6.283);ctx.fill();
@@ -12754,18 +12776,18 @@ window.addEventListener("unhandledrejection",e=>{
   }
   window._fireBurst=function(x,y){
     const cols=["#ff3d00","#ff6d00","#ff9100","#ffb300","#ffd54f"];
-    rings.push({x:x,y:y,r:14,life:0,ttl:26,sp:4.6,c:"#ffb300",c2:"#ff6d00"});
-    for(let i=0;i<46;i++){
-      const a=R(-Math.PI*.92,-Math.PI*.08),sp=R(.6,3.4);
-      parts.push({kind:"flame",x:x+R(-16,16),y:y+R(-8,14),
-        vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-R(.4,1.6),
-        r:R(7,13),rot:0,vr:0,ph:R(0,6.28),life:-R(0,5),ttl:R(26,40),
+    rings.push({x:x,y:y,r:20,life:0,ttl:24,sp:6.2,c:"#ffb300",c2:"#ff6d00"});
+    for(let i=0;i<30;i++){
+      const a=R(-Math.PI*.95,-Math.PI*.05),sp=R(.8,4.2);
+      parts.push({kind:"flame",x:x+R(-34,34),y:y+R(-6,20),
+        vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-R(.6,2.2),
+        r:R(15,27),rot:0,vr:0,ph:R(0,6.28),life:0,ttl:R(30,46),
         c:cols[i%cols.length]});}
-    for(let i=0;i<6;i++){const a=R(0,6.28),sp=R(1.2,3.2);
-      parts.push({kind:"ember",x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1,
-        r:R(1.8,3.4),rot:0,vr:0,ph:R(0,6.28),life:0,ttl:R(30,50),
+    for(let i=0;i<10;i++){const a=R(0,6.28),sp=R(1.6,4.4);
+      parts.push({kind:"ember",x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1.4,
+        r:R(2.2,4.2),rot:0,vr:0,ph:R(0,6.28),life:0,ttl:R(34,54),
         c:cols[i%cols.length]});}
-    if(parts.length>40)parts.splice(0,parts.length-40);
+    if(parts.length>56)parts.splice(0,parts.length-56);
     if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}};
   document.addEventListener("pointerdown",e=>{
     if(reduced||!settings.motion||document.body.classList.contains("no-motion"))return;
