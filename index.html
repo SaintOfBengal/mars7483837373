@@ -1191,8 +1191,10 @@ body:not(.no-motion) .mg-menu.on{animation:mgUp .28s cubic-bezier(.22,1,.36,1)}
 .mg-actions button{border:1px solid rgba(212,175,55,.3);background:rgba(212,175,55,.1);color:#f5d67b;border-radius:18px;padding:14px 6px;font:inherit;font-weight:800;cursor:pointer}
 .mg-mi{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;color:#fff6d8;font:inherit;font-weight:700;font-size:16px;padding:15px 4px;cursor:pointer}
 .mg-mi span{margin-left:auto;color:#a68d4b}
-.mg-vol{display:flex;align-items:center;gap:12px;margin:16px 2px;color:#cbb26a}
-.mg-vol input{flex:1;accent-color:#d4af37}
+.mg-bass{display:flex;align-items:center;gap:12px;margin:16px 2px;color:#cbb26a}
+.mg-bass input{flex:1;accent-color:#d4af37;height:28px}
+.mg-bass .lab{font-size:11px;font-weight:900;letter-spacing:.14em}
+.mg-bass b{min-width:42px;text-align:right;font-size:13px}
 body.mg-playing .fab{display:none}
 @media (max-width:380px){.mg-hero h2{font-size:28px}.mg-vinyl{width:112px;height:112px}.mg-vinyl img{width:96px;height:96px}.mg-vinyl:before{width:96px;height:96px}}
 
@@ -13016,20 +13018,44 @@ let mgTheme=store.get(NS+"theme","galaxy");if(["galaxy","neon","glass"].indexOf(
 let wantPlay=false,resumeTimer=0;
 let cat=0,view="home",songs=[],queue=[],qi=-1,shuffle=false,repeat=0,started=false,searchTimer=0,order=[],oi=-1,history=[],playSeq=0,errSkips=0,lastPaint=0,fetchSeq=0;
 const audio=new Audio();audio.preload="auto";audio.setAttribute("playsinline","");audio.style.display="none";document.body.appendChild(audio);
-audio.volume=store.get("mmg_vol",0.9);
+audio.crossOrigin="anonymous";audio.volume=1;
+let bass=Math.min(100,Math.max(0,+store.get(NS+"bass",0)||0));
+let actx=null,bassFilter=null,bassPeak=null,bassMaster=null;
+function applyBass(){
+  if(bassFilter)bassFilter.gain.value=bass/100*16;
+  if(bassPeak)bassPeak.gain.value=bass/100*8;
+  if(bassMaster)bassMaster.gain.value=1-bass/100*0.22;
+}
+function ensureBass(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!actx){
+      actx=new AC();
+      const src=actx.createMediaElementSource(audio);
+      bassFilter=actx.createBiquadFilter();bassFilter.type="lowshelf";bassFilter.frequency.value=110;
+      bassPeak=actx.createBiquadFilter();bassPeak.type="peaking";bassPeak.frequency.value=60;bassPeak.Q.value=0.9;
+      const comp=actx.createDynamicsCompressor();
+      comp.threshold.value=-14;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=0.004;comp.release.value=0.18;
+      bassMaster=actx.createGain();
+      src.connect(bassFilter);bassFilter.connect(bassPeak);bassPeak.connect(comp);comp.connect(bassMaster);bassMaster.connect(actx.destination);
+      applyBass();
+    }
+    if(actx.state==="suspended")actx.resume().catch(()=>{});
+  }catch(e){}
+}
 const cur=()=>queue[qi]||null;
 const isLiked=id=>liked.some(x=>x.id===id);
 let cloudTimer=0,cloudChunks=0,cloudReady=false;
 const cloudOK=()=>!!(ME&&tg&&tg.CloudStorage&&tg.CloudStorage.setItem);
 function saveAll(){store.set(NS+"liked",liked.slice(0,300));store.set(NS+"recent",recent.slice(0,60));
-  store.set(NS+"playlists",playlists);store.set(NS+"stats",stats);store.set("mmg_vol",audio.volume);
+  store.set(NS+"playlists",playlists);store.set(NS+"stats",stats);store.set(NS+"bass",bass);
   store.set(NS+"updated",Date.now());store.set(NS+"theme",mgTheme);
   clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,2500);}
 function cloudSave(){
   if(!cloudOK())return;
   try{
     const data=JSON.stringify({v:2,ts:Date.now(),liked:liked.slice(0,300),
-      recent:recent.slice(0,60),playlists,stats,theme:mgTheme});
+      recent:recent.slice(0,60),playlists,stats,theme:mgTheme,bass});
     const chunks=[];for(let i=0;i<data.length;i+=3000)chunks.push(data.slice(i,i+3000));
     chunks.forEach((c,i)=>tg.CloudStorage.setItem("mmg_lib_"+i,c,()=>{}));
     tg.CloudStorage.setItem("mmg_lib_meta",
@@ -13071,6 +13097,7 @@ function cloudLoad(){
       store.set(NS+"liked",liked);store.set(NS+"recent",recent);
       store.set(NS+"playlists",playlists);store.set(NS+"stats",stats);
       if(data.theme&&["galaxy","neon","glass"].indexOf(data.theme)>=0){mgTheme=data.theme;applyMgTheme();}
+      if(data.bass!=null){bass=Math.min(100,Math.max(0,+data.bass||0));store.set(NS+"bass",bass);applyBass();}
       store.set(NS+"updated",Date.now());
       if(view==="home")renderHome();else if(view==="library")renderLibrary("liked");
       toast("☁️ Library restored from your Telegram account");
@@ -13278,7 +13305,7 @@ function playCurrent(){
   haptic();
   audio.dataset.fell="";
   audio.src=s.url160||s.url; /* 160k starts fast; 320 stays for download */
-  wantPlay=true;
+  wantPlay=true;ensureBass();
   const pr=audio.play();
   if(pr&&pr.catch)pr.catch(()=>{if(seq!==playSeq)return;
     if(audio.src!==s.url96&&s.url96){audio.src=s.url96;audio.play().catch(()=>{});}
@@ -13327,7 +13354,7 @@ function step(dir,manual){
 }
 function togglePlay(){
   if(!cur()){if(songs.length)playList(songs,0);return;}
-  if(audio.paused){wantPlay=true;audio.play().catch(()=>{});}else{wantPlay=false;audio.pause();}
+  if(audio.paused){wantPlay=true;ensureBass();audio.play().catch(()=>{});}else{wantPlay=false;audio.pause();}
   updateMini();updateSheet();
 }
 function toggleLike(s){
@@ -13373,7 +13400,7 @@ function updateSheet(){
    +'<button class="mg-round big" id="mgPlay" aria-label="Play or pause">'+(audio.paused?svg.play:svg.pause)+'</button>'
    +'<button class="mg-iconbtn" id="mgNext" aria-label="Next">'+svg.next+'</button>'
    +'<button class="mg-iconbtn'+(repeat?" act":"")+'" id="mgRepeat" aria-label="Repeat">'+svg.repeat+(repeat===2?'<small>1</small>':"")+'</button></div>'
-   +'<div class="mg-vol"><span>🔈</span><input id="mgVol" type="range" min="0" max="100" value="'+Math.round(audio.volume*100)+'" aria-label="Volume"><span>🔊</span></div>'
+   +'<div class="mg-bass"><span class="lab">BASS</span><input id="mgBass" type="range" min="0" max="100" value="'+bass+'" aria-label="Bass increaser"><b id="mgBassVal">'+bass+'%</b></div>'
    +'<div class="mg-actions">'
    +'<button id="mgLike">'+svg.heart(isLiked(s.id))+'<br>'+(isLiked(s.id)?"Liked":"Like")+'</button>'
    +'<button id="mgDownload">⬇<br>Download</button>'
@@ -13391,7 +13418,7 @@ function updateSheet(){
   $("mgDownload").onclick=()=>downloadSong(s);
   $("mgLyrics").onclick=()=>showLyrics(s);
   const q=$("mgQueue");if(q)q.onclick=openQueue;
-  $("mgVol").oninput=e=>{audio.volume=e.target.value/100;saveAll();};
+  $("mgBass").oninput=e=>{bass=+e.target.value;ensureBass();applyBass();$("mgBassVal").textContent=bass+"%";saveAll();};
   if("mediaSession" in navigator&&navigator.mediaSession.setPositionState&&d>0&&isFinite(d)){
     try{navigator.mediaSession.setPositionState({duration:d,playbackRate:audio.playbackRate||1,position:Math.min(t,d)});}catch(e){}}
   const wave=$("mgWave");
