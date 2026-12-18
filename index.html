@@ -13147,16 +13147,22 @@ const cur=()=>queue[qi]||null;
 const isLiked=id=>liked.some(x=>x.id===id);
 let cloudTimer=0,cloudChunks=0,cloudReady=false;
 const cloudOK=()=>!!(ME&&tg&&tg.CloudStorage&&tg.CloudStorage.setItem);
-function saveAll(){store.set(NS+"liked",liked.slice(0,300));store.set(NS+"recent",recent.slice(0,60));
+function saveAll(){store.set(NS+"liked",liked.slice(0,2500));store.set(NS+"recent",recent.slice(0,60));
   store.set(NS+"playlists",playlists);store.set(NS+"stats",stats);store.set(NS+"bass",bass);
   store.set(NS+"updated",Date.now());store.set(NS+"theme",mgTheme);
   clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,2500);}
 function cloudSave(){
   if(!cloudOK())return;
   try{
-    const data=JSON.stringify({v:2,ts:Date.now(),liked:liked.slice(0,300),
-      recent:recent.slice(0,60),playlists,stats,theme:mgTheme,bass});
-    const chunks=[];for(let i=0;i<data.length;i+=3000)chunks.push(data.slice(i,i+3000));
+    const slim=x=>x&&({id:x.id,ytId:x.ytId||"",title:x.title,artist:x.artist,
+      album:x.album||"",dur:x.dur||0,img:x.img||"",imgSm:x.imgSm||x.img||"",
+      url:x.url||"",url160:x.url160||"",url96:x.url96||"",lang:x.lang||"",
+      year:x.year||"",plays:0,source:x.source||"YouTube Music"});
+    const data=JSON.stringify({v:2,ts:Date.now(),liked:liked.slice(0,2500).map(slim),
+      recent:recent.slice(0,60).map(slim),
+      playlists:playlists.map(pl=>({name:pl.name,songs:(pl.songs||[]).map(slim)})),
+      stats,theme:mgTheme,bass});
+    const chunks=[];for(let i=0;i<data.length;i+=3500)chunks.push(data.slice(i,i+3500));
     chunks.forEach((c,i)=>tg.CloudStorage.setItem("mmg_lib_"+i,c,()=>{}));
     tg.CloudStorage.setItem("mmg_lib_meta",
       JSON.stringify({n:chunks.length,ts:Date.now(),len:data.length}),()=>{});
@@ -13182,7 +13188,7 @@ function cloudLoad(){
       if(!localEmpty&&(data.ts||0)<=localTs)return;
       const union=(a,b)=>{const seen=new Set(a.map(x=>x.id));
         return a.concat((b||[]).filter(x=>x&&x.id&&!seen.has(x.id)));};
-      liked=union(data.liked||[],liked).slice(0,300);
+      liked=union(data.liked||[],liked).slice(0,2500);
       recent=union(data.recent||[],recent).slice(0,60);
       const pl={};(data.playlists||[]).concat(playlists).forEach(x=>{
         if(!x||!x.name)return;
@@ -13646,17 +13652,17 @@ function parseImport(text){
   try{const j=JSON.parse(text);
     const arr=Array.isArray(j)?j:(j.songs||j.tracks||j.items||[]);
     return{name:j.name||j.title||"Imported Galaxy Mix",
-      items:arr.map(x=>typeof x==="string"?x:[x.title||x.name||"",x.artist||x.primaryArtists||""].filter(Boolean).join(" - ")).filter(Boolean).slice(0,50)};}
+      items:arr.map(x=>typeof x==="string"?x:[x.title||x.name||"",x.artist||x.primaryArtists||""].filter(Boolean).join(" - ")).filter(Boolean).slice(0,2500)};}
   catch(e){}
   const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   let name="Imported Galaxy Mix";
   if(lines[0]&&/^#/.test(lines[0]))name=lines.shift().replace(/^#+\s*/,"")||name;
-  return{name,items:lines.map(l=>l.replace(/^\d+[.)]\s*/,"").split(",").map(x=>x.trim()).filter(Boolean).join(" - ")).slice(0,50)};
+  return{name,items:lines.map(l=>l.replace(/^\d+[.)]\s*/,"").split(",").map(x=>x.trim()).filter(Boolean).join(" - ")).slice(0,2500)};
 }
 function renderImport(){
   view="import";
   $("mgBody").innerHTML='<div class="mg-sec"><h3>Import Playlist</h3><button id="mgBackHome">Home</button></div>'
-   +'<p class="mg-syncnote">Paste a <b>Spotify / YouTube / YouTube Music public playlist link</b>, a track list (Title - Artist), CSV, JSON, or your mmg-library.json backup. Max 50 tracks. Saved playlists auto-sync to your Telegram account ☁️</p>'
+   +'<p class="mg-syncnote">Paste a <b>Spotify / YouTube / YouTube Music public playlist link</b>, a track list (Title - Artist), CSV, JSON, or your mmg-library.json backup. Up to 2,500 tracks. Saved playlists auto-sync to your Telegram account ☁️</p>'
    +'<textarea class="mg-import" id="mgImportText" placeholder="https://open.spotify.com/playlist/...\nhttps://music.youtube.com/playlist?list=...\nor: Tum Hi Ho - Arijit Singh"></textarea>'
    +'<div class="mg-actions"><button id="mgImportFileBtn">📁<br>Choose file</button>'
    +'<button id="mgImportPreview">🔍<br>Preview matches</button>'
@@ -13683,7 +13689,7 @@ async function previewImport(){
     if(j&&j.app==="Mars Music Galaxy"&&Array.isArray(j.playlists)){
       const union=(a,b)=>{const seen=new Set(a.map(x=>x.id));
         return a.concat((b||[]).filter(x=>x&&x.id&&!seen.has(x.id)));};
-      liked=union(liked,j.liked||[]).slice(0,300);
+      liked=union(liked,j.liked||[]).slice(0,2500);
       recent=union(recent,j.recent||[]).slice(0,60);
       const pl={};playlists.concat(j.playlists).forEach(x=>{
         if(!x||!x.name)return;
@@ -13698,23 +13704,27 @@ async function previewImport(){
   out.innerHTML='<p class="mg-empty">Matching '+parsed.items.length+' tracks…</p>';
   const seen=new Set(),matched=[],missing=[],dupes=[];let doneN=0;
   const results=new Array(parsed.items.length);
-  let cursor=0;
-  await Promise.all(Array.from({length:Math.min(6,parsed.items.length)},async()=>{
-    while(cursor<parsed.items.length){const i=cursor++;
-      const item=parsed.items[i];
-      try{results[i]=(await fetchSongs(item.replace(/\s+-\s+/g," "),5))[0]||null;}
-      catch(e){results[i]=null;}
-      out.innerHTML='<p class="mg-empty">Matching '+(++doneN)+' / '+parsed.items.length+' tracks…</p>';}}));
+  /* chunked matching: 60-track batches, progress once per batch —
+     2000+ track lists stay smooth on phone */
+  for(let base=0;base<parsed.items.length;base+=60){
+    const batch=parsed.items.slice(base,base+60);let cursor=0;
+    await Promise.all(Array.from({length:Math.min(6,batch.length)},async()=>{
+      while(cursor<batch.length){const j=cursor++;
+        try{results[base+j]=(await fetchSongs(batch[j].replace(/\s+-\s+/g," "),5))[0]||null;}
+        catch(e){results[base+j]=null;}}}));
+    doneN+=batch.length;
+    out.innerHTML='<p class="mg-empty">Matching '+doneN+' / '+parsed.items.length+' tracks…</p>';}
   parsed.items.forEach((item,i)=>{const hit=results[i];
     if(!hit){missing.push(item);return;}
     if(seen.has(hit.id)){dupes.push(item);return;}
     seen.add(hit.id);matched.push(hit);});
   out.innerHTML='<div class="mg-sec"><h3>'+esc(parsed.name)+'</h3></div>'
    +'<p class="mg-syncnote">✅ '+matched.length+' matched · ⚠️ '+missing.length+' unavailable · ♻️ '+dupes.length+' duplicates skipped</p>'
-   +(missing.length?'<p class="mg-syncnote">Unavailable: '+esc(missing.join(", "))+'</p>':"")
-   +matched.map((s,i)=>rowHTML(s,i,false)).join("")
+   +(missing.length?'<p class="mg-syncnote">Unavailable: '+esc(missing.slice(0,20).join(", "))+(missing.length>20?" … +"+(missing.length-20)+" more":"")+'</p>':"")
+   +matched.slice(0,100).map((s,i)=>rowHTML(s,i,false)).join("")
+   +(matched.length>100?'<p class="mg-syncnote">… +'+(matched.length-100)+' more songs will be saved in the playlist 🎵</p>':"")
    +(matched.length?'<button class="mg-playbtn" id="mgImportSave" type="button">Save as playlist</button>':"");
-  bindRows(matched,out);
+  bindRows(matched.slice(0,100),out);
   const save=$("mgImportSave");
   if(save)save.onclick=()=>{
     let name=parsed.name,n=2;
