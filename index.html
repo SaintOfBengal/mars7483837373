@@ -1321,6 +1321,10 @@ body.mg-sheet-open .scene img,body.mg-sheet-open .hero-anim *,body.mg-sheet-open
 body.mg-playing .scene img{animation-play-state:paused!important}
 .mg-sheet{will-change:transform}
 @keyframes mgUp{from{transform:translateY(48px)}to{transform:none}}
+#mgMini.on{display:flex!important;left:14px!important;right:14px!important;width:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 92px)!important;animation:none!important;transform:none!important;opacity:1!important;background:rgba(14,12,7,.97)!important}
+body[data-mg-theme="glass"] #mgMini.on{background:rgba(240,253,255,.96)!important}
+#mgMini .tt{flex:1 1 auto!important;min-width:0!important;animation:none!important;opacity:1!important;transform:none!important}
+#mgMini img{flex:0 0 50px!important;animation:none!important;opacity:1!important;transform:none!important}
 </style>
 </head>
 <body>
@@ -13914,8 +13918,8 @@ function updateMini(){
   const s=cur(),m=$("mgMini");
   document.body.classList.toggle("mg-playing",!!s);
   if(!s){m.className="";m.innerHTML="";delete m.dataset.songId;miniShown=0;return;}
-  const same=m.dataset.songId===s.id&&$("mgMiniPlay");
-  m.className="on"+(same?"":" swap");
+  const same=m.dataset.songId===String(s.id)&&$("mgMiniPlay");
+  if(m.className!=="on")m.className="on";
   if(same){$("mgMiniPlay").innerHTML=audio.paused?svg.play:svg.pause;
     const ml=$("mgMiniLike");if(ml){ml.classList.toggle("liked",isLiked(s.id));ml.innerHTML=svg.heart(isLiked(s.id));}
     startMiniProgress();return;}
