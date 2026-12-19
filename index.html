@@ -1671,8 +1671,8 @@ body[data-page="books"] .nav button.active{background:linear-gradient(145deg,rgb
 
 
 #page-books .bk-brand{font-size:clamp(23px,6.2vw,36px)}
-#page-books .bk-fire{width:50px;height:52px;flex:none;position:relative;display:grid;place-items:center}
-#page-books .bk-fire::after{content:"";position:absolute;inset:-8px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,150,30,.5),rgba(255,90,0,.18) 55%,transparent 72%)}
+#page-books .bk-fire{width:50px;height:52px;flex:none;position:relative;display:grid;place-items:center;background:none!important;box-shadow:none!important;border-radius:0}
+#page-books .bk-fire::after{content:"";position:absolute;inset:-9px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,150,30,.55),rgba(255,90,0,.2) 55%,transparent 72%)}
 body:not(.no-motion) #page-books .bk-fire::after{animation:fireGlow 1.7s ease-in-out infinite}
 .bk-ripple{position:fixed;z-index:90;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;border:2px solid rgba(37,99,235,.75);background:radial-gradient(circle,rgba(255,255,255,.85),rgba(147,197,253,.35) 55%,transparent 72%);box-shadow:0 0 0 6px rgba(124,58,237,.14),inset 0 1px 0 #fff;animation:bkRipple .65s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes bkRipple{from{transform:scale(.4);opacity:1}to{transform:scale(4.6);opacity:0}}
