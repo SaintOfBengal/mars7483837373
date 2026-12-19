@@ -13549,7 +13549,7 @@ realAudio.volume=.92;
 const bassAudio=new Audio();bassAudio.preload="auto";bassAudio.setAttribute("playsinline","");
 bassAudio.style.cssText="position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none";document.body.appendChild(bassAudio);
 bassAudio.crossOrigin="anonymous";bassAudio.volume=.92;
-let activeAudio=realAudio,loadedSongId="";
+let activeAudio=realAudio,loadedSongId="",xfadeBusy=false;
 let ytPlayer=null,ytReady=false,ytMode=false,ytState=-1,ytPending=null,ytPoll=0,ytEndedFor="";
 let streamMode=false,playToken=0,bgRetryAt=0,prefetchDone=false;const streamCache=new Map();
 const PIPED=["https://pipedapi.ducks.party","https://api.piped.private.coffee"];
@@ -13588,6 +13588,7 @@ function bgTick(){
         playbackRate:1,position:Math.min(audio.currentTime||0,audio.duration)});
   }catch(e){}}
   if(keepAudio.paused)keepAudio.play().catch(()=>{});
+  shadowSync();
   if(ytMode&&document.hidden&&cur().ytId&&Date.now()-bgYtRetryAt>15000){
     bgYtRetryAt=Date.now();audio.dataset.fell="";streamCache.delete(cur().ytId);
     pendingSeek=audio.currentTime||0;audio.play().catch(()=>{});return;}
@@ -13773,20 +13774,44 @@ const audio={
         else if(streamMode&&s&&s.ytId&&audio.dataset.stall!==s.id){
           audio.dataset.stall=s.id;streamCache.delete(s.ytId);audio.play().catch(()=>{});}}},9000);
     return pr;},
-  fallbackPlain(){bgSuppressUntil=Date.now()+1500;if(activeAudio!==bassAudio)return false;
-    const src=bassAudio.src,pos=bassAudio.currentTime||0;
-    bassAudio.pause();activeAudio=realAudio;
-    if(src&&realAudio.src!==src)realAudio.src=src;
-    pendingSeek=pos;try{realAudio.currentTime=pos;}catch(e){}
-    if(wantPlay)realAudio.play().catch(()=>{});
+  /* Seamless crossfade handoff: the incoming element (pre-buffered as a
+     shadow while the other played) starts BEFORE the outgoing one stops,
+     volumes ramp over ~240ms at the same position. The old pause-first
+     switch left a <1s silence on minimize while the plain element loaded
+     and seeked. If the outgoing graph is suspended by the OS mid-fade,
+     the incoming plain element is already audible — no gap either way. */
+  _xfade(from,to){bgSuppressUntil=Date.now()+2500;
+    if(xfadeBusy||from===to)return true;
+    const src=from.src||to.src,pos=from.currentTime||0;
+    const wasPlaying=!from.paused&&wantPlay;
+    activeAudio=to;
+    if(src&&to.src!==src)to.src=src;
+    pendingSeek=pos;
+    try{to.currentTime=pos+0.1;}catch(e){}
+    if(!wasPlaying){from.pause();return true;}
+    xfadeBusy=true;to.volume=0;
+    let done=false;
+    const finish=()=>{if(done)return;done=true;xfadeBusy=false;
+      from.pause();from.volume=.92;to.volume=.92;};
+    const ramp=()=>{let step=0;const iv=setInterval(()=>{step++;
+      const k=Math.min(1,step/8);to.volume=.92*k;from.volume=.92*(1-k);
+      if(k>=1){clearInterval(iv);finish();}},30);};
+    to.addEventListener("playing",ramp,{once:true});
+    const pr=to.play();
+    if(pr&&pr.catch)pr.catch(()=>{to.removeEventListener("playing",ramp);
+      if(done)return;done=true;xfadeBusy=false;to.volume=.92;from.volume=.92;
+      if(to===bassAudio){activeAudio=from;if(wantPlay)from.play().catch(()=>{});}
+      else finish();});
+    setTimeout(()=>{if(done)return;
+      if(to.paused&&!from.paused){done=true;xfadeBusy=false;
+        activeAudio=from;to.volume=.92;from.volume=.92;}
+      else finish();},2500);
     return true;},
-  toBass(){bgSuppressUntil=Date.now()+1500;if(activeAudio!==realAudio||bass<=0||ytMode||document.hidden)return;
-    const src=realAudio.src;if(!src)return;
-    const pos=realAudio.currentTime||0,wasPlaying=!realAudio.paused;
-    realAudio.pause();activeAudio=bassAudio;
-    if(bassAudio.src!==src)bassAudio.src=src;
-    pendingSeek=pos;try{bassAudio.currentTime=pos;}catch(e){}
-    ensureBass();if(wasPlaying||wantPlay)bassAudio.play().catch(()=>audio.fallbackPlain());},
+  fallbackPlain(){if(activeAudio!==bassAudio)return false;
+    return audio._xfade(bassAudio,realAudio);},
+  toBass(){if(activeAudio!==realAudio||bass<=0||ytMode||document.hidden)return;
+    if(!realAudio.src)return;ensureBass();
+    audio._xfade(realAudio,bassAudio);},
   resume(){const s=cur();
     if(ytMode&&ytPlayer&&ytReady){try{ytPlayer.playVideo();}catch(e){}return Promise.resolve();}
     if(s&&loadedSongId===s.id&&activeAudio.src)return activeAudio.play();
@@ -13803,6 +13828,18 @@ const audio={
     if(ytMode&&ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
     realAudio.pause();bassAudio.pause();}
 };
+/* Shadow prewarm: while one element plays, keep the other loaded with the
+   same stream near the current position, so a minimize/return crossfade
+   starts instantly instead of buffering. Paused seeks only, sparse. */
+function shadowSync(){
+  if(ytMode||!wantPlay||document.hidden||xfadeBusy)return;
+  const from=activeAudio;
+  const to=from===bassAudio?realAudio:(bass>0?bassAudio:null);
+  if(!to||!from.src||from.paused||!to.paused)return;
+  if(to.src!==from.src){to.src=from.src;
+    try{to.currentTime=(from.currentTime||0)+0.5;}catch(e){}return;}
+  if(Math.abs((to.currentTime||0)-(from.currentTime||0))>8){
+    try{to.currentTime=(from.currentTime||0)+0.5;}catch(e){}}}
 let bass=Math.min(100,Math.max(0,+store.get(NS+"bass",0)||0));
 let actx=null,bassTrim=null,bassFilter=null,bassPeak=null,bassMaster=null;
 function applyBass(){
@@ -14841,7 +14878,9 @@ window.initMMG=function(){
         [400,1200,3000,7000].forEach(ms=>setTimeout(()=>{
           if(wantPlay&&document.hidden&&audio.paused&&!audio.ended)
             audio.resume().catch(()=>{});},ms));}}
-    else{startKeepAlive();tryResume();}});
+    else{startKeepAlive();tryResume();
+      if(wantPlay&&bass>0&&!ytMode&&activeAudio===realAudio&&cur()&&!audio.ended)
+        setTimeout(()=>{if(!document.hidden)audio.toBass();},700);}});
   window.addEventListener("pageshow",tryResume);
   window.addEventListener("focus",tryResume);
   const bgHide=()=>{if(wantPlay&&cur()&&!audio.ended){
