@@ -15123,7 +15123,7 @@ async function loadBooks(q){
    if(books.length<36&&BK_CORE[myLang]){
     const tiers=[broadQ(myLang),
      baseQ(myLang)+" "+BK_EXCL[myLang],
-     "mediatype:audio AND "+(myLang==="Bangla"?"(title:(bangla OR bengali OR golpo OR uponyas OR feluda OR byomkesh OR "sunday suspense") OR subject:(bangla OR bengali) OR description:(bangla audiobook OR bengali audiobook OR "sunday suspense" OR "radio mirchi" OR "audio story" OR "golpo path"))":"(title:(hindi OR kahani OR upanyas) OR subject:(hindi) OR description:(hindi audiobook))")+" "+BK_EXCL[myLang]];
+     "mediatype:audio AND "+(myLang==="Bangla"?"(title:(bangla OR bengali OR golpo OR uponyas OR feluda OR byomkesh OR \"sunday suspense\") OR subject:(bangla OR bengali) OR description:(bangla audiobook OR bengali audiobook OR \"sunday suspense\" OR \"radio mirchi\" OR \"audio story\" OR \"golpo path\"))":"(title:(hindi OR kahani OR upanyas) OR subject:(hindi) OR description:(hindi audiobook))")+" "+BK_EXCL[myLang]];
     for(const tq of tiers){
      if(books.length>=limit)break;
      const fb=await fetchCatalog(tq,"downloads desc",limit,myLang);
