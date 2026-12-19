@@ -1382,8 +1382,10 @@ body.mg-sheet-open .mg-title span,body.mg-sheet-open .mg-title span::after,body.
 @media (max-width:380px){.mg-top{gap:8px}body[data-mg-theme] .mg-top .mg-logo,.mg-top .mg-logo{width:46px;height:48px}.mg-flame{width:38px;height:38px}.mg-ava{width:40px;height:40px}}
 
 /* title overlap fix + per-theme fire */
-.mg-titlewrap{flex:1 1 auto}
-.mg-top h1.mg-title{display:flex;gap:.3em;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:inherit}
+.mg-top{position:relative;min-height:56px}
+.mg-titlewrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.mg-top h1.mg-title{display:flex;justify-content:center;gap:.3em;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:inherit}
+.mg-top small{justify-content:center}
 .mg-title span::after{content:none!important;animation:none!important}
 /* minor bug fixes */
 .mg-search svg{stroke:var(--mg);flex:0 0 auto}
