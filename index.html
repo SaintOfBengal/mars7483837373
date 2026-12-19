@@ -13656,8 +13656,13 @@ let mgTheme=store.get(NS+"theme","galaxy");if(["galaxy","neon","glass","jelly","
 let wantPlay=false,resumeTimer=0,pendingSeek=0,lastResumeSave=0;
 let cat=0,view="home",songs=[],queue=[],qi=-1,shuffle=false,repeat=0,started=false,searchTimer=0,order=[],oi=-1,history=[],playSeq=0,errSkips=0,lastPaint=0,fetchSeq=0,queueContext="",miniRaf=0,miniShown=0;
 const realAudio=new Audio();realAudio.preload="auto";realAudio.setAttribute("playsinline","");
-realAudio.style.display="none";document.body.appendChild(realAudio);
 realAudio.crossOrigin="anonymous";realAudio.volume=.92;
+const plainAudio=new Audio();plainAudio.preload="auto";plainAudio.setAttribute("playsinline","");
+plainAudio.volume=.92;
+/* 1px visible, never display:none: Android deprioritises hidden media */
+[realAudio,plainAudio].forEach(a=>{a.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0";document.body.appendChild(a);});
+let curEl=realAudio,loadedSongId="",curRoute="",recoverTries=0,recovering=false;
+const mgDiag=[];function diag(ev,extra){try{mgDiag.push(Object.assign({t:Date.now(),ev,song:cur()&&cur().id,route:curRoute,el:curEl===realAudio?"bass":"plain",hidden:document.hidden,wantPlay,paused:curEl.paused,rs:curEl.readyState,pos:Math.round((curEl.currentTime||0)*10)/10,actx:actx?actx.state:"-"},extra||{}));if(mgDiag.length>200)mgDiag.shift();}catch(e){}}
 let ytPlayer=null,ytReady=false,ytMode=false,ytState=-1,ytPending=null,ytPoll=0,ytEndedFor="";
 let streamMode=false,playToken=0,bgRetryAt=0,prefetchDone=false;const streamCache=new Map();
 const PIPED=["https://pipedapi.ducks.party","https://api.piped.private.coffee"];
@@ -13666,8 +13671,11 @@ const COBALT=["https://rue-cobalt.xenon.zone","https://cobaltapi.kittycat.boo",
   "https://cobaltapi.squair.xyz","https://lime.clxxped.lol"];
 const audioHandlers={};
 function emitAudio(ev){(audioHandlers[ev]||[]).slice().forEach(f=>{try{f();}catch(e){}});}
-["play","pause","ended","error","timeupdate","loadedmetadata","seeked"].forEach(ev=>
-  realAudio.addEventListener(ev,()=>{if(!ytMode)emitAudio(ev);}));
+["play","pause","ended","error","timeupdate","loadedmetadata","seeked","waiting","stalled","playing"].forEach(ev=>{
+  const h=a=>()=>{if(a!==curEl)return;if(ev==="waiting"||ev==="stalled"||ev==="pause"||ev==="error")diag(ev);
+    if(!ytMode&&(ev==="waiting"||ev==="stalled"||ev==="playing")){armWatchdog();return;}
+    if(!ytMode)emitAudio(ev);};
+  realAudio.addEventListener(ev,h(realAudio));plainAudio.addEventListener(ev,h(plainAudio));});
 function hideYtWrap(w){w=w||$("mgYtWrap");if(!w)return w;
   /* inline !important: stale cached CSS can never resurrect the overlay */
   const st=w.style,imp=(k,v)=>st.setProperty(k,v,"important");
@@ -13729,17 +13737,29 @@ async function saavnStream(song){
         if(pick&&pick.link)return pick.link;}}
     return null;
   }catch(e){return null;}finally{clearTimeout(tm);}}
-function resolveStream(ytId,song){
+function resolveStream(ytId,song,force){
   const hit=streamCache.get(ytId);
-  if(hit&&hit.exp>Date.now())return hit.p;
-  /* direct audio race: first working source wins. HTML audio is what makes
-     background play + bass possible; the YT iframe can do neither. */
-  const jobs=[...COBALT.map(b=>cobaltStream(b,ytId)),
-    ...PIPED.map(b=>pipedStream(b,ytId))];
-  if(song)jobs.push(saavnStream(song).then(u=>{if(!u)throw new Error("no match");return u;}));
-  const p=Promise.any(jobs).catch(()=>null);
-  streamCache.set(ytId,{p,exp:Date.now()+3*3600*1000});
-  p.then(url=>{if(!url)streamCache.delete(ytId);});
+  if(!force&&hit&&hit.exp>Date.now())return hit.p;
+  /* Route matters more than speed: CORS+range CDN audio (Saavn/Piped)
+     survives backgrounding and can feed the bass graph. Cobalt tunnels
+     send no CORS/range headers, so a crossOrigin element cannot even
+     load them and the player fell back to the YT iframe, which Android
+     pauses in background. Prefer CORS routes; cobalt is last resort. */
+  const tag=(pr,route,cors)=>pr.then(url=>{if(!url)throw new Error(route);return{url,route,cors};});
+  const corsJobs=[...PIPED.map(b=>tag(pipedStream(b,ytId),"piped",true))];
+  if(song)corsJobs.push(tag(saavnStream(song),"saavn",true));
+  const cobaltJobs=COBALT.map(b=>tag(cobaltStream(b,ytId),"cobalt",false));
+  const p=(async()=>{
+    const corsP=Promise.any(corsJobs).catch(()=>null);
+    const first=await Promise.any([...corsJobs,...cobaltJobs]).catch(()=>null);
+    if(!first||first.cors)return first;
+    const better=await Promise.race([corsP,
+      new Promise(r=>setTimeout(()=>r(null),1800))]);
+    return better||first;})();
+  streamCache.set(ytId,{p,exp:Date.now()+2*3600*1000});
+  p.then(r=>{if(!r){streamCache.delete(ytId);return;}
+    const e=streamCache.get(ytId);
+    if(e&&e.p===p)e.exp=Date.now()+(r.cors?2*3600*1000:8*60*1000);});
   return p;}
 function loadYtApi(){
   if(window.YT&&window.YT.Player)return Promise.resolve();
@@ -13774,34 +13794,49 @@ function ytStartPoll(){clearInterval(ytPoll);
 const audio={
   dataset:{fell:""},playbackRate:1,volume:1,
   addEventListener(ev,f){(audioHandlers[ev]=audioHandlers[ev]||[]).push(f);},
-  get paused(){return ytMode?ytState!==1:realAudio.paused;},
-  get ended(){return ytMode?ytState===0:realAudio.ended;},
-  get duration(){try{return ytMode&&ytPlayer&&ytReady?ytPlayer.getDuration()||0:realAudio.duration;}catch(e){return 0;}},
-  get currentTime(){try{return ytMode&&ytPlayer&&ytReady?ytPlayer.getCurrentTime()||0:realAudio.currentTime;}catch(e){return 0;}},
+  get paused(){return ytMode?ytState!==1:curEl.paused;},
+  get ended(){return ytMode?ytState===0:curEl.ended;},
+  get duration(){try{return ytMode&&ytPlayer&&ytReady?ytPlayer.getDuration()||0:curEl.duration;}catch(e){return 0;}},
+  get currentTime(){try{return ytMode&&ytPlayer&&ytReady?ytPlayer.getCurrentTime()||0:curEl.currentTime;}catch(e){return 0;}},
   set currentTime(v){try{if(ytMode&&ytPlayer&&ytReady)ytPlayer.seekTo(v,true);
-    else realAudio.currentTime=v;emitAudio("seeked");}catch(e){}},
-  get src(){return realAudio.src;},
-  set src(v){realAudio.src=v||"";},
+    else curEl.currentTime=v;emitAudio("seeked");}catch(e){}},
+  get src(){return curEl.src;},
+  set src(v){curEl.src=v||"";},
   play(){const s=cur(),tok=++playToken;
+    /* fast Pause -> Play: same track already buffered, resume in place.
+       No re-resolve, no reload, no position reset (micro pause fix). */
+    if(s&&!ytMode&&loadedSongId===s.id&&curEl.src&&curEl.paused&&!curEl.ended
+      &&curEl.readyState>=2&&!(pendingSeek>0)){diag("fast-resume");return curEl.play();}
     if(s&&s.ytId&&audio.dataset.fell!==s.id){
-      /* direct audio first: no YT overlay, real background play, bass works.
-         Official YT iframe stays as fallback only. */
-      return resolveStream(s.ytId,s).then(url=>{
+      return resolveStream(s.ytId,s).then(r=>{
         if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id)return;
-        if(url){ytMode=false;streamMode=true;ytPending=null;
-          const w=$("mgYtWrap");if(w)w.classList.remove("on");
-          if(ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
-          if(realAudio.src!==url)realAudio.src=url;
-          if(pendingSeek>0){try{realAudio.currentTime=pendingSeek;}catch(e){}}
-          ensureBass();return realAudio.play();}
+        if(r&&r.url)return audio.startDirect(s,r);
         return audio.playIframe(s,tok);});}
     if(s&&s.ytId)return audio.playIframe(s,tok);
     ytMode=false;streamMode=false;ytPending=null;
     const w=$("mgYtWrap");if(w)w.classList.remove("on");
     if(ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
-    if(pendingSeek>0){try{realAudio.currentTime=pendingSeek;}catch(e){}}
-    return realAudio.play();},
-  playIframe(s,tok){ytMode=true;streamMode=false;realAudio.pause();
+    curEl=(bass>0)?realAudio:plainAudio;
+    (curEl===realAudio?plainAudio:realAudio).pause();
+    if(s&&(s.url160||s.url)&&curEl.src!==(s.url160||s.url))curEl.src=s.url160||s.url;
+    if(s)loadedSongId=s.id;curRoute="legacy";
+    if(pendingSeek>0){try{curEl.currentTime=pendingSeek;}catch(e){}}
+    ensureBass();diag("start");return curEl.play();},
+  startDirect(s,r){ytMode=false;streamMode=true;ytPending=null;curRoute=r.route;
+    const w=$("mgYtWrap");if(w)w.classList.remove("on");
+    if(ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
+    /* element chosen once, before playback, from the route: bass graph
+       only for CORS audio; plain element otherwise. Never switched on
+       a visibility change. */
+    curEl=(bass>0&&r.cors)?realAudio:plainAudio;
+    (curEl===realAudio?plainAudio:realAudio).pause();
+    if(bass>0&&!r.cors&&audio.dataset.bassNote!==s.id){
+      audio.dataset.bassNote=s.id;toast("Bass unavailable on this track");}
+    if(curEl.src!==r.url)curEl.src=r.url;
+    loadedSongId=s.id;
+    if(pendingSeek>0){try{curEl.currentTime=pendingSeek;}catch(e){}}
+    ensureBass();diag("start");armWatchdog();return curEl.play();},
+  playIframe(s,tok){ytMode=true;streamMode=false;realAudio.pause();plainAudio.pause();
     ytWrapEl().classList.add("on");hideYtWrap();
     return ensureYtPlayer().then(p=>{
       hideYtWrap();
@@ -13809,9 +13844,9 @@ const audio={
       if(ytPending!==s.ytId){ytPending=s.ytId;if(pendingSeek>0)p.loadVideoById({videoId:s.ytId,startSeconds:pendingSeek});else p.loadVideoById(s.ytId);pendingSeek=0;}
       else p.playVideo();
       ytStartPoll();});},
-  pause(){playToken++;
+  pause(){playToken++;diag("pause-call");
     if(ytMode&&ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
-    else realAudio.pause();}
+    else curEl.pause();}
 };
 let bass=Math.min(100,Math.max(0,+store.get(NS+"bass",0)||0));
 let actx=null,bassTrim=null,bassFilter=null,bassPeak=null,bassMaster=null;
@@ -13829,6 +13864,7 @@ function ensureBass(){
   /* bass=0: stay on plain HTML audio (safest background play).
      First bass>0 tap routes through WebAudio inside the user gesture,
      so the context starts running instead of suspended-silent. */
+  if(curEl!==realAudio)return;
   if(bass<=0&&!actx)return;
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -13848,6 +13884,45 @@ function ensureBass(){
     if(actx.state!=="running")actx.resume().catch(()=>{});
   }catch(e){}
 }
+let lastAdvanceAt=Date.now(),lastPos=0,watchTimer=0,suspendedSince=0;
+function armWatchdog(){if(!watchTimer)watchTimer=setInterval(watchTick,3000);}
+function watchTick(){
+  const s=cur();
+  if(!s||ytMode||!wantPlay||curEl.paused||curEl.ended)return;
+  const now=Date.now(),pos=curEl.currentTime||0;
+  if(pos>lastPos+0.3){lastPos=pos;lastAdvanceAt=now;
+    if(pos>12)recoverTries=0;}
+  const stalled=now-lastAdvanceAt>7000&&(!curEl.duration||pos<curEl.duration-2);
+  const graphDead=curEl===realAudio&&actx&&actx.state!=="running";
+  if(graphDead){if(!suspendedSince)suspendedSince=now;
+    actx.resume().catch(()=>{});
+    /* WebAudio suspended by Android in background: element looks like it
+       is playing but outputs silence. Move the same CORS stream to the
+       plain element once, at the same position. */
+    if(document.hidden&&now-suspendedSince>7000){suspendedSince=0;
+      diag("graph-dead-plain-switch");switchToPlain(s,pos);return;}}
+  else suspendedSince=0;
+  if(stalled&&curEl.readyState<3){diag("stall-recover");recoverStream(s,pos);return;}}
+function switchToPlain(s,pos){
+  const tok=playToken,url=curEl.src;
+  realAudio.pause();curEl=plainAudio;curRoute=curRoute+"-plain";
+  if(plainAudio.src!==url)plainAudio.src=url;
+  const go=()=>{if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id)return;
+    try{plainAudio.currentTime=pos;}catch(e){}
+    plainAudio.play().catch(()=>{});armWatchdog();};
+  if(plainAudio.readyState>=1)go();
+  else plainAudio.addEventListener("loadedmetadata",go,{once:true});}
+function recoverStream(s,pos){
+  if(recovering||recoverTries>=2||!s.ytId)return;
+  recovering=true;recoverTries++;
+  const tok=playToken;diag("recover",{try:recoverTries});
+  streamCache.delete(s.ytId);
+  resolveStream(s.ytId,s,true).then(r=>{
+    recovering=false;
+    if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id)return;
+    if(r&&r.url){pendingSeek=pos;audio.startDirect(s,r);}
+    else if(audio.dataset.fell!==s.id){audio.dataset.fell=s.id;audio.play().catch(()=>{});}
+  }).catch(()=>{recovering=false;});}
 const cur=()=>queue[qi]||null;
 const isLiked=id=>liked.some(x=>x.id===id);
 function saveResume(force,posOverride){
@@ -14369,7 +14444,7 @@ function playCurrent(){
   const s=cur();if(!s)return;pendingSeek=0;
   const seq=++playSeq;
   haptic();
-  audio.dataset.fell="";
+  audio.dataset.fell="";audio.dataset.bassNote="";recoverTries=0;lastPos=0;lastAdvanceAt=Date.now();
   if(!s.ytId)audio.src=s.url160||s.url; /* legacy saved songs */
   wantPlay=true;ensureBass();
   prefetchDone=false; /* next prefetch waits for last 45s: racing 9 stream
@@ -14494,7 +14569,7 @@ function updateSheet(){
   const up=oi<order.length-1?queue[order[oi+1]]:(repeat===1&&queue.length?queue[order[0]]:null);
   sh.innerHTML=
    '<div class="mg-np-top"><button class="mg-iconbtn" id="mgClose" aria-label="Close player">'+svg.chev+'</button>'
-   +'<div style="text-align:center">Now playing<div style="color:var(--mg2);font-size:12px">'+(queueContext==="imported"?"'+svg.download+'Imported · serial":esc(CATS[cat][0]))+' · MMG</div></div>'
+   +'<div style="text-align:center">Now playing<div style="color:var(--mg2);font-size:12px">'+(queueContext==="imported"?"Imported · serial":esc(CATS[cat][0]))+' · MMG</div></div>'
    +'<button class="mg-iconbtn" id="mgNpMenu" aria-label="Song options">•••</button></div>'
    +'<img class="mg-art'+(audio.paused?'':' playing')+'" id="mgArt" src="'+esc(s.img)+'" alt="" draggable="false">'
    +'<div class="mg-np-title"><h2>'+esc(s.title)+'</h2><p>'+esc(s.artist)+(s.album?" · "+esc(s.album):"")+'</p></div>'
@@ -14819,16 +14894,20 @@ window.initMMG=function(){
     if(document.hidden){saveResume(true);clearTimeout(saveSoonTimer);saveAll();clearTimeout(cloudTimer);cloudSave();
       if(actx&&wantPlay)actx.resume().catch(()=>{});
       /* background: keep the media session alive, fight system pause */
+      diag("hidden");
       if(wantPlay&&cur()){
         if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
-        [400,1200,3000,7000].forEach(ms=>setTimeout(()=>{
-          if(wantPlay&&document.hidden&&audio.paused&&!audio.ended)
-            audio.play().catch(()=>{});},ms));}}
+        armWatchdog();
+        setTimeout(()=>{if(wantPlay&&document.hidden&&audio.paused&&!audio.ended&&!ytMode)
+          curEl.play().catch(()=>{});},600);}}
     else tryResume();});
   window.addEventListener("pageshow",tryResume);
   window.addEventListener("focus",tryResume);
   cloudLoad();
-  audio.addEventListener("timeupdate",()=>{paintProgress();saveResume();
+  audio.addEventListener("timeupdate",()=>{paintProgress();saveResume();armWatchdog();
+    if(audio.currentTime>lastPos+0.3){lastPos=audio.currentTime;lastAdvanceAt=Date.now();}
+    if("mediaSession" in navigator&&navigator.mediaSession.setPositionState&&audio.duration>0&&!audio.paused){
+      try{navigator.mediaSession.setPositionState({duration:audio.duration,position:Math.min(audio.currentTime,audio.duration),playbackRate:1});}catch(e){}}
     if(!prefetchDone&&audio.duration&&audio.duration-audio.currentTime<45){
       prefetchDone=true;const nx=oi<order.length-1?queue[order[oi+1]]:null;
       if(nx&&nx.ytId)resolveStream(nx.ytId,nx);}});
@@ -14836,7 +14915,7 @@ window.initMMG=function(){
   audio.addEventListener("pause",()=>saveResume(true));
   window.addEventListener("pagehide",()=>{saveResume(true);saveAll();});
   window.addEventListener("beforeunload",()=>saveResume(true));
-  audio.addEventListener("loadedmetadata",()=>{if(pendingSeek>0&&!ytMode){try{realAudio.currentTime=pendingSeek;}catch(e){}}paintProgress(true);});
+  audio.addEventListener("loadedmetadata",()=>{if(pendingSeek>0&&!ytMode){try{curEl.currentTime=pendingSeek;}catch(e){}}paintProgress(true);});
   const paintIcons=()=>{const mp=$("mgMiniPlay");if(mp)mp.innerHTML=audio.paused?svg.play:svg.pause;
     const sp=$("mgPlay");if(sp)sp.innerHTML=audio.paused?svg.play:svg.pause;
     const v=document.querySelector(".mg-vinyl");if(v)v.classList.toggle("playing",!audio.paused);};
@@ -14850,21 +14929,20 @@ window.initMMG=function(){
     paintIcons();
     /* system/app-switch pause: user did not ask to stop.
        Retry immediately in background, then keep watching for return. */
-    if(wantPlay&&document.hidden&&!audio.ended){
-      if(Date.now()-bgRetryAt>1500){bgRetryAt=Date.now();
+    if(wantPlay&&document.hidden&&!audio.ended&&!ytMode){
+      if(Date.now()-bgRetryAt>1500){bgRetryAt=Date.now();diag("system-pause-retry");
         setTimeout(()=>{if(wantPlay&&document.hidden&&audio.paused)
-          audio.play().catch(()=>{});},250);}
-      const iv=setInterval(()=>{
-        if(!wantPlay||!audio.paused){clearInterval(iv);return;}
-        if(!document.hidden){clearInterval(iv);audio.play().catch(()=>{});}},1000);
-      setTimeout(()=>clearInterval(iv),300000);}});
+          curEl.play().catch(()=>{});},250);}}});
   audio.addEventListener("ended",()=>{errSkips=0;
     if(repeat===2){audio.currentTime=0;audio.play().catch(()=>{});}
     else advance(false);});
   audio.addEventListener("error",()=>{
     const s=cur();if(!s)return;
+    if(s.ytId&&streamMode&&recoverTries<2){
+      /* stream died (expired/tunnel cut): fresh direct route at same
+         position first; iframe cannot background-play, so it is last */
+      if(wantPlay)recoverStream(s,audio.currentTime||0);return;}
     if(s.ytId&&streamMode&&audio.dataset.fell!==s.id){
-      /* direct stream died: drop cache, fall back to official player */
       audio.dataset.fell=s.id;streamMode=false;streamCache.delete(s.ytId);
       if(wantPlay)audio.play().catch(()=>{});return;}
     if(!s.ytId&&audio.dataset.fell!==s.id){audio.dataset.fell=s.id;
@@ -14883,6 +14961,7 @@ initMMG();
 window.MMG={playList,fetchSongs,recommend,renderLibrary,renderImported,openSheet,parseImport,
   setShuffle:v=>{shuffle=queueContext==="imported"?false:!!v;buildOrder(true);},setRepeat:v=>{repeat=v;},
   step,advance,audio,saveResume,restoreResume,toggleLike,togglePlay,
+  diag:()=>mgDiag.slice(),route:()=>curRoute,
   state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,queueContext,queueIds:queue.map(x=>x.id),liked:liked.length,resume:store.get(NS+"resume",null),pendingSeek,recent:recent.length,playlists:playlists.length,imported:importedSongs().length,view,theme:mgTheme,wantPlay,uid:ME?ME.id:null,ns:NS,stats:{plays:stats.plays,secs:Math.round(stats.secs),since:stats.since,top:topArtist()}}),renderProfile,userName};
 })();
 
