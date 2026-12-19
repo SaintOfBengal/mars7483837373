@@ -1384,6 +1384,19 @@ body.mg-sheet-open .mg-title span,body.mg-sheet-open .mg-title span::after,body.
 @media (prefers-reduced-motion:reduce){.mg-title,.mg-title span,.mg-title span::after,.mg-titlewrap::before,.mg-titlewrap::after,.mg-flame *,.mg-fire-m,.mg-top .mg-logo::after{animation:none!important}}
 @media (max-width:340px){.mg-top h1.mg-title{font-size:17px}.mg-top small{letter-spacing:2px}}
 @media (max-width:380px){.mg-top{gap:8px}body[data-mg-theme] .mg-top .mg-logo,.mg-top .mg-logo{width:46px;height:48px}.mg-flame{width:43px;height:43px}.mg-fire-m{font-size:18px;bottom:7px}.mg-ava{width:40px;height:40px}}
+
+/* title overlap fix + per-theme fire */
+.mg-titlewrap{flex:1 1 auto}
+.mg-top h1.mg-title{display:flex;gap:.3em;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:inherit}
+.mg-title span::after{content:none!important;animation:none!important}
+body[data-mg-theme="galaxy"] .gf-outer{fill:#b45309}body[data-mg-theme="galaxy"] .gf-mid{fill:#f59e0b}body[data-mg-theme="galaxy"] .gf-inner{fill:#fbbf24}body[data-mg-theme="galaxy"] .gf-core{fill:#fff7ed}body[data-mg-theme="galaxy"] .gf-ember{fill:#fcd34d}
+body[data-mg-theme="galaxy"] .mg-flame{filter:drop-shadow(0 0 7px rgba(245,158,11,.9)) drop-shadow(0 0 17px rgba(180,83,9,.55))}
+body[data-mg-theme="galaxy"] .mg-top .mg-logo::after{background:radial-gradient(circle,rgba(251,191,36,.42),rgba(245,158,11,.16) 55%,transparent 72%)}
+body[data-mg-theme="galaxy"] .mg-fire-m{color:#451a03;text-shadow:0 0 9px rgba(255,247,237,.95),0 1px 0 rgba(255,247,237,.8)}
+body[data-mg-theme="glass"] .gf-outer{fill:#0369a1}body[data-mg-theme="glass"] .gf-mid{fill:#06b6d4}body[data-mg-theme="glass"] .gf-inner{fill:#67e8f9}body[data-mg-theme="glass"] .gf-core{fill:#ecfeff}body[data-mg-theme="glass"] .gf-ember{fill:#a5f3fc}
+body[data-mg-theme="glass"] .mg-flame{filter:drop-shadow(0 0 7px rgba(6,182,212,.75)) drop-shadow(0 4px 12px rgba(3,105,161,.4))}
+body[data-mg-theme="glass"] .mg-top .mg-logo::after{background:radial-gradient(circle,rgba(103,232,249,.5),rgba(6,182,212,.18) 55%,transparent 72%)}
+body[data-mg-theme="glass"] .mg-fire-m{color:#083344;text-shadow:0 0 9px rgba(236,254,255,.95),0 1px 0 rgba(236,254,255,.8)}
 /* minor bug fixes */
 .mg-search svg{stroke:var(--mg);flex:0 0 auto}
 .mg-ava{border-color:var(--mg)}
@@ -14206,7 +14219,7 @@ function renderProfile(){
     +'<button class="mg-playbtn" id="mgProfLiked" type="button" style="width:100%">View Liked Songs</button>'
    +'<button class="mg-mi" id="mgProfClose" style="justify-content:center;color:#b7a26e">Close</button></div>';
   m.classList.add("on");
-  m.querySelectorAll("[data-mg-theme]").forEach(b=>b.onclick=()=>{mgTheme=b.dataset.mgTheme;applyMgTheme();saveAll();haptic();renderProfile();toast("🎨 Theme: "+b.textContent.trim());});
+  m.querySelectorAll("[data-mg-theme]").forEach(b=>b.onclick=()=>{mgTheme=b.dataset.mgTheme;applyMgTheme();saveAll();haptic();closeMenu();showPage("music",{reset:true});goHome();toast("🎨 Theme: "+b.childNodes[0].textContent.trim());});
   $("mgProfImport").onclick=()=>{closeMenu();renderImport();};$("mgProfImported").onclick=()=>{closeMenu();renderImported(-1);};$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
   $("mgProfClose").onclick=closeMenu;$("mgProfX").onclick=closeMenu;
 }
