@@ -14916,11 +14916,11 @@ window.addEventListener("hashchange",()=>{
 "use strict";
 const $=id=>document.getElementById(id);
 const LANGS=["Bangla","Bhoot FM","Hindi","English","Recommended"];
-const GENRES=["All","Romance","Fantasy","Science Fiction","Mystery","Classics","Adventure","History","Children","Poetry","Horror"];
-function sortedGenres(){return GENRES.map((g,i)=>[g,i]).sort((a,b)=>(a[0]==="All"?-1:b[0]==="All"?1:((counts[lang+"|"+b[0]]??-1)-(counts[lang+"|"+a[0]]??-1))||a[1]-b[1])).map(x=>x[0])}
+const GENRES=["All","Romance","Fantasy","Science Fiction","Mystery","Classics","Adventure","History","Children","Poetry","Horror","Other"];
+function sortedGenres(){return GENRES.filter(g=>g!=="Other"||lang==="Bangla"||lang==="Hindi").map((g,i)=>[g,i]).sort((a,b)=>(a[0]==="All"?-1:b[0]==="All"?1:((counts[lang+"|"+b[0]]??-1)-(counts[lang+"|"+a[0]]??-1))||a[1]-b[1])).map(x=>x[0])}
 function genreChips(){return sortedGenres().map(g=>'<button class="bk-genre'+(g===genre?' on':'')+'" data-bk-genre="'+escB(g)+'">'+escB(g)+(counts[lang+"|"+g]!=null?'<span>'+Number(counts[lang+"|"+g]).toLocaleString()+'</span>':'')+'</button>').join("")}
 let genre="All",lang="Bangla",books=[],recentBooks=[],counts={},loaded=false,loading=false,current=null,chapters=[],chapterIdx=0;
-let reqSeq=0,openSeq=0,seeAll=null,note="",playerMode="",bhootYear="All",bhootAll=[],bhootShown=100,wantPlay=false,lastQ="",lastPage=1,hasMore=false,loadingMore=false;const playableCache={};
+let reqSeq=0,openSeq=0,seeAll=null,note="",playerMode="",bhootYear="All",bhootAll=[],bhootShown=100,wantPlay=false,lastQ="",lastPage=1,hasMore=false,loadingMore=false,fullList=[];const playableCache={},catalogCache={};
 let sleepEndsAt=0,sleepChapterEnd=false,sleepMenuOpen=false;
 const LANGQ={Bangla:"(language:(ben) OR language:(bengali) OR language:(bangla))",Hindi:"(language:(hin) OR language:(hindi))",English:"language:(eng)"};
 const BK_TERMS={Bangla:{Romance:"prem OR romance OR প্রেম OR ভালোবাসা",Fantasy:"fantasy OR kalponik OR কল্পনা OR রূপকথা","Science Fiction":"\"science fiction\" OR biggan OR বিজ্ঞান OR কল্পবিজ্ঞান",Mystery:"rohosyo OR detective OR goyenda OR রহস্য OR গোয়েন্দা",Classics:"rabindranath OR sharat OR bankim OR classic OR রবীন্দ্রনাথ OR শরৎচন্দ্র OR বঙ্কিম",Adventure:"adventure OR chander OR ovijan OR অভিযান OR অ্যাডভেঞ্চার",History:"itihas OR history OR ইতিহাস",Children:"shishu OR children OR শিশু OR ছোটদের",Poetry:"kobita OR poetry OR কবিতা OR আবৃত্তি",Horror:"bhut OR bhuter OR horror OR ভূত OR ভয়ের"},
@@ -15005,11 +15005,45 @@ async function fetchCatalog(q,sort,limit,l,page){
   p++;
   const more=await iaSearch(q,rows,sort,p);
   const fresh=dedupeBooks(more.items).filter(b=>bkAllowed(b,l)&&!items.some(x=>x.id===b.id));
-  if(!fresh.length)break;
+  if(!fresh.length)continue;
   items=items.concat(fresh);
   out=out.concat(await verifyPlayable(fresh,limit-out.length,l));
  }
  return{books:out.slice(0,limit),total,page:p,hasMore:p*rows<total};
+}
+const BK_GENRE_ORDER=["Classics","Mystery","Horror","Science Fiction","Fantasy","Romance","Adventure","Children","Poetry","History"];
+function classifyBook(b,l){
+ const t=(b.title+" "+b.author+" "+(b.subject||"")+" "+(b.desc||"")).toLowerCase();
+ for(const g of BK_GENRE_ORDER){
+  const terms=String(((BK_TERMS[l]||{})[g]||"")).split(/\s+OR\s+/).map(x=>x.replace(/"/g,"").trim().toLowerCase()).filter(Boolean);
+  if(terms.some(x=>t.includes(x)))return g;
+ }
+ return "Other";
+}
+async function fetchFullCatalog(l){
+ if(catalogCache[l])return catalogCache[l];
+ const rows=200,q=broadQ(l);
+ const first=await iaSearch(q,rows,"downloads desc",1);
+ if(first.total>2500)return null;
+ let items=dedupeBooks(first.items).filter(b=>bkAllowed(b,l));
+ for(let pg=2;pg<=Math.ceil(first.total/rows);pg++){
+  const more=await iaSearch(q,rows,"downloads desc",pg);
+  items=dedupeBooks(items.concat(more.items.filter(b=>bkAllowed(b,l))));
+ }
+ const playable=items.filter(b=>b.hasMp3),rest=items.filter(b=>!b.hasMp3);
+ for(let i=0;i<rest.length;i+=24){
+  const batch=rest.slice(i,i+24),ok=await Promise.all(batch.map(b=>hasMp3(b.id)));
+  batch.forEach((b,j)=>{if(ok[j])playable.push(b)});
+ }
+ const order={};items.forEach((b,i)=>order[b.id]=i);
+ playable.sort((a,b)=>order[a.id]-order[b.id]);
+ catalogCache[l]=playable;
+ return playable;
+}
+function setCatalogCounts(l,catalog){
+ GENRES.forEach(g=>counts[l+"|"+g]=0);
+ counts[l+"|All"]=catalog.length;
+ catalog.forEach(b=>counts[l+"|"+classifyBook(b,l)]++);
 }
 const BK_MONTHS={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
 function bhootDate(b){
@@ -15101,7 +15135,7 @@ function renderBooks(){
 }
 function findBook(id){return books.concat(bhootAll,recentBooks,favs,listened,Object.values(progress).map(x=>x.book)).find(b=>b&&b.id===id)}
 function bindBooks(){
- document.querySelectorAll("[data-bk-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.bkLang;seeAll=null;bhootShown=100;haptic();loadBooks();loadCounts()});
+ document.querySelectorAll("[data-bk-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.bkLang;genre="All";seeAll=null;bhootShown=100;haptic();loadBooks();loadCounts()});
  document.querySelectorAll("[data-bk-year]").forEach(b=>b.onclick=()=>{bhootYear=b.dataset.bkYear;bhootShown=100;seeAll=null;haptic();loadBooks()});
  document.querySelectorAll("[data-bk-more]").forEach(b=>b.onclick=()=>{bhootShown+=100;haptic();renderBooks()});
  document.querySelectorAll("[data-bk-loadmore]").forEach(b=>b.onclick=()=>{haptic();loadMoreBooks()});
@@ -15126,13 +15160,29 @@ async function loadBooks(q){
   }
   const limit=96;
   if(q){
+   fullList=[];
    const terms=escQuery(q);
    if(!terms){books=[];recentBooks=[];note="Type a title or author to search "+myLang+" audiobooks.";loading=false;renderBooks();return}
    const res=await fetchCatalog(baseQ(myLang)+" AND ("+terms+") "+(BK_EXCL[myLang]||""),"downloads desc",limit,myLang);
    if(stale())return;
    books=res.books;lastPage=res.page;hasMore=res.hasMore;
    if(!books.length)note="No playable "+myLang+" audiobook matched \u201c"+q+"\u201d.";
+  }else if(myLang==="Bangla"||myLang==="Hindi"){
+    const catalog=await fetchFullCatalog(myLang);
+    if(stale())return;
+    if(catalog){
+     setCatalogCounts(myLang,catalog);
+     fullList=myGenre==="All"?catalog.slice():catalog.filter(b=>classifyBook(b,myLang)===myGenre);
+     books=fullList.slice(0,limit);hasMore=fullList.length>books.length;lastPage=1;
+     if(!books.length)note="No playable "+myLang+" audiobooks found for "+myGenre+" right now.";
+    }else{
+     const res=await fetchCatalog(genreQ(myLang,myGenre),"downloads desc",limit,myLang);
+     if(stale())return;
+     books=res.books;lastPage=res.page;hasMore=res.hasMore;fullList=[];
+     counts[myLang+"|"+myGenre]=res.hasMore?res.total:res.books.length;
+    }
   }else{
+   fullList=[];
    const res=await fetchCatalog(genreQ(myLang,myGenre),"downloads desc",limit,myLang);
    if(stale())return;
    books=res.books;lastPage=res.page;hasMore=res.hasMore;
@@ -15164,23 +15214,29 @@ async function loadBooks(q){
 async function loadMoreBooks(){
  if(loadingMore||!hasMore||lang==="Bhoot FM")return;
  const seq=reqSeq,myLang=lang,myGenre=genre;
+ if(!lastQ&&fullList.length&&books.length<fullList.length){
+  books=fullList.slice(0,books.length+96);hasMore=books.length<fullList.length;renderBooks();return;
+ }
  loadingMore=true;renderBooks();
  try{
   const q=lastQ?baseQ(myLang)+" AND ("+escQuery(lastQ)+") "+(BK_EXCL[myLang]||""):genreQ(myLang,myGenre);
-  const res=await fetchCatalog(q,"downloads desc",96,myLang,lastPage+1);
-  if(seq!==reqSeq||lang!==myLang)return;
-  const extra=res.books.filter(b=>!books.some(x=>x.id===b.id));
+  let extra=[];
+  for(let tries=0;tries<6&&hasMore&&!extra.length;tries++){
+   const res=await fetchCatalog(q,"downloads desc",96,myLang,lastPage+1);
+   if(seq!==reqSeq||lang!==myLang)return;
+   extra=res.books.filter(b=>!books.some(x=>x.id===b.id));
+   lastPage=res.page;hasMore=res.hasMore;
+  }
   books=dedupeBooks(books.concat(extra));
-  lastPage=res.page;hasMore=res.hasMore&&extra.length>0;
-  if(!hasMore&&!lastQ)counts[myLang+"|"+myGenre]=books.length;
+  if(!hasMore&&!lastQ&&myLang!=="Bangla"&&myLang!=="Hindi")counts[myLang+"|"+myGenre]=books.length;
   if(!extra.length)toast("No more audiobooks here");
  }catch(e){toast("Could not load more — check connection")}
  loadingMore=false;renderBooks();
 }
 async function loadCounts(){
- if(lang==="Bhoot FM")return;
+ if(lang==="Bhoot FM"||lang==="Bangla"||lang==="Hindi")return;
  const myLang=lang;
- await Promise.allSettled(GENRES.map(async g=>{
+ await Promise.allSettled(GENRES.filter(g=>g!=="Other").map(async g=>{
   if(counts[myLang+"|"+g]!=null)return;
   const r=await iaSearch(genreQ(myLang,g),0);counts[myLang+"|"+g]=r.total}));
  if(curPage==="books"&&lang===myLang)renderBooks();
@@ -15337,7 +15393,7 @@ window.initProfile=function(){
  const ava=$("profileAva"),uava=$("utilAva");
  [ava,uava].forEach(el=>{if(!el)return;if(u&&u.photo_url)el.innerHTML='<img src="'+escB(u.photo_url)+'" alt="">';else el.textContent=(name||"M")[0].toUpperCase()});
 };
-window.__books={state:()=>({lang,genre,bhootYear,bhootAll:bhootAll.length,bhootShown,books:books.length,recent:recentBooks.length,favs:favs.length,listened:listened.length,progress:Object.keys(progress).length,current:current&&current.id,chapters:chapters.length,chapterIdx,note,seeAll,playerMode,loading,hasMore,lastPage,sleepEndsAt,sleepChapterEnd,wantPlay,bookIds:books.map(b=>b.id),recentIds:recentBooks.map(b=>b.id)}),renderBooks,loadBooks,loadMoreBooks,sortedGenres,genreChips,bhootYears,fetchBhootAll,openBook,setSleep,escQuery,genreQ,broadQ,baseQ,bookCard,bkAllowed,toggleListened,isListened,audio};
+window.__books={state:()=>({lang,genre,bhootYear,bhootAll:bhootAll.length,bhootShown,books:books.length,recent:recentBooks.length,favs:favs.length,listened:listened.length,progress:Object.keys(progress).length,current:current&&current.id,chapters:chapters.length,chapterIdx,note,seeAll,playerMode,loading,hasMore,lastPage,sleepEndsAt,sleepChapterEnd,wantPlay,counts:Object.assign({},counts),full:fullList.length,bookIds:books.map(b=>b.id),recentIds:recentBooks.map(b=>b.id)}),renderBooks,loadBooks,loadMoreBooks,sortedGenres,genreChips,bhootYears,fetchBhootAll,openBook,setSleep,escQuery,genreQ,broadQ,baseQ,bookCard,bkAllowed,toggleListened,isListened,audio};
 })();
 
 </script>
