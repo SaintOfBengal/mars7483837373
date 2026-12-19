@@ -13952,65 +13952,83 @@ function glassTouch(e){
   d.style.left=e.clientX+"px";d.style.top=e.clientY+"px";
   document.body.appendChild(d);setTimeout(()=>d.remove(),600);
 }
-function tasteProfile(){
-  const score={},albums={},langs={};
-  const add=(song,w)=>{if(!song)return;
-    const a=(song.artist||"").split(",")[0].trim();
-    if(a)score[a]=(score[a]||0)+w;
-    if(song.album)albums[song.album]=(albums[song.album]||0)+w*.45;
-    const text=(song.title||"")+" "+(song.artist||"");
-    const lang=song.lang||(/[\u0980-\u09FF]/.test(text)?"bangla":/[\u0900-\u097F]/.test(text)?"hindi":/[\u0600-\u06FF]/.test(text)?"arabic":"");
-    if(lang)langs[lang]=(langs[lang]||0)+w;};
-  recent.forEach((song,i)=>add(song,Math.max(2,14-i*.65)));
-  liked.forEach((song,i)=>add(song,Math.max(3,11-i*.18)));
-  for(const a in stats.artists)score[a]=(score[a]||0)+Math.min(10,stats.artists[a]*1.6);
-  const impFreq={};
-  importedSongs().forEach(song=>{const a=(song.artist||"").split(",")[0].trim();if(a)impFreq[a]=(impFreq[a]||0)+1;});
-  Object.keys(impFreq).forEach(a=>{score[a]=(score[a]||0)+Math.min(9,Math.log2(impFreq[a]+1)*2.4);});
-  importedSongs().slice(0,250).forEach(song=>add(song,.035));
-  const artists=Object.keys(score).sort((a,b)=>score[b]-score[a]);
-  const seedTracks=[],seenSeed=new Set();
-  recent.concat(liked).forEach(song=>{if(song&&song.id&&!seenSeed.has(song.id)&&seedTracks.length<5){seenSeed.add(song.id);seedTracks.push(song);}});
-  return{score,albums,langs,artists,seedTracks,
-    topLang:Object.keys(langs).sort((a,b)=>langs[b]-langs[a])[0]||""};
-}
+/* Recommendation is 100% YouTube Music's own radio/up-next service.
+   No local taste scoring, re-ranking, artist caps or trending fill:
+   YTM picks the songs and their order, we only hand it the seed song
+   (last played, else last liked) and render its queue as returned. */
+function ytmSong(id,title,artist,album,dur,img){
+  return{id:"yt"+id,ytId:id,title:dec(title||"Unknown"),
+    artist:dec(artist||"Unknown artist"),album:dec(album||""),
+    dur:dur||0,img:(img||"").replace(/=w\d+-h\d+/,"=w500-h500"),
+    imgSm:img||"",url:"",url160:"",url96:"",lang:"",year:"",plays:0,
+    source:"YouTube Music"};}
+async function ytmRadioInnertube(seedId){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),5000);
+  try{
+    const r=await fetch("https://music.youtube.com/youtubei/v1/next?key=AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30&prettyPrint=false",{
+      method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({context:{client:{clientName:"WEB_REMIX",
+        clientVersion:"1.20241202.01.00",hl:"en",gl:"BD"}},
+        videoId:seedId,playlistId:"RDAMVM"+seedId,isAudioOnly:true,params:"wAEB"})});
+    if(!r.ok)throw new Error(r.status);
+    const data=await r.json(),out=[];
+    const runs=t=>((t&&t.runs)||[]).map(x=>x.text).join("");
+    (function walk(o){
+      if(!o||typeof o!=="object")return;
+      const v=o.playlistPanelVideoRenderer;
+      if(v&&v.videoId){
+        const by=((v.longBylineText||{}).runs||[]).map(x=>x.text)
+          .filter(x=>x&&x.trim()&&x.trim()!=="•"&&x.trim()!=="·");
+        const th=((v.thumbnail||{}).thumbnails)||[];
+        out.push(ytmSong(v.videoId,runs(v.title),by[0]||"",by[1]||"",
+          parseDur(runs(v.lengthText)),th.length?th[th.length-1].url:""));
+      }
+      for(const k in o)walk(o[k]);
+    })(data);
+    if(out.length<3)throw new Error("empty radio");
+    return out;
+  }finally{clearTimeout(tm);}}
+async function ytmRadioPiped(seedId){
+  const tries=PIPED.concat(["https://pipedapi.kavin.rocks"]).map(async base=>{
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),7000);
+    try{
+      const r=await fetch(base+"/streams/"+encodeURIComponent(seedId),{signal:ctl.signal});
+      if(!r.ok)throw new Error(r.status);
+      const d=await r.json(),rel=(d&&d.relatedStreams)||[];
+      const out=rel.map(x=>{
+        const m=String(x.url||"").match(/[?&]v=([\w-]{6,})/);
+        return m?ytmSong(m[1],x.title,x.uploaderName,"",x.duration||0,x.thumbnail||""):null;
+      }).filter(Boolean);
+      if(out.length<3)throw new Error("empty related");
+      return out;
+    }finally{clearTimeout(tm);}});
+  return Promise.any(tries);}
+async function ytmRadio(seed){
+  if(!seed||!seed.ytId)return[];
+  try{return await ytmRadioInnertube(seed.ytId);}catch(e){}
+  try{return await ytmRadioPiped(seed.ytId);}catch(e){}
+  /* last route is still YTM-decided: its own search ranking for the seed */
+  return fetchSongs(seed.title+" "+String(seed.artist||"").split(",")[0],30);}
 async function recommend(){
-  const taste=tasteProfile(),seeds=taste.artists.slice(0,4);
-  const jobs=[],weights=[];
-  seeds.forEach((a,i)=>{jobs.push(fetchSongs(a+" songs",18));weights.push(16-i*2.5);});
-  taste.seedTracks.slice(0,3).forEach((song,i)=>{
-    jobs.push(fetchSongs(song.title+" "+(song.artist||"").split(",")[0],12));weights.push(11-i*2);});
-  if(taste.topLang){jobs.push(fetchSongs(taste.topLang+" song",18));weights.push(5);}
-  if(!jobs.length){jobs.push(fetchSongs("trending songs bangladesh",24));weights.push(4);}
-  let lists=await Promise.all(jobs);
-  const impIds=new Set(importedSongs().map(x=>x.id));
-  const recentIds=new Set(recent.slice(0,12).map(x=>x.id));
-  const likedIds=new Set(liked.map(x=>x.id));
-  const collect=()=>{const seen=new Map();
-    lists.forEach((list,li)=>list.forEach((song,i)=>{
-      if(!song||impIds.has(song.id)||recentIds.has(song.id))return;
-      const a=(song.artist||"").split(",")[0].trim();
-      let sc=weights[li]+(18-i)*.22+Math.log10((song.plays||0)+10)*.7;
-      if(taste.score[a])sc+=Math.min(18,taste.score[a]*.85);
-      if(song.album&&taste.albums[song.album])sc+=Math.min(6,taste.albums[song.album]);
-      if(likedIds.has(song.id))sc-=9;
-      if(+song.year>=2024)sc+=.8;
-      const key=(song.title||"").toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g," ")+"|"+a.toLowerCase();
-      const old=seen.get(key);
-      if(!old||sc>old._sc){song._sc=sc;seen.set(key,song);}
-    }));
-    return[...seen.values()].sort((a,b)=>b._sc-a._sc);};
-  let ranked=collect();
-  if(seeds.length&&ranked.length<12){
-    lists.push(await fetchSongs("trending songs bangladesh",20));weights.push(1);
-    ranked=collect();
-  }
-  const perArtist={},out=[],overflow=[];
-  ranked.forEach(song=>{const a=(song.artist||"").split(",")[0].trim()||"?";
-    perArtist[a]=(perArtist[a]||0)+1;
-    if(perArtist[a]<=3)out.push(song);else overflow.push(song);});
-  return{list:out.concat(overflow).slice(0,30),seed:seeds[0]||""};
-}
+  const seed=recent.find(s=>s&&s.ytId)||liked.find(s=>s&&s.ytId)||null;
+  if(!seed)return{list:await fetchSongs("trending songs bangladesh",30),seed:""};
+  const list=await ytmRadio(seed);
+  return{list:list.length?list:await fetchSongs("trending songs bangladesh",30),
+    seed:seed.title};}
+let radioBusy=false;
+async function radioContinue(){
+  const s=cur();
+  if(radioBusy||!s||!s.ytId||queueContext==="imported")return false;
+  radioBusy=true;
+  try{
+    const have=new Set(queue.map(x=>x.id));
+    const more=(await ytmRadio(s)).filter(x=>!have.has(x.id));
+    if(!more.length)return false;
+    const at=queue.length;
+    queue=queue.concat(more);buildOrder(true);
+    history.push(qi);oi=order.indexOf(at);qi=at;playCurrent();
+    return true;
+  }catch(e){return false;}finally{radioBusy=false;}}
 function isImportedPl(p){return !!(p&&(p.imported||/^imported\b/i.test(p.name||"")));}
 function importedPlaylists(){return playlists.filter(p=>isImportedPl(p)&&p.songs&&p.songs.length);}
 function importedSongs(){const seen=new Set(),out=[];
@@ -14150,7 +14168,7 @@ async function renderHome(){
    +'<div class="mg-vinyl'+(cur()&&!audio.paused?" playing":"")+'"><img decoding="async" src="'+esc(hero.img)+'" alt=""></div></div>'
    +(homeRecent.length?'<div class="mg-sec"><h3>Recently played</h3><button data-mg-lib="recent">See all</button></div><div id="mgRecentRows">'
       +homeRecent.slice(0,3).map((s,i)=>rowHTML(s,i,false)).join("")+'</div>':'<div class="mg-sec"><h3>Recently played</h3></div><p class="mg-empty">Your next play will appear here.</p>')
-   +'<div class="mg-sec"><h3>'+(cat===0?(seedName?'Daily Mix · '+esc(seedName):'Made for you'):esc(CATS[cat][0])+' songs')+'</h3><button data-mg-lib="liked">Library</button></div>'
+   +'<div class="mg-sec"><h3>'+(cat===0?(seedName?'YouTube Music Radio · '+esc(seedName):'YouTube Music'):esc(CATS[cat][0])+' songs')+'</h3><button data-mg-lib="liked">Library</button></div>'
    +'<div id="mgTrendRows">'+trend.map((s,i)=>rowHTML(s,i,true)).join("")+'</div>'
    +(fresh.length?'<div class="mg-sec"><h3>New Releases</h3></div><div class="mg-grid">'
       +fresh.map((s,i)=>'<div class="mg-card" data-mg-card="'+(i+8)+'"><img loading="lazy" decoding="async" src="'+esc(s.img)+'" alt=""><button class="mg-like-btn'+(isLiked(s.id)?" liked":"")+'" data-mg-cardlike="'+(i+8)+'" data-like-id="'+esc(s.id)+'" aria-label="Like '+esc(s.title)+'">'+svg.heart(isLiked(s.id))+'</button><b>'+esc(s.title)+'</b><span>'+esc(s.artist)+'</span></div>').join("")+'</div>':"");
@@ -14293,6 +14311,11 @@ function advance(manual){
     const last=qi;buildOrder(false);
     if(shuffle&&queue.length>1&&order[0]===last){[order[0],order[1]]=[order[1],order[0]];}
     oi=0;qi=order[0];history.push(last);playCurrent();return true;}
+  if(queueContext!=="imported"&&cur()&&cur().ytId){
+    radioContinue().then(ok=>{if(!ok){wantPlay=false;pendingSeek=0;
+      audio.pause();saveResume(true);updateMini();updateSheet();
+      if(!manual)toast("Queue finished ");}});
+    return true;}
   wantPlay=false;pendingSeek=0;audio.pause();saveResume(true);updateMini();updateSheet();
   if(!manual)toast("Queue finished ");
   return false;
