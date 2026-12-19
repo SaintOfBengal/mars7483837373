@@ -13806,8 +13806,7 @@ function restoreResume(){
     if(wantPlay){ensureBass();
       if(!r.song.ytId)audio.src=r.song.url160||r.song.url;
       const pr=audio.play();
-      if(pr&&pr.catch)pr.catch(()=>{wantPlay=false;updateMini();updateSheet();
-        toast("▶ Tap play — resumes at "+fmt(pendingSeek));});}
+      if(pr&&pr.catch)pr.catch(()=>{wantPlay=false;updateMini();updateSheet();});}
     return true;}catch(e){return false;}}
 let cloudTimer=0,cloudChunks=0,cloudReady=false,cloudBusy=false,cloudAgain=false;
 const cloudOK=()=>!!(ME&&tg&&tg.CloudStorage&&tg.CloudStorage.setItem);
