@@ -199,6 +199,7 @@
   .vh-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
   label.choice{position:relative}
   body.in-game .nav,body.in-game .fab{display:none}
+  @keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(8px) scale(.94)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
   .tool-hero{position:relative;overflow:hidden;border-radius:0 0 28px 28px;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 24px;
     background:radial-gradient(520px 260px at 90% -40px,color-mix(in srgb,var(--accent) 55%,transparent),transparent 60%),
       linear-gradient(160deg,var(--hero1),var(--hero2))}
@@ -5740,10 +5741,10 @@ async function deliverBlob(blob,name,onStatus){
 function toast(msg){
   let t=document.getElementById("toast");
   if(!t){t=document.createElement("div");t.id="toast";
-    t.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:12px 20px;border-radius:999px;font-weight:700;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:92vw;text-align:center;line-height:1.4";
+    t.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);background:rgba(28,28,30,.68);backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);border:1px solid rgba(255,255,255,.22);color:#fff;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.01em;z-index:99;box-shadow:0 6px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.25);max-width:86vw;text-align:center;line-height:1.25;pointer-events:none;animation:toastIn .28s cubic-bezier(.2,.9,.25,1.2)";
     document.body.appendChild(t);}
-  t.textContent=msg;t.style.display="block";
-  clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3200);
+  t.textContent=msg;t.style.display="block";t.style.animation="none";void t.offsetWidth;t.style.animation="";
+  clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2600);
 }
 
 BUILDERS.ai=t=>`
