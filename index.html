@@ -13737,25 +13737,20 @@ async function saavnStream(song){
         if(pick&&pick.link)return pick.link;}}
     return null;
   }catch(e){return null;}finally{clearTimeout(tm);}}
-async function invidiousStream(base,ytId){
-  /* Invidious latest_version proxy: CORS * + Accept-Ranges + real
-     Content-Length, so the element can buffer/seek and Android keeps
-     it playing in background. Cobalt tunnels now demand JWT auth and
-     Piped streams 500, which dropped Tek Tek to the YT iframe — and
-     the iframe pauses ~1s after Home (video proof, position stuck
-     at 0:01-0:02, silence in background, restart on reopen). */
-  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),7000);
-  try{const r=await fetch(base+"/api/v1/videos/"+encodeURIComponent(ytId),{signal:ctl.signal});
-    if(!r.ok)throw new Error(r.status);
-    const d=await r.json(),list=(d.adaptiveFormats||[]).filter(x=>x&&/audio/.test(x.type||""));
-    if(!list.length)throw new Error("no audio");
-    const mp4=list.filter(x=>/mp4/.test(x.type||""));
-    const pool=(mp4.length?mp4:list).slice().sort((a,b)=>(+a.bitrate||0)-(+b.bitrate||0));
-    const pick=pool.filter(x=>(+x.bitrate||0)<=176000).pop()||pool[0];
-    return base+"/latest_version?id="+encodeURIComponent(ytId)+"&itag="+encodeURIComponent(pick.itag)+"&local=true";
+async function invidiousStream(base,ytId,itag){
+  /* Direct latest_version probe (no API roundtrip): a 1-byte range fetch
+     only succeeds when the proxy really serves CORS audio, which is what
+     the bass graph needs. Cobalt tunnels send no CORS, so bass can never
+     run on them; this route can, and it buffers/seeks for background. */
+  const url=base+"/latest_version?id="+encodeURIComponent(ytId)+"&itag="+(itag||140)+"&local=true";
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
+  try{const r=await fetch(url,{signal:ctl.signal,headers:{Range:"bytes=0-0"}});
+    const ct=r.headers.get("content-type")||"";
+    if(r.body&&r.body.cancel)r.body.cancel().catch(()=>{});
+    if(!r.ok||!/audio|octet-stream/.test(ct))throw new Error("invidious "+r.status);
+    return url;
   }finally{clearTimeout(tm);}}
-const INVIDIOUS=["https://yt.chocolatemoo53.com","https://inv.nadeko.net",
-  "https://invidious.nerdvpn.de","https://invidious.tiekoetter.com","https://invidious.f5.si"];
+const INVIDIOUS=["https://yt.chocolatemoo53.com","https://inv.nadeko.net"];
 function resolveStream(ytId,song,force){
   const hit=streamCache.get(ytId);
   if(!force&&hit&&hit.exp>Date.now())return hit.p;
@@ -13765,7 +13760,10 @@ function resolveStream(ytId,song,force){
      load them and the player fell back to the YT iframe, which Android
      pauses in background. Prefer CORS routes; cobalt is last resort. */
   const tag=(pr,route,cors)=>pr.then(url=>{if(!url)throw new Error(route);return{url,route,cors};});
-  const corsJobs=[...INVIDIOUS.map(b=>tag(invidiousStream(b,ytId),"invidious",true)),...PIPED.map(b=>tag(pipedStream(b,ytId),"piped",true))];
+  const corsJobs=[tag(invidiousStream(INVIDIOUS[0],ytId,140),"invidious",true),
+    tag(invidiousStream(INVIDIOUS[0],ytId,251),"invidious",true),
+    tag(invidiousStream(INVIDIOUS[1],ytId,140),"invidious",true),
+    ...PIPED.map(b=>tag(pipedStream(b,ytId),"piped",true))];
   if(song)corsJobs.push(tag(saavnStream(song),"saavn",true));
   const cobaltJobs=COBALT.map(b=>tag(cobaltStream(b,ytId),"cobalt",false));
   const p=(async()=>{
@@ -13774,11 +13772,19 @@ function resolveStream(ytId,song,force){
     if(!first||first.cors)return first;
     const better=await Promise.race([corsP,
       new Promise(r=>setTimeout(()=>r(null),1800))]);
-    return better||first;})();
+    if(better)return better;
+    /* Cobalt starts instantly on the plain element; the CORS route is
+       slower (proxy resolve takes seconds) but is the only one bass can
+       use, so it upgrades playback in place when it lands instead of
+       declaring bass unavailable on most tracks. */
+    first.upgrade=corsP;return first;})();
   streamCache.set(ytId,{p,exp:Date.now()+2*3600*1000});
   p.then(r=>{if(!r){streamCache.delete(ytId);return;}
     const e=streamCache.get(ytId);
-    if(e&&e.p===p)e.exp=Date.now()+(r.cors?2*3600*1000:8*60*1000);});
+    if(e&&e.p===p)e.exp=Date.now()+(r.cors?2*3600*1000:8*60*1000);
+    if(r.upgrade)r.upgrade.then(b=>{if(!b)return;
+      const e2=streamCache.get(ytId);
+      if(e2&&e2.p===p){e2.p=Promise.resolve(b);e2.exp=Date.now()+2*3600*1000;}});});
   return p;}
 function loadYtApi(){
   if(window.YT&&window.YT.Player)return Promise.resolve();
@@ -13822,10 +13828,12 @@ const audio={
   get src(){return curEl.src;},
   set src(v){curEl.src=v||"";},
   play(){const s=cur(),tok=++playToken;
+    if(bass>0)ensureBass(true);
     /* fast Pause -> Play: same track already buffered, resume in place.
        No re-resolve, no reload, no position reset (micro pause fix). */
     if(s&&!ytMode&&loadedSongId===s.id&&curEl.src&&curEl.paused&&!curEl.ended
-      &&curEl.readyState>=2&&!(pendingSeek>0)){diag("fast-resume");return curEl.play();}
+      &&curEl.readyState>=2&&!(pendingSeek>0)){diag("fast-resume");
+      const pr=curEl.play();maybeBassUpgrade();return pr;}
     if(s&&s.ytId&&audio.dataset.fell!==s.id){
       return resolveStream(s.ytId,s).then(r=>{
         if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id)return;
@@ -13849,12 +13857,12 @@ const audio={
        a visibility change. */
     curEl=(bass>0&&r.cors)?realAudio:plainAudio;
     (curEl===realAudio?plainAudio:realAudio).pause();
-    if(bass>0&&!r.cors&&audio.dataset.bassNote!==s.id){
-      audio.dataset.bassNote=s.id;toast("Bass unavailable on this track");}
+    bassUpgradeFor=(!r.cors&&r.upgrade)?{id:s.id,upgrade:r.upgrade}:null;
     if(curEl.src!==r.url)curEl.src=r.url;
     loadedSongId=s.id;
     if(pendingSeek>0){try{curEl.currentTime=pendingSeek;}catch(e){}}
-    ensureBass();diag("start");armWatchdog();return curEl.play();},
+    ensureBass();diag("start");armWatchdog();
+    const pr=curEl.play();maybeBassUpgrade();return pr;},
   playIframe(s,tok){ytMode=true;streamMode=false;realAudio.pause();plainAudio.pause();
     ytWrapEl().classList.add("on");hideYtWrap();
     return ensureYtPlayer().then(p=>{
@@ -13868,6 +13876,7 @@ const audio={
     else curEl.pause();}
 };
 let bass=Math.min(100,Math.max(0,+store.get(NS+"bass",0)||0));
+let bassUpgradeFor=null,bassUpgradeArmed="";
 let actx=null,bassTrim=null,bassFilter=null,bassPeak=null,bassMaster=null;
 function applyBass(){
   if(!actx)return;
@@ -13879,11 +13888,44 @@ function applyBass(){
   if(bassPeak)bassPeak.gain.setTargetAtTime(b*5,t,.08);
   if(bassMaster)bassMaster.gain.setTargetAtTime(.89,t,.08);
 }
-function ensureBass(){
+function maybeBassUpgrade(){
+  const s=cur();
+  if(!s||bass<=0||ytMode||curEl!==plainAudio||!bassUpgradeFor||bassUpgradeFor.id!==s.id)return;
+  const key=s.id+":"+playToken;
+  if(bassUpgradeArmed===key)return;bassUpgradeArmed=key;
+  const tok=playToken,up=bassUpgradeFor.upgrade;
+  up.then(b=>{
+    if(!b){if(cur()&&cur().id===s.id&&audio.dataset.bassNote!==s.id){
+      audio.dataset.bassNote=s.id;toast("Bass unavailable on this track");}return;}
+    const attempt=()=>{
+      if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id||curEl!==plainAudio||bass<=0)return;
+      if(document.hidden){const h=()=>{if(!document.hidden){
+        document.removeEventListener("visibilitychange",h);attempt();}};
+        document.addEventListener("visibilitychange",h);return;}
+      ensureBass(true);
+      if(realAudio.src!==b.url)realAudio.src=b.url;
+      const go=()=>{
+        if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id||curEl!==plainAudio)return;
+        const pos=plainAudio.currentTime||0;
+        try{realAudio.currentTime=pos+0.1;}catch(e){}
+        if(actx&&actx.state!=="running")actx.resume().catch(()=>{});
+        realAudio.play().then(()=>{
+          if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id){realAudio.pause();return;}
+          plainAudio.pause();curEl=realAudio;curRoute=b.route+"-bass";
+          lastPos=realAudio.currentTime||pos;lastAdvanceAt=Date.now();
+          diag("bass-upgrade");armWatchdog();
+        }).catch(()=>diag("bass-upgrade-fail"));};
+      if(realAudio.readyState>=3)go();
+      else{realAudio.addEventListener("canplay",go,{once:true});realAudio.load();}
+    };
+    attempt();
+  }).catch(()=>{});
+}
+function ensureBass(force){
   /* bass=0: stay on plain HTML audio (safest background play).
      First bass>0 tap routes through WebAudio inside the user gesture,
      so the context starts running instead of suspended-silent. */
-  if(curEl!==realAudio)return;
+  if(curEl!==realAudio&&!force)return;
   if(bass<=0&&!actx)return;
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -14625,7 +14667,7 @@ function updateSheet(){
   $("mgDownload").onclick=()=>downloadSong(s);
   $("mgLyrics").onclick=()=>showLyrics(s);
   const q=$("mgQueue");if(q)q.onclick=openQueue;
-  const bassEl=$("mgBass");if(bassEl){bassEl.oninput=e=>{bass=+e.target.value;ensureBass();applyBass();$("mgBassVal").textContent=bass+"%";};
+  const bassEl=$("mgBass");if(bassEl){bassEl.oninput=e=>{bass=+e.target.value;ensureBass(true);applyBass();maybeBassUpgrade();$("mgBassVal").textContent=bass+"%";};
   bassEl.onchange=()=>{store.set(NS+"bass",bass);saveSoon();};}
   const wave=$("mgWave");
   const seek=e=>{const r=wave.getBoundingClientRect();
