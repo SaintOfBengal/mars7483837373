@@ -1544,6 +1544,26 @@ body:not(.no-motion)[data-mg-theme="midnight"] .mg-art.playing{animation:mgArtSp
 body:not(.no-motion)[data-mg-theme="midnight"] .mg-wave i.done{animation:mgWavePulse 1.1s ease-in-out infinite alternate}
 @keyframes mgWavePulse{from{opacity:.65}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.mg-art.playing,#page-music .mg-hero:after,.mg-wave i.done{animation:none!important}}
+
+/* Music/Utilities separation: utilities scene never shows in Music; each music theme has its own opaque matching background */
+body[data-page="music"] .scene{display:none!important}
+body[data-page="music"]{background:#050402}
+body[data-page="music"][data-mg-theme="neon"]{background:#030803}
+body[data-page="music"][data-mg-theme="glass"]{background:#e0f2fe}
+body[data-page="music"][data-mg-theme="jelly"]{background:#f5f0ff}
+body[data-page="music"][data-mg-theme="midnight"]{background:#050416}
+#page-music:before{background:radial-gradient(620px 360px at 88% -70px,rgba(212,175,55,.34),transparent 62%),radial-gradient(540px 460px at -12% 52%,rgba(160,40,20,.24),transparent 62%),radial-gradient(420px 340px at 105% 84%,rgba(212,175,55,.14),transparent 62%),linear-gradient(180deg,#141005,#050402 58%,#030201)}
+body[data-mg-theme="neon"] #page-music:before{background:radial-gradient(620px 360px at 88% -70px,rgba(163,230,53,.34),transparent 62%),radial-gradient(540px 460px at -12% 52%,rgba(22,101,52,.42),transparent 62%),radial-gradient(420px 340px at 105% 84%,rgba(101,163,13,.18),transparent 62%),linear-gradient(180deg,#0a1606,#030803 58%,#020502)}
+body[data-mg-theme="glass"] #page-music:before{background:radial-gradient(620px 360px at 90% -60px,rgba(103,232,249,.75),transparent 62%),radial-gradient(560px 460px at -12% 55%,rgba(165,243,252,.8),transparent 62%),radial-gradient(420px 340px at 105% 84%,rgba(125,211,252,.55),transparent 62%),linear-gradient(180deg,#f0fdff,#e0f2fe 58%,#bae6fd)}
+body[data-page="music"] .nav{background:rgba(16,13,6,.96)!important;border-color:rgba(212,175,55,.35);box-shadow:0 16px 40px rgba(0,0,0,.6)}
+body[data-page="music"] .nav button{color:#cbb26a}
+body[data-page="music"] .nav button.active{background:linear-gradient(145deg,#f5d67b,#d4af37);color:#1a1405}
+body[data-page="music"][data-mg-theme="neon"] .nav{background:rgba(7,16,5,.96)!important;border-color:rgba(163,230,53,.35)}
+body[data-page="music"][data-mg-theme="neon"] .nav button{color:#bef264}
+body[data-page="music"][data-mg-theme="neon"] .nav button.active{background:linear-gradient(145deg,#d9f99d,#a3e635 55%,#4d7c0f);color:#16240a}
+body[data-page="music"][data-mg-theme="glass"] .nav{background:rgba(240,253,255,.96)!important;border-color:rgba(3,105,161,.32);box-shadow:0 16px 40px rgba(3,105,161,.25)}
+body[data-page="music"][data-mg-theme="glass"] .nav button{color:#155e75}
+body[data-page="music"][data-mg-theme="glass"] .nav button.active{background:linear-gradient(145deg,#38bdf8,#0369a1);color:#fff}
 </style>
 </head>
 <body>
