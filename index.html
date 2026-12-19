@@ -13544,10 +13544,10 @@ let cat=0,view="home",songs=[],queue=[],qi=-1,shuffle=false,repeat=0,started=fal
    Bass gets its own CORS element + graph, foreground only; hiding the app
    hands playback back to the plain element at the same position. */
 const realAudio=new Audio();realAudio.preload="auto";realAudio.setAttribute("playsinline","");
-realAudio.style.display="none";document.body.appendChild(realAudio);
+realAudio.style.cssText="position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none";document.body.appendChild(realAudio);
 realAudio.volume=.92;
 const bassAudio=new Audio();bassAudio.preload="auto";bassAudio.setAttribute("playsinline","");
-bassAudio.style.display="none";document.body.appendChild(bassAudio);
+bassAudio.style.cssText="position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none";document.body.appendChild(bassAudio);
 bassAudio.crossOrigin="anonymous";bassAudio.volume=.92;
 let activeAudio=realAudio,loadedSongId="";
 let ytPlayer=null,ytReady=false,ytMode=false,ytState=-1,ytPending=null,ytPoll=0,ytEndedFor="";
@@ -13556,6 +13556,70 @@ const PIPED=["https://pipedapi.ducks.party","https://api.piped.private.coffee"];
 const COBALT=["https://rue-cobalt.xenon.zone","https://cobaltapi.kittycat.boo",
   "https://dog.kittycat.boo","https://api.cobalt.liubquanti.click",
   "https://cobaltapi.squair.xyz","https://lime.clxxped.lol"];
+
+/* Keep-alive ("fake online"): Telegram/Android suspends a hidden WebView and
+   throttles its timers, so background play died even on plain audio. A Web
+   Worker heartbeat keeps waking this page every second while the user wants
+   music: it re-asserts the media session, resumes any system pause, keeps a
+   near-silent loop holding the audio session, and pings the network so the
+   process looks active. User pause (wantPlay=false) stops all of it. */
+let bgWorker=null,bgWakeLock=null,bgPingAt=0,bgSuppressUntil=0,bgResumeTries=0,bgYtRetryAt=0;
+const keepAudio=new Audio();keepAudio.loop=true;keepAudio.preload="auto";
+keepAudio.setAttribute("playsinline","");keepAudio.volume=.05;
+keepAudio.style.cssText="position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none";
+document.body.appendChild(keepAudio);
+try{ /* 1s of 18Hz at low amplitude: inaudible, but a real audio stream */
+  const sr=8000,n=sr,buf=new Uint8Array(44+n*2),dv=new DataView(buf.buffer);
+  const wstr=(o,t)=>{for(let i=0;i<t.length;i++)buf[o+i]=t.charCodeAt(i);};
+  wstr(0,"RIFF");dv.setUint32(4,36+n*2,true);wstr(8,"WAVEfmt ");dv.setUint32(16,16,true);
+  dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);
+  dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);
+  wstr(36,"data");dv.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)dv.setInt16(44+i*2,Math.round(Math.sin(2*Math.PI*18*i/sr)*2600),true);
+  let bin="";for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));
+  keepAudio.src="data:audio/wav;base64,"+btoa(bin);
+}catch(e){}
+function bgTick(){
+  if(!wantPlay||!cur()||audio.ended)return;
+  if("mediaSession" in navigator){try{
+    navigator.mediaSession.playbackState="playing";
+    if(navigator.mediaSession.setPositionState&&audio.duration&&isFinite(audio.duration))
+      navigator.mediaSession.setPositionState({duration:audio.duration,
+        playbackRate:1,position:Math.min(audio.currentTime||0,audio.duration)});
+  }catch(e){}}
+  if(keepAudio.paused)keepAudio.play().catch(()=>{});
+  if(ytMode&&document.hidden&&cur().ytId&&Date.now()-bgYtRetryAt>15000){
+    bgYtRetryAt=Date.now();audio.dataset.fell="";streamCache.delete(cur().ytId);
+    pendingSeek=audio.currentTime||0;audio.play().catch(()=>{});return;}
+  if(audio.paused&&Date.now()>bgSuppressUntil){
+    bgResumeTries++;
+    if(bgResumeTries<=180||bgResumeTries%15===0)audio.resume().catch(()=>{});}
+  if(!prefetchDone&&audio.duration&&audio.duration-audio.currentTime<60){
+    prefetchDone=true;const nx=oi<order.length-1?queue[order[oi+1]]:null;
+    if(nx&&nx.ytId)resolveStream(nx.ytId,nx);}
+  if(document.hidden&&Date.now()-bgPingAt>20000){bgPingAt=Date.now();
+    try{fetch(location.pathname+"?mgkeep="+Date.now(),
+      {method:"HEAD",cache:"no-store",keepalive:true}).catch(()=>{});}catch(e){}}
+}
+function startKeepAlive(){
+  try{const tg=window.Telegram&&Telegram.WebApp;
+    if(tg){if(tg.expand)tg.expand();
+      if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();}}catch(e){}
+  if(keepAudio.paused)keepAudio.play().catch(()=>{});
+  if(!document.hidden&&navigator.wakeLock&&!bgWakeLock){
+    navigator.wakeLock.request("screen").then(w=>{bgWakeLock=w;
+      w.addEventListener("release",()=>{bgWakeLock=null;});}).catch(()=>{});}
+  if(bgWorker)return;
+  try{
+    bgWorker=new Worker(URL.createObjectURL(new Blob(
+      ["setInterval(function(){postMessage(1)},1000)"],{type:"text/javascript"})));
+    bgWorker.onmessage=bgTick;
+  }catch(e){bgWorker={fallback:true};setInterval(bgTick,1000);}
+}
+function stopKeepAlive(){
+  try{keepAudio.pause();}catch(e){}
+  if(bgWakeLock){try{bgWakeLock.release();}catch(e){}bgWakeLock=null;}
+}
 const audioHandlers={};
 function emitAudio(ev){(audioHandlers[ev]||[]).slice().forEach(f=>{try{f();}catch(e){}});}
 ["play","pause","ended","error","timeupdate","loadedmetadata","seeked"].forEach(ev=>{
@@ -13675,7 +13739,7 @@ const audio={
     else activeAudio.currentTime=v;emitAudio("seeked");}catch(e){}},
   get src(){return activeAudio.src;},
   set src(v){activeAudio.src=v||"";},
-  play(){const s=cur(),tok=++playToken;
+  play(){const s=cur(),tok=++playToken;bgSuppressUntil=Date.now()+1500;
     if(s&&s.ytId&&audio.dataset.fell!==s.id){
       /* direct audio first: no YT overlay, real background play, bass works.
          Official YT iframe stays as fallback only. */
@@ -13709,14 +13773,14 @@ const audio={
         else if(streamMode&&s&&s.ytId&&audio.dataset.stall!==s.id){
           audio.dataset.stall=s.id;streamCache.delete(s.ytId);audio.play().catch(()=>{});}}},9000);
     return pr;},
-  fallbackPlain(){if(activeAudio!==bassAudio)return false;
+  fallbackPlain(){bgSuppressUntil=Date.now()+1500;if(activeAudio!==bassAudio)return false;
     const src=bassAudio.src,pos=bassAudio.currentTime||0;
     bassAudio.pause();activeAudio=realAudio;
     if(src&&realAudio.src!==src)realAudio.src=src;
     pendingSeek=pos;try{realAudio.currentTime=pos;}catch(e){}
     if(wantPlay)realAudio.play().catch(()=>{});
     return true;},
-  toBass(){if(activeAudio!==realAudio||bass<=0||ytMode||document.hidden)return;
+  toBass(){bgSuppressUntil=Date.now()+1500;if(activeAudio!==realAudio||bass<=0||ytMode||document.hidden)return;
     const src=realAudio.src;if(!src)return;
     const pos=realAudio.currentTime||0,wasPlaying=!realAudio.paused;
     realAudio.pause();activeAudio=bassAudio;
@@ -13727,7 +13791,7 @@ const audio={
     if(ytMode&&ytPlayer&&ytReady){try{ytPlayer.playVideo();}catch(e){}return Promise.resolve();}
     if(s&&loadedSongId===s.id&&activeAudio.src)return activeAudio.play();
     return audio.play();},
-  playIframe(s,tok){ytMode=true;streamMode=false;realAudio.pause();bassAudio.pause();
+  playIframe(s,tok){bgSuppressUntil=Date.now()+1500;ytMode=true;streamMode=false;realAudio.pause();bassAudio.pause();
     ytWrapEl().classList.add("on");hideYtWrap();
     return ensureYtPlayer().then(p=>{
       hideYtWrap();
@@ -14314,7 +14378,7 @@ function playCurrent(){
   haptic();
   audio.dataset.fell="";
   if(!s.ytId)audio.src=s.url160||s.url; /* legacy saved songs */
-  wantPlay=true;ensureBass();
+  wantPlay=true;ensureBass();startKeepAlive();
   prefetchDone=false; /* next prefetch waits for last 45s: racing 9 stream
      requests at song start starved playback bandwidth into crackle */
   const pr=audio.play();
@@ -14330,8 +14394,8 @@ function playCurrent(){
     navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist,album:s.album||"Mars Music Galaxy",
       artwork:s.img?[{src:s.img,sizes:"500x500",type:"image/jpeg"}]:[]});
     navigator.mediaSession.playbackState="playing";
-    navigator.mediaSession.setActionHandler("play",()=>{wantPlay=true;audio.resume().catch(()=>{});});
-    navigator.mediaSession.setActionHandler("pause",()=>{wantPlay=false;audio.pause();});
+    navigator.mediaSession.setActionHandler("play",()=>{wantPlay=true;startKeepAlive();audio.resume().catch(()=>{});});
+    navigator.mediaSession.setActionHandler("pause",()=>{wantPlay=false;stopKeepAlive();audio.pause();});
     navigator.mediaSession.setActionHandler("nexttrack",()=>step(1,true));
     navigator.mediaSession.setActionHandler("previoustrack",()=>step(-1,true));
     navigator.mediaSession.setActionHandler("seekto",d=>{if(d.seekTime!=null)audio.currentTime=d.seekTime;});
@@ -14354,11 +14418,11 @@ function advance(manual){
     if(shuffle&&queue.length>1&&order[0]===last){[order[0],order[1]]=[order[1],order[0]];}
     oi=0;qi=order[0];history.push(last);playCurrent();return true;}
   if(queueContext!=="imported"&&cur()&&cur().ytId){
-    radioContinue().then(ok=>{if(!ok){wantPlay=false;pendingSeek=0;
+    radioContinue().then(ok=>{if(!ok){wantPlay=false;pendingSeek=0;stopKeepAlive();
       audio.pause();saveResume(true);updateMini();updateSheet();
       if(!manual)toast("Queue finished ");}});
     return true;}
-  wantPlay=false;pendingSeek=0;audio.pause();saveResume(true);updateMini();updateSheet();
+  wantPlay=false;pendingSeek=0;stopKeepAlive();audio.pause();saveResume(true);updateMini();updateSheet();
   if(!manual)toast("Queue finished ");
   return false;
 }
@@ -14371,7 +14435,7 @@ function step(dir,manual){
 }
 function togglePlay(){
   if(!cur()){if(songs.length)playList(songs,0);return;}
-  if(audio.paused){wantPlay=true;ensureBass();audio.resume().catch(()=>{});}else{wantPlay=false;audio.pause();}
+  if(audio.paused){wantPlay=true;ensureBass();startKeepAlive();audio.resume().catch(()=>{});}else{wantPlay=false;stopKeepAlive();audio.pause();}
   saveResume(true);
   /* icon-only: full sheet/mini rebuild here caused frame drops + bass-drag loss */
   const mp=$("mgMiniPlay");if(mp)mp.innerHTML=audio.paused?svg.play:svg.pause;
@@ -14772,17 +14836,23 @@ window.initMMG=function(){
           pendingSeek=audio.currentTime||0;audio.play().catch(()=>{});}
         else audio.fallbackPlain();}
       /* background: keep the media session alive, fight system pause */
-      if(wantPlay&&cur()){
+      if(wantPlay&&cur()){startKeepAlive();
         if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
         [400,1200,3000,7000].forEach(ms=>setTimeout(()=>{
           if(wantPlay&&document.hidden&&audio.paused&&!audio.ended)
             audio.resume().catch(()=>{});},ms));}}
-    else tryResume();});
+    else{startKeepAlive();tryResume();}});
   window.addEventListener("pageshow",tryResume);
   window.addEventListener("focus",tryResume);
+  const bgHide=()=>{if(wantPlay&&cur()&&!audio.ended){
+    startKeepAlive();if(!ytMode)audio.fallbackPlain();
+    if(audio.paused)audio.resume().catch(()=>{});}};
+  window.addEventListener("blur",bgHide);
+  document.addEventListener("freeze",bgHide);
+  document.addEventListener("resume",()=>{startKeepAlive();tryResume();});
   cloudLoad();
   audio.addEventListener("timeupdate",()=>{paintProgress();saveResume();
-    if(!prefetchDone&&audio.duration&&audio.duration-audio.currentTime<45){
+    if(!prefetchDone&&audio.duration&&(audio.currentTime>20||audio.duration-audio.currentTime<60)){
       prefetchDone=true;const nx=oi<order.length-1?queue[order[oi+1]]:null;
       if(nx&&nx.ytId)resolveStream(nx.ytId,nx);}});
   audio.addEventListener("seeked",()=>{pendingSeek=0;saveResume(true);});
@@ -14793,24 +14863,21 @@ window.initMMG=function(){
   const paintIcons=()=>{const mp=$("mgMiniPlay");if(mp)mp.innerHTML=audio.paused?svg.play:svg.pause;
     const sp=$("mgPlay");if(sp)sp.innerHTML=audio.paused?svg.play:svg.pause;
     const v=document.querySelector(".mg-vinyl");if(v)v.classList.toggle("playing",!audio.paused);};
-  audio.addEventListener("play",()=>{wantPlay=true;ensureBass();startMiniProgress();
+  audio.addEventListener("play",()=>{wantPlay=true;bgResumeTries=0;ensureBass();startKeepAlive();startMiniProgress();
     if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
     if(!$("mgMiniPlay"))updateMini();paintIcons();});
   audio.addEventListener("pause",()=>{
     if(miniRaf){cancelAnimationFrame(miniRaf);miniRaf=0;}
     paintProgress(true);
-    if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused";
+    if("mediaSession" in navigator)
+      navigator.mediaSession.playbackState=wantPlay?"playing":"paused";
     paintIcons();
-    /* system/app-switch pause: user did not ask to stop.
-       Retry immediately in background, then keep watching for return. */
-    if(wantPlay&&document.hidden&&!audio.ended){
-      if(Date.now()-bgRetryAt>1500){bgRetryAt=Date.now();
-        setTimeout(()=>{if(wantPlay&&document.hidden&&audio.paused)
-          audio.resume().catch(()=>{});},250);}
-      const iv=setInterval(()=>{
-        if(!wantPlay||!audio.paused){clearInterval(iv);return;}
-        if(!document.hidden){clearInterval(iv);audio.resume().catch(()=>{});}},1000);
-      setTimeout(()=>clearInterval(iv),300000);}});
+    /* system/app-switch pause: user did not ask to stop. Fight it at once
+       (foreground or hidden); the worker heartbeat keeps fighting after. */
+    if(wantPlay&&!audio.ended&&Date.now()>bgSuppressUntil){
+      startKeepAlive();
+      [0,300,1000,2500,6000].forEach(ms=>setTimeout(()=>{
+        if(wantPlay&&audio.paused&&!audio.ended)audio.resume().catch(()=>{});},ms));}});
   audio.addEventListener("ended",()=>{errSkips=0;
     if(repeat===2){audio.currentTime=0;audio.resume().catch(()=>{});}
     else advance(false);});
