@@ -1985,7 +1985,7 @@ const T=[
 ["space","Space","🚀","#4338ca,#1e1b4b","Games","space","generic","ISS tracker — where the space station is right now.",["/space"]],
 ["pdf","PDF Tools","📄","#dc2626,#7f1d1d","More utilities","pdf","generic","Images to PDF, merge and compress PDFs.",["/pdf"]],
 ["scanner","Document Scanner","🧾","#a3e635,#3f6212","More utilities","scanner","generic","Scan paper documents into clean PDFs with CamScanner filters.",["/scan"]],
-["converter","File Converter","🔄","#34d399,#047857","More utilities","converter","generic","Convert images between JPG, PNG and WebP. Other files: /con in the bot.",["/con"]],
+["converter","File Converter","🔄","#34d399,#047857","More utilities","converter","generic","PDF, Word, Excel, PowerPoint, TXT, CSV, JSON, HTML, EPUB, ZIP, images — সব convert।",["/con"]],
 ["image","Image Toolkit","🪄","#ec4899,#9d174d","More utilities","image","generic","Resize, compress and convert images here. Upscale / remove background: /img in the bot.",["/img","/res"]],
 ["sticker","Stickers","🌟","#facc15,#a16207","More utilities","sticker","generic","Kang stickers and photos into your own packs.",["/kang","/q"]],
 ["qr","QR Code Generator","🔳","#334155,#0f172a","More utilities","qrcode","generic","QR codes for text and links. Logo and styles: /qr in the bot.",["/qr <text>"]],
@@ -2020,7 +2020,7 @@ const SEARCH_ALIAS={
   games:"free deals epic অফার",fun:"joke 8ball মজা কৌতুক",
   space:"iss nasa মহাকাশ",style:"fancy font text স্টাইল",
   pdf:"merge compress document",scanner:"scan document স্ক্যান",
-  converter:"convert format রূপান্তর",image:"photo resize compress ছবি",
+  converter:"convert format রূপান্তর pdf word docx excel xlsx pptx txt csv json",image:"photo resize compress ছবি",
   sticker:"kang স্টিকার",qr:"code wifi",rich:"format bold italic",
   decoder:"base64 encode decode",ip:"address lookup",
   domain:"whois website ডোমেইন",coupon:"discount offer ছাড়",
@@ -5761,7 +5761,7 @@ function downloadBlob(blob,name){
   }
   anchorSave();finish(false);haptic();
 }
-async function deliverBlob(blob,name,onStatus){
+async function deliverBlob(blob,name,onStatus,target){
   const say=m=>{if(onStatus)onStatus(m);};
   const safeName=(name.replace(/[^A-Za-z0-9._-]+/g,"_").slice(0,80)||"marsai-file");
   if(blob.size>49*1024*1024){
@@ -5787,7 +5787,7 @@ async function deliverBlob(blob,name,onStatus){
     if(!m)throw new Error("upload response");
     say("✅ Sent — sent to bot, your file arrives in chat 📄");
     toast("📤 File sent to bot");
-    if(await cmdOpen("/file "+m[1]+" "+safeName))return true;
+    if(await cmdOpen("/file "+m[1]+" "+safeName+(target?" "+target:"")))return true;
     downloadBlob(blob,safeName);
     return false;
   }catch(e){
@@ -5983,15 +5983,19 @@ BUILDERS.scanner=t=>P("Scan a document",`
   </div>
   <button class="big-btn" id="scanPdf" style="display:none">📄 Send PDF to bot</button>`);
 
-BUILDERS.converter=t=>P("Convert image",`
-  <label class="choice primary" style="min-height:96px"><span class="ic">🖼️</span>Choose image
-    <input type="file" accept="image/*" id="convFile" class="vh-file"></label>
+BUILDERS.converter=t=>P("Universal Converter",`
+  <label class="choice primary" style="min-height:96px"><span class="ic">🔄</span>Choose any file
+    <input type="file" id="convFile" class="vh-file"></label>
   <div id="convPreview" style="text-align:center;margin-top:14px"></div>
   <label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Convert to</label>
-  <select id="convTo"><option value="image/jpeg">JPG</option>
-    <option value="image/png">PNG</option><option value="image/webp">WebP</option></select>
-  <button class="big-btn" id="convGo">🔄 Convert & download</button>
-  ${resultBox("convRes")}`);
+  <select id="convTo"><option value="">Choose a file first</option></select>
+  <button class="big-btn" id="convGo">🔄 Convert</button>
+  ${resultBox("convRes")}
+  <p style="margin-top:12px;line-height:1.7">📄 PDF → Word, TXT, Excel, PowerPoint<br>
+  📝 Word → PDF, TXT, HTML &nbsp;·&nbsp; 📊 Excel ↔ CSV, JSON<br>
+  📽️ PowerPoint → PDF, TXT &nbsp;·&nbsp; TXT/MD → PDF, Word, PPT<br>
+  📚 EPUB, ODT, RTF, HTML, XML, ZIP/TAR, images too.<br>
+  Converted file arrives in your bot chat 🔥</p>`);
 
 BUILDERS.sticker=t=>P("Make a sticker",`
   <label class="choice primary" style="min-height:96px"><span class="ic">🖼️</span>Choose photo
@@ -6363,11 +6367,11 @@ function wireV4(t){
     ctx.drawImage(img,0,0,w,h);
     c.toBlob(res,type,q);});
 
-  if(t[0]==="image"||t[0]==="converter"||t[0]==="sticker"||t[0]==="scanner"){
+  if(t[0]==="image"||t[0]==="sticker"||t[0]==="scanner"){
     let img=null,imgName="image";
-    const fileInput=$(t[0]==="image"?"imgFile":t[0]==="converter"?"convFile":
+    const fileInput=$(t[0]==="image"?"imgFile":
       t[0]==="sticker"?"stkFile":"scanFile");
-    const preview=$(t[0]==="image"?"imgPreview":t[0]==="converter"?"convPreview":
+    const preview=$(t[0]==="image"?"imgPreview":
       t[0]==="sticker"?"stkPreview":"scanPreview");
     let scanFilter="magic";
     const filterCss=f=>f==="bw"?"grayscale(1) contrast(1.6) brightness(1.15)"
@@ -6415,24 +6419,6 @@ function wireV4(t){
       on("imgPng",needImg(()=>out(img.width,img.height,"image/png",1,".png")));
       on("imgWebp",needImg(()=>out(img.width,img.height,"image/webp",.9,".webp")));
     }
-    if(t[0]==="converter"){
-      on("convGo",async()=>{
-        if(!img){toast("Choose an image first");
-          showRes("convRes","Choose an image first.");return;}
-        const type=$("convTo").value;
-        let ext=type.split("/")[1].replace("jpeg","jpg");
-        const blob=await canvasBlob(img,img.width,img.height,type,.92);
-        if(!blob){showRes("convRes","❌ Convert failed — try JPG/PNG.");return;}
-        let note="";
-        if(blob.type&&blob.type!==type){
-          const realExt=blob.type.split("/")[1].replace("jpeg","jpg");
-          note=`<br><small>⚠️ This WebView can't make ${ext.toUpperCase()} — saved as ${realExt.toUpperCase()} instead.</small>`;
-          ext=realExt;
-        }
-        const okConv=await deliverBlob(blob,imgName+"."+ext,m=>showRes("convRes",m));
-        if(okConv)showRes("convRes",`✅ Converted to ${ext.toUpperCase()} (${(blob.size/1024).toFixed(0)} KB) — sent to bot chat.${note}`);
-      });
-    }
     if(t[0]==="sticker"){
       on("stkDl",async()=>{
         if(!img){toast("Choose a photo first");return;}
@@ -6472,6 +6458,76 @@ function wireV4(t){
     }
   }
 
+
+  if(t[0]==="converter"){
+    const MATRIX={pdf:["docx","txt","md","html","xlsx","pptx","odt"],
+      docx:["pdf","txt","md","html","odt"],doc:["pdf","txt"],
+      xlsx:["csv","json","pdf","txt","html","docx"],xls:["pdf","csv"],
+      pptx:["pdf","txt","md","docx"],ppt:["pdf","txt"],
+      txt:["pdf","docx","md","html","pptx","odt","rtf"],
+      md:["pdf","docx","txt","html","pptx","odt"],
+      csv:["xlsx","json","pdf","html","txt","docx"],
+      tsv:["xlsx","json","csv","pdf","html"],
+      json:["csv","xlsx","txt","xml","pdf","docx"],
+      xml:["json","txt","csv","pdf"],
+      html:["txt","md","pdf","docx","odt"],htm:["txt","md","pdf","docx"],
+      rtf:["txt","pdf","docx","md"],odt:["pdf","docx","txt","md","html"],
+      ods:["csv","xlsx","json","pdf","txt"],odp:["pdf","txt","md","pptx"],
+      epub:["txt","pdf","docx","md","html"],zip:["tar","tgz","txt"],
+      tar:["zip","txt"],tgz:["zip","txt"],gz:["zip","txt"],
+      png:["jpg","webp","bmp","gif"],jpg:["png","webp","bmp","gif"],
+      jpeg:["png","webp"],webp:["png","jpg"],bmp:["png","jpg"],
+      gif:["png","jpg","webp"]};
+    const LABEL={docx:"Word (.docx)",xlsx:"Excel (.xlsx)",
+      pptx:"PowerPoint (.pptx)",pdf:"PDF",txt:"Text (.txt)",
+      md:"Markdown (.md)",html:"HTML",csv:"CSV",json:"JSON",
+      xml:"XML",odt:"ODT",rtf:"RTF",zip:"ZIP",tar:"TAR",tgz:"TAR.GZ",
+      png:"PNG",jpg:"JPG",webp:"WebP",bmp:"BMP",gif:"GIF"};
+    let convFile=null,convExt="";
+    const convInput=$("convFile");
+    if(convInput)convInput.onchange=e=>{
+      const f=e.target.files[0];e.target.value="";
+      if(!f)return;
+      if(f.size>49*1048576){toast("❌ Over 49 MB — too big");return;}
+      convFile=f;
+      convExt=(f.name.split(".").pop()||"").toLowerCase();
+      const targets=MATRIX[convExt]||[];
+      $("convPreview").innerHTML=
+        `<div style="font-weight:700">${f.name.replace(/[<>&"]/g,"")}</div>`+
+        `<div style="color:var(--muted);font-size:13px">${(f.size/1024).toFixed(0)} KB · ${convExt.toUpperCase()}</div>`;
+      $("convTo").innerHTML=targets.length
+        ?targets.map(x=>`<option value="${x}">${LABEL[x]||x.toUpperCase()}</option>`).join("")
+        :`<option value="">Not supported — try PDF, Word, Excel, TXT…</option>`;
+      if(!targets.length)showRes("convRes",
+        "❌ This file type isn't supported yet. PDF, Word, Excel, PowerPoint, TXT, CSV, JSON, HTML, EPUB, ZIP and images work 🙂");
+    };
+    on("convGo",async()=>{
+      if(!convFile){toast("Choose a file first");
+        showRes("convRes","Choose a file first.");return;}
+      const target=$("convTo").value;
+      if(!target){toast("Pick a format first");return;}
+      const stem=convFile.name.replace(/\.[^.]+$/,"");
+      const imgTargets={jpg:"image/jpeg",png:"image/png",webp:"image/webp"};
+      if(imgTargets[target]&&/^(png|jpe?g|webp|bmp|gif)$/.test(convExt)){
+        try{
+          const img=await loadImg(convFile);
+          const blob=await canvasBlob(img,img.width,img.height,
+            imgTargets[target],.92);
+          if(!blob)throw new Error("canvas");
+          const ok=await deliverBlob(blob,stem+"."+target,
+            m=>showRes("convRes",m));
+          if(ok)showRes("convRes",
+            `✅ Converted to ${target.toUpperCase()} — sent to bot chat.`);
+        }catch(e){showRes("convRes","❌ Convert failed — try JPG/PNG.");}
+        return;
+      }
+      showRes("convRes",`🔄 Converting ${convExt.toUpperCase()} → ${target.toUpperCase()} in the bot…`);
+      const ok=await deliverBlob(convFile,convFile.name,
+        m=>showRes("convRes",m),target);
+      if(ok)showRes("convRes",
+        `✅ ${target.toUpperCase()} file is on its way to your bot chat 🔥`);
+    });
+  }
   if(t[0]==="story"){
     on("storyGo",()=>{const q=$("storyQ").value.trim();
       if(!q){toast("Type a title or author first");return;}storySearch(q);});
