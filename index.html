@@ -2234,12 +2234,39 @@ document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{
 });
 if(tg&&tg.BackButton)tg.BackButton.onClick(goBack);
 
-function openBot(payload){
+function openBot(payload,quiet){
   payload=String(payload||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,64);
   const url=`https://t.me/${BOT}`+(payload?`?start=${payload}`:"");
   if(tg&&tg.openTelegramLink){tg.openTelegramLink(url);
-    if(payload)toast("✅ Sent to bot — app stays open");}
+    if(payload&&!quiet)toast("✅ Sent to bot — app stays open");}
   else location.href=url;
+}
+const IG_ALPHA="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const IG_COMMON=" abcdefghijklmnopqrstuvwxyz,.!?'";
+function igPayload(style,size,q){
+  const styles=["auto","photo","anime","art","logo"];
+  const sizes=["square","wide","tall"];
+  const bits=[];
+  const push=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>i)&1);};
+  push(Math.max(0,styles.indexOf(style)),3);
+  push(Math.max(0,sizes.indexOf(size)),2);
+  for(const ch of q){
+    const cp=ch.codePointAt(0),ci=IG_COMMON.indexOf(ch.toLowerCase());
+    if(ci>=0&&ch===ch.toLowerCase()){push(0,1);push(ci,5);}
+    else if(cp>0&&cp<128){push(2,2);push(cp,7);}
+    else if(cp>=0x980&&cp<=0x9ff){push(6,3);push(cp-0x980,7);}
+    else{push(7,3);push(cp,21);}
+    if(bits.length>375)return null;
+  }
+  push(2,2);push(0,7);
+  if(bits.length>384)return null;
+  while(bits.length%6)bits.push(0);
+  let out="ig";
+  for(let i=0;i<bits.length;i+=6){
+    let v=0;for(let j=0;j<6;j++)v=(v<<1)|bits[i+j];
+    out+=IG_ALPHA[v];
+  }
+  return out.length<=64?out:null;
 }
 function openChannel(){
   if(tg&&tg.openTelegramLink)tg.openTelegramLink(CHANNEL);else location.href=CHANNEL;
@@ -5751,11 +5778,11 @@ BUILDERS.imagine=t=>P("🎨 Describe your image",`
     <button data-size="wide">▭ Wide</button>
     <button data-size="tall">▯ Tall</button>
   </div>
-  <button class="big-btn" id="imgBot" style="margin-top:14px">🎨 Generate in bot</button>
+  <button class="big-btn" id="imgBot" style="margin-top:14px">🎨 Generate in chat</button>
   <div id="imgOut" style="text-align:center;margin-top:14px"></div>
   <p style="margin-top:12px;color:var(--muted);font-size:13px">
-    Image bot chat-এ আসবে — Gemini primary, quota শেষ হলে
-    Cloudflare FLUX fallback. App auto-close হবে না।
+    Generate চাপলেই সরাসরি bot chat-এ কাজ শুরু হবে আর
+    WebApp auto-minimize হয়ে যাবে — copy-paste লাগবে না।
     💎 Premium: faster + 100/day in the bot.</p>`);
 
 function chatBubble(text,mine){
@@ -6140,20 +6167,17 @@ function wireV4(t){
     inp.addEventListener("input",()=>store.set("imagineDraft",inp.value));
     const sel=(segId,attr)=>{const b=document.querySelector(
       "#"+segId+" button.active");return b?b.dataset[attr]:"auto";};
-    on("imgBot",async()=>{
+    on("imgBot",()=>{
       const q=inp.value.trim();
       if(!q){toast("Describe the image first 🎨");return;}
       const style=sel("imgStyleSeg","style"),size=sel("imgSizeSeg","size");
-      const cmd="/imagine --"+style+" --"+size+" "+q;
-      const out=$("imgOut");
-      if(await cmdOpen(cmd)){
-        out.innerHTML='<p style="color:var(--muted)">🎨 Bot chat-এ '+
-          'image বানানো হচ্ছে — Gemini / Cloudflare FLUX, '+
-          'একটু wait করো।</p>';haptic();
-      }else{
-        copyText(cmd);
-        toast("📋 Command copied — paste it in bot chat");
+      const payload=igPayload(style,size,q);
+      if(!payload){
+        toast("⚠️ Prompt টা একটু ছোট করো — সরাসরি chat-এ পাঠাতে হবে");
+        return;
       }
+      haptic();
+      openBot(payload,true);
     });
   }
 
