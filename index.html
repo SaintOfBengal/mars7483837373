@@ -13576,7 +13576,9 @@ if(window.initMMG)initMMG();
 /* ===== Mars Music Galaxy (MMG) ===== */
 (function(){
 "use strict";
-const YTM="https://ytm.vrma.dev"; /* YouTube Music catalog (CORS API) + official YT player */
+/* Alternative music APIs only (Piped / Invidious / Saavn / Cobalt):
+   no official YTM catalog, no iframe player — direct audio only, so
+   Android cannot pause it in background and bass always has a path. */
 const CATS=[
  ["For you","trending songs",""],["Imported","","imported"],["Trending","trending songs bangladesh",""],["Bangla","bangla song","bangla"],
  ["Hindi","hindi song","hindi"],["Chill & Lo-fi","lofi chill",""],["Punjabi","punjabi song","punjabi"],
@@ -13663,9 +13665,13 @@ plainAudio.volume=.92;
 [realAudio,plainAudio].forEach(a=>{a.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0";document.body.appendChild(a);});
 let curEl=realAudio,loadedSongId="",curRoute="",recoverTries=0,recovering=false;
 const mgDiag=[];function diag(ev,extra){try{mgDiag.push(Object.assign({t:Date.now(),ev,song:cur()&&cur().id,route:curRoute,el:curEl===realAudio?"bass":"plain",hidden:document.hidden,wantPlay,paused:curEl.paused,rs:curEl.readyState,pos:Math.round((curEl.currentTime||0)*10)/10,actx:actx?actx.state:"-"},extra||{}));if(mgDiag.length>200)mgDiag.shift();}catch(e){}}
-let ytPlayer=null,ytReady=false,ytMode=false,ytState=-1,ytPending=null,ytPoll=0,ytEndedFor="";
 let streamMode=false,playToken=0,bgRetryAt=0,prefetchDone=false;const streamCache=new Map();
-const PIPED=["https://pipedapi.ducks.party","https://api.piped.private.coffee"];
+const PIPED=["https://pipedapi.ducks.party","https://api.piped.private.coffee",
+  "https://pipedapi.kavin.rocks","https://pipedapi.leptons.xyz",
+  "https://pipedapi.reallyaweso.me","https://api.piped.yt",
+  "https://pipedapi.drgns.space","https://pipedapi.nosebs.ru",
+  "https://piped-api.privacy.com.de","https://pipedapi.owo.si",
+  "https://pipedapi.darkness.services","https://pipedapi.orangenet.cc"];
 const COBALT=["https://rue-cobalt.xenon.zone","https://cobaltapi.kittycat.boo",
   "https://dog.kittycat.boo","https://api.cobalt.liubquanti.click",
   "https://cobaltapi.squair.xyz","https://lime.clxxped.lol"];
@@ -13673,42 +13679,25 @@ const audioHandlers={};
 function emitAudio(ev){(audioHandlers[ev]||[]).slice().forEach(f=>{try{f();}catch(e){}});}
 ["play","pause","ended","error","timeupdate","loadedmetadata","seeked","waiting","stalled","playing"].forEach(ev=>{
   const h=a=>()=>{if(a!==curEl)return;if(ev==="waiting"||ev==="stalled"||ev==="pause"||ev==="error")diag(ev);
-    if(!ytMode&&(ev==="waiting"||ev==="stalled"||ev==="playing")){armWatchdog();return;}
-    if(!ytMode)emitAudio(ev);};
+    if(ev==="waiting"||ev==="stalled"||ev==="playing"){armWatchdog();return;}
+    emitAudio(ev);};
   realAudio.addEventListener(ev,h(realAudio));plainAudio.addEventListener(ev,h(plainAudio));});
-function hideYtWrap(w){w=w||$("mgYtWrap");if(!w)return w;
-  /* inline !important: stale cached CSS can never resurrect the overlay */
-  const st=w.style,imp=(k,v)=>st.setProperty(k,v,"important");
-  imp("position","fixed");imp("right","0");imp("bottom","0");imp("left","auto");
-  imp("top","auto");imp("z-index","0");imp("width","200px");imp("height","200px");
-  imp("max-width","200px");imp("max-height","200px");imp("overflow","hidden");
-  imp("opacity",".01");imp("pointer-events","none");imp("transform","scale(.01)");
-  imp("transform-origin","100% 100%");imp("clip-path","inset(49%)");
-  const f=w.querySelector("iframe");
-  if(f){f.style.setProperty("width","200px","important");
-    f.style.setProperty("height","200px","important");
-    f.style.setProperty("pointer-events","none","important");}
-  return w;}
-function ytWrapEl(){let w=$("mgYtWrap");
-  if(!w){w=document.createElement("div");w.id="mgYtWrap";
-    w.setAttribute("aria-hidden","true");w.innerHTML='<div id="mgYtPlayer"></div>';document.body.appendChild(w);}
-  if(w.parentNode!==document.body)document.body.appendChild(w);
-  return hideYtWrap(w);}
 async function pipedStream(base,ytId){
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
   try{const r=await fetch(base+"/streams/"+encodeURIComponent(ytId),{signal:ctl.signal});
-    if(!r.ok)throw new Error(r.status);
+    if(!r.ok){altMark(base,false);throw new Error(r.status);}
     const d=await r.json(),list=(d.audioStreams||[]).filter(x=>x&&x.url);
     if(!list.length)throw new Error("no audio");
     const mp4=list.filter(x=>/mp4|m4a/i.test((x.mimeType||"")+(x.format||"")));
     const all=(mp4.length?mp4:list).slice().sort((a,b)=>(b.bitrate||0)-(a.bitrate||0));
-    const pool=all.filter(x=>(x.bitrate||0)<=176000);return (pool[0]||all[all.length-1]).url;
+    const pool=all.filter(x=>(x.bitrate||0)<=176000);altMark(base,true);
+    return (pool[0]||all[all.length-1]).url;
   }finally{clearTimeout(tm);}}
 async function cobaltStream(base,ytId){
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
   try{const r=await fetch(base+"/",{method:"POST",signal:ctl.signal,
       headers:{"Content-Type":"application/json","Accept":"application/json"},
-      body:JSON.stringify({url:"https://music.youtube.com/watch?v="+ytId,
+      body:JSON.stringify({url:"https://www.youtube.com/watch?v="+ytId,
         downloadMode:"audio",audioFormat:"best",audioBitrate:"128"})});
     if(!r.ok)throw new Error(r.status);
     const d=await r.json();
@@ -13747,10 +13736,26 @@ async function invidiousStream(base,ytId,itag){
   try{const r=await fetch(url,{signal:ctl.signal,headers:{Range:"bytes=0-0"}});
     const ct=r.headers.get("content-type")||"";
     if(r.body&&r.body.cancel)r.body.cancel().catch(()=>{});
-    if(!r.ok||!/audio|octet-stream/.test(ct))throw new Error("invidious "+r.status);
-    return url;
+    if(!r.ok||!/audio|octet-stream/.test(ct)){altMark(base,false);
+      throw new Error("invidious "+r.status);}
+    altMark(base,true);return url;
   }finally{clearTimeout(tm);}}
-const INVIDIOUS=["https://yt.chocolatemoo53.com","https://inv.nadeko.net"];
+const INVIDIOUS=["https://yt.chocolatemoo53.com","https://inv.nadeko.net",
+  "https://invidious.nerdvpn.de","https://yt.artemislena.eu",
+  "https://inv.tux.pizza","https://vid.puffyan.us"];
+/* instance health memory: winners first, recent failures last, so a
+   flaky public instance never blocks catalog or stream twice */
+const altHealth=(()=>{try{return JSON.parse(localStorage.getItem("mmg_alt_health")||"{}");}catch(e){return{};}})();
+function altMark(base,ok){try{altHealth[base]={ok:!!ok,ts:Date.now()};
+  localStorage.setItem("mmg_alt_health",JSON.stringify(altHealth));}catch(e){}}
+function altOrder(list){const now=Date.now();
+  return list.slice().sort((a,b)=>{const ha=altHealth[a],hb=altHealth[b];
+    const sa=ha?(ha.ok?2:(now-ha.ts<10*60*1000?-2:0)):0;
+    const sb=hb?(hb.ok?2:(now-hb.ts<10*60*1000?-2:0)):0;return sb-sa;});}
+async function altFetch(url,ms,opts){const ctl=new AbortController();
+  const tm=setTimeout(()=>ctl.abort(),ms||7000);
+  try{return await fetch(url,Object.assign({signal:ctl.signal},opts||{}));}
+  finally{clearTimeout(tm);}}
 function resolveStream(ytId,song,force){
   const hit=streamCache.get(ytId);
   if(!force&&hit&&hit.exp>Date.now())return hit.p;
@@ -13760,10 +13765,10 @@ function resolveStream(ytId,song,force){
      load them and the player fell back to the YT iframe, which Android
      pauses in background. Prefer CORS routes; cobalt is last resort. */
   const tag=(pr,route,cors)=>pr.then(url=>{if(!url)throw new Error(route);return{url,route,cors};});
-  const corsJobs=[tag(invidiousStream(INVIDIOUS[0],ytId,140),"invidious",true),
-    tag(invidiousStream(INVIDIOUS[0],ytId,251),"invidious",true),
-    tag(invidiousStream(INVIDIOUS[1],ytId,140),"invidious",true),
-    ...PIPED.map(b=>tag(pipedStream(b,ytId),"piped",true))];
+  const inv=altOrder(INVIDIOUS),pip=altOrder(PIPED);
+  const corsJobs=[...inv.slice(0,4).map(b=>tag(invidiousStream(b,ytId,140),"invidious",true)),
+    tag(invidiousStream(inv[0],ytId,251),"invidious",true),
+    ...pip.slice(0,6).map(b=>tag(pipedStream(b,ytId),"piped",true))];
   if(song)corsJobs.push(tag(saavnStream(song),"saavn",true));
   const cobaltJobs=COBALT.map(b=>tag(cobaltStream(b,ytId),"cobalt",false));
   const p=(async()=>{
@@ -13771,7 +13776,7 @@ function resolveStream(ytId,song,force){
     const first=await Promise.any([...corsJobs,...cobaltJobs]).catch(()=>null);
     if(!first||first.cors)return first;
     const better=await Promise.race([corsP,
-      new Promise(r=>setTimeout(()=>r(null),1800))]);
+      new Promise(r=>setTimeout(()=>r(null),6000))]);
     if(better)return better;
     /* Cobalt starts instantly on the plain element; the CORS route is
        slower (proxy resolve takes seconds) but is the only one bass can
@@ -13786,72 +13791,41 @@ function resolveStream(ytId,song,force){
       const e2=streamCache.get(ytId);
       if(e2&&e2.p===p){e2.p=Promise.resolve(b);e2.exp=Date.now()+2*3600*1000;}});});
   return p;}
-function loadYtApi(){
-  if(window.YT&&window.YT.Player)return Promise.resolve();
-  if(loadYtApi.p)return loadYtApi.p;
-  loadYtApi.p=new Promise((res,rej)=>{
-    const prev=window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady=()=>{if(prev)prev();res();};
-    const sc=document.createElement("script");
-    sc.src="https://www.youtube.com/iframe_api";
-    sc.onerror=()=>rej(new Error("yt api"));document.head.appendChild(sc);
-    setTimeout(()=>rej(new Error("yt api timeout")),15000);});
-  return loadYtApi.p;}
-async function ensureYtPlayer(){
-  await loadYtApi();
-  if(ytPlayer&&ytReady)return ytPlayer;
-  ytWrapEl();
-  await new Promise((res,rej)=>{
-    ytPlayer=new YT.Player("mgYtPlayer",{width:"100%",height:"100%",
-      playerVars:{playsinline:1,rel:0,modestbranding:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,cc_load_policy:0},
-      events:{onReady:()=>{ytReady=true;hideYtWrap();res();},
-        onStateChange:e=>{ytState=e.data;hideYtWrap();
-          if(e.data===1)emitAudio("play");
-          else if(e.data===2)emitAudio("pause");
-          else if(e.data===0){const id=cur()&&cur().ytId;
-            if(id&&ytEndedFor!==id+":"+qi){ytEndedFor=id+":"+qi;emitAudio("ended");}}},
-        onError:()=>emitAudio("error")}});
-    setTimeout(()=>rej(new Error("yt player timeout")),15000);});
-  return ytPlayer;}
-function ytStartPoll(){clearInterval(ytPoll);
-  ytPoll=setInterval(()=>{hideYtWrap();
-    if(ytMode&&ytState===1)emitAudio("timeupdate");},500);}
 const audio={
   dataset:{fell:""},playbackRate:1,volume:1,
   addEventListener(ev,f){(audioHandlers[ev]=audioHandlers[ev]||[]).push(f);},
-  get paused(){return ytMode?ytState!==1:curEl.paused;},
-  get ended(){return ytMode?ytState===0:curEl.ended;},
-  get duration(){try{return ytMode&&ytPlayer&&ytReady?ytPlayer.getDuration()||0:curEl.duration;}catch(e){return 0;}},
-  get currentTime(){try{return ytMode&&ytPlayer&&ytReady?ytPlayer.getCurrentTime()||0:curEl.currentTime;}catch(e){return 0;}},
-  set currentTime(v){try{if(ytMode&&ytPlayer&&ytReady)ytPlayer.seekTo(v,true);
-    else curEl.currentTime=v;emitAudio("seeked");}catch(e){}},
+  get paused(){return curEl.paused;},
+  get ended(){return curEl.ended;},
+  get duration(){try{return curEl.duration||0;}catch(e){return 0;}},
+  get currentTime(){try{return curEl.currentTime||0;}catch(e){return 0;}},
+  set currentTime(v){try{curEl.currentTime=v;emitAudio("seeked");}catch(e){}},
   get src(){return curEl.src;},
   set src(v){curEl.src=v||"";},
   play(){const s=cur(),tok=++playToken;
     if(bass>0)ensureBass(true);
     /* fast Pause -> Play: same track already buffered, resume in place.
        No re-resolve, no reload, no position reset (micro pause fix). */
-    if(s&&!ytMode&&loadedSongId===s.id&&curEl.src&&curEl.paused&&!curEl.ended
+    if(s&&loadedSongId===s.id&&curEl.src&&curEl.paused&&!curEl.ended
       &&curEl.readyState>=2&&!(pendingSeek>0)){diag("fast-resume");
       const pr=curEl.play();maybeBassUpgrade();return pr;}
-    if(s&&s.ytId&&audio.dataset.fell!==s.id){
+    if(s&&s.ytId){
       return resolveStream(s.ytId,s).then(r=>{
         if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id)return;
         if(r&&r.url)return audio.startDirect(s,r);
-        return audio.playIframe(s,tok);});}
-    if(s&&s.ytId)return audio.playIframe(s,tok);
-    ytMode=false;streamMode=false;ytPending=null;
-    const w=$("mgYtWrap");if(w)w.classList.remove("on");
-    if(ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
+        if(audio.dataset.fell!==s.id){audio.dataset.fell=s.id;
+          return resolveStream(s.ytId,s,true).then(r2=>{
+            if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id)return;
+            if(r2&&r2.url)return audio.startDirect(s,r2);
+            throw new Error("no stream");});}
+        throw new Error("no stream");});}
+    streamMode=false;
     curEl=(bass>0)?realAudio:plainAudio;
     (curEl===realAudio?plainAudio:realAudio).pause();
     if(s&&(s.url160||s.url)&&curEl.src!==(s.url160||s.url))curEl.src=s.url160||s.url;
     if(s)loadedSongId=s.id;curRoute="legacy";
     if(pendingSeek>0){try{curEl.currentTime=pendingSeek;}catch(e){}}
     ensureBass();diag("start");return curEl.play();},
-  startDirect(s,r){ytMode=false;streamMode=true;ytPending=null;curRoute=r.route;
-    const w=$("mgYtWrap");if(w)w.classList.remove("on");
-    if(ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
+  startDirect(s,r){streamMode=true;curRoute=r.route;
     /* element chosen once, before playback, from the route: bass graph
        only for CORS audio; plain element otherwise. Never switched on
        a visibility change. */
@@ -13863,17 +13837,7 @@ const audio={
     if(pendingSeek>0){try{curEl.currentTime=pendingSeek;}catch(e){}}
     ensureBass();diag("start");armWatchdog();
     const pr=curEl.play();maybeBassUpgrade();return pr;},
-  playIframe(s,tok){ytMode=true;streamMode=false;realAudio.pause();plainAudio.pause();
-    ytWrapEl().classList.add("on");hideYtWrap();
-    return ensureYtPlayer().then(p=>{
-      hideYtWrap();
-      if(tok!==playToken||!wantPlay)return;
-      if(ytPending!==s.ytId){ytPending=s.ytId;if(pendingSeek>0)p.loadVideoById({videoId:s.ytId,startSeconds:pendingSeek});else p.loadVideoById(s.ytId);pendingSeek=0;}
-      else p.playVideo();
-      ytStartPoll();});},
-  pause(){playToken++;diag("pause-call");
-    if(ytMode&&ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
-    else curEl.pause();}
+  pause(){playToken++;diag("pause-call");curEl.pause();}
 };
 let bass=Math.min(100,Math.max(0,+store.get(NS+"bass",0)||0));
 let bassUpgradeFor=null,bassUpgradeArmed="";
@@ -13890,7 +13854,7 @@ function applyBass(){
 }
 function maybeBassUpgrade(){
   const s=cur();
-  if(!s||bass<=0||ytMode||curEl!==plainAudio||!bassUpgradeFor||bassUpgradeFor.id!==s.id)return;
+  if(!s||bass<=0||curEl!==plainAudio||!bassUpgradeFor||bassUpgradeFor.id!==s.id)return;
   const key=s.id+":"+playToken;
   if(bassUpgradeArmed===key)return;bassUpgradeArmed=key;
   const tok=playToken,up=bassUpgradeFor.upgrade;
@@ -13949,7 +13913,7 @@ let lastAdvanceAt=Date.now(),lastPos=0,watchTimer=0,suspendedSince=0;
 function armWatchdog(){if(!watchTimer)watchTimer=setInterval(watchTick,3000);}
 function watchTick(){
   const s=cur();
-  if(!s||ytMode||!wantPlay||curEl.paused||curEl.ended)return;
+  if(!s||!wantPlay||curEl.paused||curEl.ended)return;
   const now=Date.now(),pos=curEl.currentTime||0;
   if(pos>lastPos+0.3){lastPos=pos;lastAdvanceAt=now;
     if(pos>12)recoverTries=0;}
@@ -14024,7 +13988,7 @@ const cloudOK=()=>!!(ME&&tg&&tg.CloudStorage&&tg.CloudStorage.setItem);
 const slimSong=x=>x&&x.id?{id:x.id,ytId:x.ytId||"",title:x.title||"",artist:x.artist||"",
   album:x.album||"",dur:x.dur||0,img:x.img||"",imgSm:x.imgSm||x.img||"",
   url:x.url||"",url160:x.url160||"",url96:x.url96||"",lang:x.lang||"",
-  year:x.year||"",source:x.source||"YouTube Music"}:null;
+  year:x.year||"",source:x.source||"Mars Music"}:null;
 let saveSoonTimer=0;
 function saveSoon(){clearTimeout(saveSoonTimer);saveSoonTimer=setTimeout(()=>saveAll(),900);}
 function saveAll(){
@@ -14129,25 +14093,64 @@ function cloudLoad(){
 function parseDur(v){if(typeof v==="number")return v;
   const p=String(v||"").split(":").map(Number);
   return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:0;}
-function normYTM(r){
-  const th=r.thumbnails||[];
-  const img=th.length?th[th.length-1].url:"";
-  return{id:"yt"+r.videoId,ytId:r.videoId,title:dec(r.title||"Unknown"),
-    artist:dec(r.artist||"Unknown artist"),album:dec(r.album||""),
-    dur:parseDur(r.duration),img:img.replace(/=w\d+-h\d+/,"=w500-h500"),
-    imgSm:img,url:"",url160:"",url96:"",lang:"",year:"",
-    plays:parseFloat(String(r.plays||"").replace(/[^0-9.]/g,""))*
-      (/B/.test(r.plays||"")?1e9:/M/.test(r.plays||"")?1e6:/K/.test(r.plays||"")?1e3:1)||0,
-    source:"YouTube Music"};
-}
+function normAlt(id,title,artist,album,dur,img,plays){
+  return{id:"yt"+id,ytId:id,title:dec(title||"Unknown"),
+    artist:dec(String(artist||"Unknown artist").replace(/\s*-\s*Topic$/i,"")),
+    album:dec(album||""),dur:+dur||0,img:img||"",imgSm:img||"",
+    url:"",url160:"",url96:"",lang:"",year:"",plays:+plays||0,
+    source:"Mars Music"};}
+async function pipedSearch(base,q){
+  const r=await altFetch(base+"/search?q="+encodeURIComponent(q)+"&filter=music_songs",7000);
+  if(!r.ok){altMark(base,false);throw new Error(r.status);}
+  const d=await r.json(),items=(d&&d.items)||[];
+  const list=items.filter(x=>x&&x.url&&/watch\?v=/.test(x.url)).map(x=>
+    normAlt(x.url.split("v=")[1].split("&")[0],x.title,x.uploaderName,"",
+      x.duration,x.thumbnail,x.views));
+  if(!list.length)throw new Error("empty");
+  altMark(base,true);return list;}
+async function invSearch(base,q){
+  const r=await altFetch(base+"/api/v1/search?q="+encodeURIComponent(q)+"&type=video",7000);
+  if(!r.ok){altMark(base,false);throw new Error(r.status);}
+  const d=await r.json();
+  const list=(Array.isArray(d)?d:[]).filter(x=>x&&x.videoId).map(x=>{
+    const th=x.videoThumbnails||[];
+    return normAlt(x.videoId,x.title,x.author,"",x.lengthSeconds,
+      th.length?th[Math.min(2,th.length-1)].url:"",x.viewCount);});
+  if(!list.length)throw new Error("empty");
+  altMark(base,true);return list;}
+async function saavnSearch(q){
+  const r=await altFetch("https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query="+
+    encodeURIComponent(q),7000);
+  if(!r.ok)throw new Error(r.status);
+  const d=await r.json(),res=((d.data||{}).results)||[];
+  const list=res.map(x=>{const im=x.image||[];
+    return{id:"sv"+x.id,ytId:"",title:dec(x.name||"Unknown"),
+      artist:dec(x.primaryArtists||"Unknown artist"),album:dec((x.album||{}).name||""),
+      dur:+x.duration||0,img:im.length?im[im.length-1].link:"",imgSm:im.length?im[0].link:"",
+      url:(()=>{const u=x.downloadUrl||[];const p=u.find(v=>/160/.test(v.quality))||u[0];
+        return p?p.link:"";})(),
+      url160:"",url96:"",lang:x.language||"",year:x.year||"",plays:0,source:"Saavn"};})
+    .filter(x=>x.url);
+  if(!list.length)throw new Error("empty");return list;}
 async function fetchSongs(q,limit,lang,noCache){
-  const key="ytm1|"+q.toLowerCase();
+  const key="alt1|"+q.toLowerCase();
   try{
-    const res=await fetch(YTM+"/search?q="+encodeURIComponent(q)+"&type=songs");
-    if(!res.ok)throw new Error(res.status);
-    const data=await res.json();
-    let list=((data||{}).results||[]).filter(x=>x.videoId).map(normYTM)
-      .filter(x=>x.dur>40&&x.dur<900); /* drop compilations/full albums */
+    /* all-songs alternative catalog: Piped music search first (full
+       catalog), Invidious + Saavn race as backup/merge. No official YTM. */
+    const pip=altOrder(PIPED),inv=altOrder(INVIDIOUS);
+    const jobs=[...pip.slice(0,4).map(b=>pipedSearch(b,q)),
+      ...inv.slice(0,2).map(b=>invSearch(b,q)),saavnSearch(q)];
+    let list=await Promise.any(jobs).catch(()=>[]);
+    if(list.length<8){
+      const more=await Promise.allSettled(jobs);
+      const seen=new Set(list.map(x=>x.id));
+      more.forEach(m=>{if(m.status==="fulfilled")m.value.forEach(x=>{
+        if(!seen.has(x.id)){seen.add(x.id);list.push(x);}});});}
+    list=list.filter(x=>x.dur>40&&x.dur<900); /* drop compilations/full albums */
+    if(lang){const bad={bangla:/hindi|bollywood|punjabi/i,hindi:/bangla|bengali|punjabi/i,
+      punjabi:/bangla|hindi|bollywood/i,english:/bangla|hindi|punjabi|bollywood/i}[lang];
+      if(bad){const f=list.filter(x=>!bad.test(x.title+" "+x.artist+" "+x.album));
+        if(f.length>=6)list=f;}}
     if(limit)list=list.slice(0,limit);
     if(list.length){if(!noCache){cache[key]=list.slice(0,10).map(slimSong);
       const ck=Object.keys(cache);if(ck.length>40)ck.slice(0,ck.length-40).forEach(k=>delete cache[k]);
@@ -14699,10 +14702,13 @@ async function showLyrics(s){
   if(box.scrollIntoView)box.scrollIntoView({behavior:"smooth"});
   const artist=s.artist.split(",")[0].trim();
   try{
-    if(s.ytId){const yr=await fetch(YTM+"/lyrics/"+encodeURIComponent(s.ytId));
-      const yd=await yr.json();
-      if(yd&&yd.lyrics){box.innerHTML='<div class="mg-sec"><h3>Lyrics</h3></div><div class="mg-lyrics">'
-        +esc(String(yd.lyrics).replace(/\\n/g,"\n"))+'</div>';return;}}
+    const lr=await fetch("https://lrclib.net/api/get?track_name="+
+      encodeURIComponent(s.title)+"&artist_name="+encodeURIComponent(artist)+
+      (s.dur?"&duration="+Math.round(s.dur):""));
+    if(lr.ok){const ld=await lr.json();
+      const txt=ld&&(ld.plainLyrics||"");
+      if(txt){box.innerHTML='<div class="mg-sec"><h3>Lyrics</h3></div><div class="mg-lyrics">'
+        +esc(txt)+'</div>';return;}}
     const r=await fetch("https://api.lyrics.ovh/v1/"+encodeURIComponent(artist)+"/"+encodeURIComponent(s.title));
     const d=await r.json();
     if(!d.lyrics)throw new Error("none");
@@ -14950,7 +14956,7 @@ window.initMMG=function(){
   document.addEventListener("pointerdown",e=>{
     if(e.target.closest&&e.target.closest("#page-music,#mgMini,.mg-sheet,.mg-menu"))glassTouch(e);},{passive:true});
   const tryResume=()=>{if(wantPlay&&cur()&&audio.paused&&!audio.ended){
-    clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(!wantPlay||!audio.paused)return;if(ytMode&&ytPlayer&&ytReady){try{ytPlayer.playVideo();}catch(e){}}else audio.play().catch(()=>{});},350);}};
+    clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(!wantPlay||!audio.paused)return;audio.play().catch(()=>{});},350);}};
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){saveResume(true);clearTimeout(saveSoonTimer);saveAll();clearTimeout(cloudTimer);cloudSave();
       if(actx&&wantPlay)actx.resume().catch(()=>{});
@@ -14959,7 +14965,7 @@ window.initMMG=function(){
       if(wantPlay&&cur()){
         if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
         armWatchdog();
-        setTimeout(()=>{if(wantPlay&&document.hidden&&audio.paused&&!audio.ended&&!ytMode)
+        setTimeout(()=>{if(wantPlay&&document.hidden&&audio.paused&&!audio.ended)
           curEl.play().catch(()=>{});},600);}}
     else tryResume();});
   window.addEventListener("pageshow",tryResume);
@@ -14976,7 +14982,7 @@ window.initMMG=function(){
   audio.addEventListener("pause",()=>saveResume(true));
   window.addEventListener("pagehide",()=>{saveResume(true);saveAll();});
   window.addEventListener("beforeunload",()=>saveResume(true));
-  audio.addEventListener("loadedmetadata",()=>{if(pendingSeek>0&&!ytMode){try{curEl.currentTime=pendingSeek;}catch(e){}}paintProgress(true);});
+  audio.addEventListener("loadedmetadata",()=>{if(pendingSeek>0){try{curEl.currentTime=pendingSeek;}catch(e){}}paintProgress(true);});
   const paintIcons=()=>{const mp=$("mgMiniPlay");if(mp)mp.innerHTML=audio.paused?svg.play:svg.pause;
     const sp=$("mgPlay");if(sp)sp.innerHTML=audio.paused?svg.play:svg.pause;
     const v=document.querySelector(".mg-vinyl");if(v)v.classList.toggle("playing",!audio.paused);};
@@ -14990,7 +14996,7 @@ window.initMMG=function(){
     paintIcons();
     /* system/app-switch pause: user did not ask to stop.
        Retry immediately in background, then keep watching for return. */
-    if(wantPlay&&document.hidden&&!audio.ended&&!ytMode){
+    if(wantPlay&&document.hidden&&!audio.ended){
       if(Date.now()-bgRetryAt>1500){bgRetryAt=Date.now();diag("system-pause-retry");
         setTimeout(()=>{if(wantPlay&&document.hidden&&audio.paused)
           curEl.play().catch(()=>{});},250);}}});
@@ -15000,8 +15006,7 @@ window.initMMG=function(){
   audio.addEventListener("error",()=>{
     const s=cur();if(!s)return;
     if(s.ytId&&streamMode&&recoverTries<2){
-      /* stream died (expired/tunnel cut): fresh direct route at same
-         position first; iframe cannot background-play, so it is last */
+      /* stream died (expired/tunnel cut): fresh direct route at same position */
       if(wantPlay)recoverStream(s,audio.currentTime||0);return;}
     if(s.ytId&&streamMode&&audio.dataset.fell!==s.id){
       audio.dataset.fell=s.id;streamMode=false;streamCache.delete(s.ytId);
