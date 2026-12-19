@@ -14921,7 +14921,7 @@ let sleepEndsAt=0,sleepChapterEnd=false,sleepMenuOpen=false;
 const LANGQ={Bangla:"(language:(ben) OR language:(bengali) OR language:(bangla))",Hindi:"(language:(hin) OR language:(hindi))",English:"language:(eng)"};
 const BK_TERMS={Bangla:{Romance:"prem OR romance OR প্রেম OR ভালোবাসা",Fantasy:"fantasy OR kalponik OR কল্পনা OR রূপকথা","Science Fiction":"\"science fiction\" OR biggan OR বিজ্ঞান OR কল্পবিজ্ঞান",Mystery:"rohosyo OR detective OR goyenda OR রহস্য OR গোয়েন্দা",Classics:"rabindranath OR sharat OR bankim OR classic OR রবীন্দ্রনাথ OR শরৎচন্দ্র OR বঙ্কিম",Adventure:"adventure OR chander OR ovijan OR অভিযান OR অ্যাডভেঞ্চার",History:"itihas OR history OR ইতিহাস",Children:"shishu OR children OR শিশু OR ছোটদের",Poetry:"kobita OR poetry OR কবিতা OR আবৃত্তি",Horror:"bhut OR bhuter OR horror OR ভূত OR ভয়ের"},
 Hindi:{Romance:"prem OR romance OR प्रेम OR मोहब्बत",Fantasy:"fantasy OR kalpanik OR कल्पना OR जादुई","Science Fiction":"\"science fiction\" OR vigyan OR विज्ञान",Mystery:"rahasya OR detective OR jasusi OR रहस्य OR जासूसी",Classics:"premchand OR classic OR sahitya OR प्रेमचंद OR साहित्य",Adventure:"adventure OR yatra OR यात्रा OR रोमांच",History:"itihas OR history OR इतिहास",Children:"bachpan OR bal OR children OR बच्चों OR बाल",Poetry:"kavita OR poetry OR कविता OR शायरी",Horror:"bhoot OR horror OR darawni OR भूत OR डरावनी"}};
-const BK_EXCL={Bangla:"NOT (waz OR song OR gaan OR islamic OR lecture OR quran OR tilawat OR hamd OR naat OR sermon OR khutba)",
+const BK_EXCL={Bangla:"NOT (waz OR song OR gaan OR islamic OR lecture OR quran OR tilawat OR hamd OR naat OR sermon OR khutba OR \"bhoot fm\" OR bhootfm OR bhajan OR kirtan OR mantra OR aarti OR chalisa OR stotra OR pravachan OR puja OR ramayana OR ramayan OR mahabharata OR mahabharat OR \"bhagavad gita\" OR bhagavatam OR purana OR upanishad OR vedanta OR \"hare krishna\" OR ramakrishna OR vivekananda OR swami OR iskcon OR satsang OR kathamrita OR ভজন OR কীর্তন OR মন্ত্র OR আরতি OR পূজা OR রামায়ণ OR মহাভারত OR ভাগবত OR পুরাণ OR উপনিষদ OR রামকৃষ্ণ OR বিবেকানন্দ OR স্বামী)",
 Hindi:"NOT (sex OR song OR bhajan OR mantra OR dhun OR aarti OR kirtan OR chalisa OR stotra OR pravachan)"};
 const BK_CORE={Bangla:'(golpo OR golper OR uponyas OR uponnas OR audiobook OR "audio book" OR novel OR natok OR kobita OR abritti OR sahitya OR bangla OR bengali OR গল্প OR উপন্যাস OR অডিওবুক OR নাটক OR কবিতা OR আবৃত্তি OR সাহিত্য OR শ্রুতি OR বাংলা)',
 Hindi:'(kahani OR upanyas OR audiobook OR "audio book" OR novel OR natak OR kavita OR sahitya OR hindi OR कहानी OR उपन्यास OR ऑडियोबुक OR नाटक OR कविता OR साहित्य OR हिंदी)'};
@@ -14962,7 +14962,7 @@ async function iaSearch(q,rows,sort,page){
  return{total:(j.response&&j.response.numFound)||0,items:((j.response&&j.response.docs)||[]).map(d=>({
   id:d.identifier,title:clean(d.title)||"Untitled",author:clean(Array.isArray(d.creator)?d.creator.join(", "):d.creator)||"Unknown author",
   desc:clean(Array.isArray(d.description)?d.description.join(" "):d.description),downloads:+d.downloads||0,
-  cover:cover(d.identifier),date:d.date||"",iaLang:d.language||"",hasMp3:/mp3/i.test([].concat(d.format||[]).join(" "))})).filter(b=>b.id&&!/sex story|choti|ullu|hot video|porn|erotic|adult story|18\+|waz|mahfil|tilawat|quran|hamd|naat|bhajan|mantra|kirtan|chalisa|pravachan/i.test(b.title+" "+b.author))};
+  cover:cover(d.identifier),date:d.date||"",iaLang:d.language||"",subject:clean([].concat(d.subject||[]).join(" ")),hasMp3:/mp3/i.test([].concat(d.format||[]).join(" "))})).filter(b=>b.id&&!/sex story|choti|ullu|hot video|porn|erotic|adult story|18\+|waz|mahfil|tilawat|quran|hamd|naat|bhajan|mantra|kirtan|chalisa|pravachan/i.test(b.title+" "+b.author))};
 }
 async function hasMp3(id){
  if(id in playableCache)return playableCache[id];
@@ -14972,6 +14972,8 @@ async function hasMp3(id){
  }catch(e){return false}
  return playableCache[id];
 }
+const BK_BAN_BANGLA=/bhoot\s*fm|bhootfm|rj\s*russell|bhajan|kirtan|mantra|aarti|chalisa|stotra|pravachan|ramayana|ramayan|mahabharata|mahabharat|bhagavad\s*gita|bhagavatam|\bpurana\b|upanishad|vedanta|hare\s*krishna|ramakrishna|vivekananda|\bswami\b|iskcon|satsang|kathamrita|devotional|ভজন|কীর্তন|মন্ত্র|আরতি|রামায়ণ|মহাভারত|ভাগবত|পুরাণ|উপনিষদ|রামকৃষ্ণ|বিবেকানন্দ|স্বামী/i;
+function bkAllowed(b,l){return l!=="Bangla"||!BK_BAN_BANGLA.test(b.id+" "+b.title+" "+b.author+" "+(b.subject||"")+" "+(b.desc||""))}
 async function verifyPlayable(items,limit,l){
  if(l==="English"||l==="Recommended")return items.slice(0,limit);
  const out=items.filter(b=>b.hasMp3).slice(0,limit);
@@ -14989,12 +14991,12 @@ function dedupeBooks(items){const seen=new Set();return items.filter(b=>b&&b.id&
 async function fetchCatalog(q,sort,limit,l,page){
  const rows=l==="English"||l==="Recommended"?50:120;
  const first=await iaSearch(q,rows,sort,page||1);
- let items=dedupeBooks(first.items),total=first.total,p=page||1;
+ let items=dedupeBooks(first.items).filter(b=>bkAllowed(b,l)),total=first.total,p=page||1;
  let out=await verifyPlayable(items,limit,l);
  while(out.length<limit&&items.length&&p*rows<total&&p<(page||1)+4){
   p++;
   const more=await iaSearch(q,rows,sort,p);
-  const fresh=dedupeBooks(more.items).filter(b=>!items.some(x=>x.id===b.id));
+  const fresh=dedupeBooks(more.items).filter(b=>bkAllowed(b,l)&&!items.some(x=>x.id===b.id));
   if(!fresh.length)break;
   items=items.concat(fresh);
   out=out.concat(await verifyPlayable(fresh,limit-out.length,l));
@@ -15111,7 +15113,7 @@ async function loadBooks(q){
   if(q){
    const terms=escQuery(q);
    if(!terms){books=[];recentBooks=[];note="Type a title or author to search "+myLang+" audiobooks.";loading=false;renderBooks();return}
-   const res=await fetchCatalog(baseQ(myLang)+" AND ("+terms+")","downloads desc",limit,myLang);
+   const res=await fetchCatalog(baseQ(myLang)+" AND ("+terms+") "+(BK_EXCL[myLang]||""),"downloads desc",limit,myLang);
    if(stale())return;
    books=res.books;lastPage=res.page;hasMore=res.hasMore;
    if(!books.length)note="No playable "+myLang+" audiobook matched \u201c"+q+"\u201d.";
@@ -15149,7 +15151,7 @@ async function loadMoreBooks(){
  const seq=reqSeq,myLang=lang,myGenre=genre;
  loadingMore=true;renderBooks();
  try{
-  const q=lastQ?baseQ(myLang)+" AND ("+escQuery(lastQ)+")":genreQ(myLang,myGenre);
+  const q=lastQ?baseQ(myLang)+" AND ("+escQuery(lastQ)+") "+(BK_EXCL[myLang]||""):genreQ(myLang,myGenre);
   const res=await fetchCatalog(q,"downloads desc",48,myLang,lastPage+1);
   if(seq!==reqSeq||lang!==myLang)return;
   const extra=res.books.filter(b=>!books.some(x=>x.id===b.id));
