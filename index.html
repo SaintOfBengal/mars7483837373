@@ -1363,7 +1363,7 @@ body[data-mg-theme="neon"] .mg-title span{background-image:linear-gradient(100de
  filter:drop-shadow(0 0 9px rgba(163,230,53,.55))}
 body:not(.no-motion)[data-mg-theme="neon"] .mg-title span{animation:mgTitleNeon 5.2s ease-in-out infinite alternate}
 @keyframes mgTitleNeon{0%{background-position:0% 50%;opacity:1;filter:drop-shadow(0 0 7px rgba(163,230,53,.45))}7%{opacity:.72}9%{opacity:1}54%{filter:drop-shadow(0 0 15px rgba(190,242,100,.8))}100%{background-position:100% 50%;opacity:1;filter:drop-shadow(0 0 9px rgba(163,230,53,.55))}}
-body[data-mg-theme="glass"] .mg-title span{background-image:linear-gradient(100deg,#164e63 0%,#0e7490 26%,#a5f3fc 45%,#ffffff 54%,#0891b2 72%,#155e75 100%);
+body[data-mg-theme="glass"] .mg-title span{background-image:linear-gradient(100deg,#164e63 0%,#0e7490 26%,#0891b2 45%,#0369a1 54%,#0e7490 72%,#155e75 100%);
  filter:drop-shadow(0 2px 8px rgba(14,116,144,.32))}
 body:not(.no-motion)[data-mg-theme="glass"] .mg-title span{animation:mgTitleGlass 8.5s ease-in-out infinite alternate}
 @keyframes mgTitleGlass{0%{background-position:0% 50%;filter:drop-shadow(0 2px 6px rgba(14,116,144,.26))}50%{filter:drop-shadow(0 3px 12px rgba(103,232,249,.55))}100%{background-position:100% 50%;filter:drop-shadow(0 2px 7px rgba(14,116,144,.3))}}
@@ -1407,7 +1407,7 @@ body:not(.no-motion).mg-theme-anim #page-music .mg-wrap{animation:mgThemeIn .5s 
 body[data-mg-theme="jelly"]{--mg:#c026d3;--mg2:#6d28d9;--mline:rgba(192,38,211,.28)}
 body[data-mg-theme="jelly"] #page-music{--mg:#c026d3;--mg2:#6d28d9;--mg3:#f9a8d4;--mpan:rgba(255,255,255,.88);--mline:rgba(192,38,211,.22);color:#2a1454}
 body[data-mg-theme="jelly"] #page-music:before{background:radial-gradient(560px 380px at 92% -70px,rgba(244,114,182,.5),transparent 62%),radial-gradient(520px 440px at -12% 42%,rgba(196,181,253,.65),transparent 62%),radial-gradient(420px 360px at 105% 78%,rgba(249,168,212,.45),transparent 62%),linear-gradient(180deg,#fdf4ff,#f5f0ff 55%,#fdf2f8)}
-body[data-mg-theme="jelly"] .mg-title span{background-image:linear-gradient(100deg,#6d28d9 0%,#a855f7 26%,#ec4899 48%,#f9a8d4 60%,#9333ea 80%,#db2777 100%);filter:drop-shadow(0 2px 8px rgba(192,38,211,.35))}
+body[data-mg-theme="jelly"] .mg-title span{background-image:linear-gradient(100deg,#6d28d9 0%,#a855f7 26%,#db2777 48%,#c026d3 60%,#9333ea 80%,#db2777 100%);filter:drop-shadow(0 2px 8px rgba(192,38,211,.35))}
 body:not(.no-motion)[data-mg-theme="jelly"] .mg-title span{animation:mgTitleJelly 6s ease-in-out infinite alternate}
 @keyframes mgTitleJelly{0%{background-position:0% 50%}100%{background-position:100% 50%}}
 body[data-mg-theme="jelly"] .mg-top small{color:#9333ea}
@@ -1628,6 +1628,26 @@ body:not([data-page="books"]) #bkPlayer{display:none!important}
 .bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 16px}.bk-grid .bk-book{flex:none}
 .bk-back{border:1px solid rgba(23,35,63,.2);background:rgba(255,255,255,.6);color:#17233f;border-radius:999px;padding:11px 20px;font:700 16px Georgia,serif;cursor:pointer;margin-bottom:6px}
 .bk-note{border:1px solid rgba(49,85,164,.3);background:rgba(234,240,255,.7);border-radius:16px;padding:13px 16px;color:#3155a4;font-size:15.5px;margin:0 0 16px}
+
+/* ===== Contrast layer: every theme, every surface (sheet/menu/mini/profile/library) ===== */
+body[data-mg-theme="galaxy"]{--mink2:#fff6d8;--mmut:#dcc48f;--macc:#f5d67b}
+body[data-mg-theme="neon"]{--mink2:#f2fbe4;--mmut:#b9d98f;--macc:#bef264}
+body[data-mg-theme="glass"]{--mink2:#0b2e3a;--mmut:#2c5a6b;--macc:#0369a1}
+body[data-mg-theme="jelly"]{--mink2:#2a1454;--mmut:#6b4fa1;--macc:#a21caf}
+body[data-mg-theme="midnight"]{--mink2:#ede9fe;--mmut:#b7aef0;--macc:#c4b5fd}
+.mg-sec h3,.mg-profrow b,.mg-card b,.mg-row .tt b,.mg-mi,.mg-lyrics,.mg-np-title h2,#mgMini b,.mg-menu h2,.mg-sheet h2,.mg-upnext,.mg-search input,.mg-impsearch,.mg-chip{color:var(--mink2,#fff6d8)}
+.mg-profrow span,.mg-card span,.mg-row .tt span,.mg-empty,.mg-syncnote,.mg-libstats span,.mg-mi span,.mg-times,.mg-bass,.mg-np-title p,.mg-np-top,#mgMini span,.mg-row .n,.mg-row .dur,.mg-row .dots,.mg-like-btn,.mg-userline{color:var(--mmut,#dcc48f)}
+.mg-sec button,.mg-loadmore,.mg-selbar .cnt,.mg-iconbtn,.mg-actions button,.mg-row.playing .tt b{color:var(--macc,#f5d67b)}
+.mg-search input::placeholder,.mg-impsearch::placeholder{color:var(--mmut,#dcc48f);opacity:.85}
+.mg-like-btn.liked,#mgMiniLike.liked{color:#ff3b6b}
+body[data-mg-theme="jelly"] #page-music .mg-hero h2,body[data-mg-theme="jelly"] #page-music .mg-hero p,body[data-mg-theme="jelly"] #page-music .mg-hero .made{color:#fff}
+body[data-mg-theme="jelly"] .mg-chip.on,body[data-mg-theme="glass"] .mg-chip.on,body[data-mg-theme="midnight"] .mg-chip.on{color:#fff}
+body[data-mg-theme="galaxy"] .mg-chip.on,body[data-mg-theme="neon"] .mg-chip.on{color:#1a1405}
+.mg-theme small{display:block;opacity:.85;font-weight:700}
+body[data-finish="glass"] .search,body[data-finish="glass"] .search input{color:#14202b}
+body[data-finish="glass"] .search input::placeholder{color:#4b5b6b}
+.bk-fav{color:#5b657d}.bk-fav.on{color:#c0263c}
+.profile-entry{color:var(--text)}
 </style>
 </head>
 <body>
@@ -14427,7 +14447,7 @@ function closeMenu(){$("mgMenu").classList.remove("on");}
 function openMenu(s){
   if(!s)return;
   const m=$("mgMenu");
-  m.innerHTML='<div class="head"><img src="'+esc(s.imgSm||s.img)+'" alt=""><div style="flex:1;min-width:0"><b style="font-size:18px">'+esc(s.title)+'</b><div style="color:#b7a26e">'+esc(s.artist)+'</div><div style="color:var(--mg2);font-size:12px">Mars Music Galaxy</div></div>'
+  m.innerHTML='<div class="head"><img src="'+esc(s.imgSm||s.img)+'" alt=""><div style="flex:1;min-width:0"><b style="font-size:18px">'+esc(s.title)+'</b><div class="mg-userline">'+esc(s.artist)+'</div><div style="color:var(--mg2);font-size:12px">Mars Music Galaxy</div></div>'
    +'<button class="mg-iconbtn" id="mgMenuX" aria-label="Close">×</button></div>'
    +'<div class="mg-actions"><button id="mgMLike">'+svg.heart(isLiked(s.id))+'<br>'+(isLiked(s.id)?"Liked":"Like")+'</button>'
    +'<button id="mgMDownload">'+svg.download+'<br>Download</button><button id="mgMShare">'+svg.share+'<br>Share</button></div>'
@@ -14489,8 +14509,8 @@ function renderProfile(){
    +(u.photo_url?'<img src="'+esc(u.photo_url)+'" onerror="this.outerHTML=\'<div class=&quot;mg-logo&quot; style=&quot;margin:10px auto 0;width:104px;height:104px;font-size:54px;border-radius:50%&quot;>'+esc((userName()[0]||"M").toUpperCase())+'</div>\'" style="width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid #d4af37;box-shadow:0 0 34px rgba(212,175,55,.35);margin-top:10px" alt="">'
      :'<div class="mg-logo" style="margin:10px auto 0;width:104px;height:104px;font-size:54px;border-radius:50%">'+esc((userName()[0]||"M").toUpperCase())+'</div>')
    +'<h2 style="margin:14px 0 2px;font-size:25px;overflow-wrap:anywhere">'+esc(userName())+'</h2>'
-   +(u.username?'<div style="color:#b7a26e">@'+esc(u.username)+'</div>'
-     :'<div style="color:#b7a26e">'+(ME?"Telegram account":"Guest — open from Telegram to sync")+'</div>')
+   +(u.username?'<div class="mg-userline">@'+esc(u.username)+'</div>'
+     :'<div class="mg-userline">'+(ME?"Telegram account":"Guest — open from Telegram to sync")+'</div>')
    +'<div class="mg-libstats"><div><b>'+liked.length+'</b><span>Liked</span></div>'
    +'<div><b>'+stats.plays+'</b><span>Played</span></div><div><b>'+artists+'</b><span>Artists</span></div></div>'
    +'<div class="mg-profcard">'
@@ -14505,7 +14525,7 @@ function renderProfile(){
     +'<button class="mg-playbtn" id="mgProfImport" type="button" style="width:100%;background:linear-gradient(145deg,#ff4d6d,#ff0033);color:#fff">'+svg.download+'Import Playlist</button>'
     +'<button class="mg-playbtn" id="mgProfImported" type="button" style="width:100%">'+svg.download+'Imported Songs ('+importedSongs().length+')</button>'
     +'<button class="mg-playbtn" id="mgProfLiked" type="button" style="width:100%">View Liked Songs</button>'
-   +'<button class="mg-mi" id="mgProfClose" style="justify-content:center;color:#b7a26e">Close</button></div>';
+   +'<button class="mg-mi" id="mgProfClose" style="justify-content:center">Close</button></div>';
   m.classList.add("on");
   m.querySelectorAll("[data-mg-theme]").forEach(b=>b.onclick=()=>{mgTheme=b.dataset.mgTheme;applyMgTheme();saveAll();haptic();closeMenu();showPage("music",{reset:true});goHome();toast("Theme: "+b.childNodes[0].textContent.trim());});
   $("mgProfImport").onclick=()=>{closeMenu();renderImport();};$("mgProfImported").onclick=()=>{closeMenu();renderImported(-1);};$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
