@@ -5740,9 +5740,10 @@ async function deliverBlob(blob,name,onStatus){
 function toast(msg){
   let t=document.getElementById("toast");
   if(!t){t=document.createElement("div");t.id="toast";
-    t.style.cssText="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:12px 20px;border-radius:999px;font-weight:700;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:92vw;text-align:center;line-height:1.4";
+    t.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);background:rgba(28,28,30,.72);color:#fff;padding:8px 15px;border:1px solid rgba(255,255,255,.22);border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.01em;z-index:99;box-shadow:0 10px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.22);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);max-width:86vw;text-align:center;line-height:1.35;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
     document.body.appendChild(t);}
   t.textContent=msg;t.style.display="block";
+  if(t.animate)t.animate([{opacity:0,transform:"translateX(-50%) translateY(8px) scale(.94)"},{opacity:1,transform:"translateX(-50%) translateY(0) scale(1)"}],{duration:320,easing:"cubic-bezier(.22,1.36,.36,1)"});
   clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3200);
 }
 
@@ -13763,7 +13764,7 @@ function restoreResume(){
       if(!r.song.ytId)audio.src=r.song.url160||r.song.url;
       const pr=audio.play();
       if(pr&&pr.catch)pr.catch(()=>{wantPlay=false;updateMini();updateSheet();
-        toast("▶ Tap play — resumes at "+fmt(pendingSeek));});}
+        });}
     return true;}catch(e){return false;}}
 let cloudTimer=0,cloudChunks=0,cloudReady=false,cloudBusy=false,cloudAgain=false;
 const cloudOK=()=>!!(ME&&tg&&tg.CloudStorage&&tg.CloudStorage.setItem);
