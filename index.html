@@ -13673,6 +13673,7 @@ const plainEl=new Audio(),bassEl=new Audio();
 bassEl.crossOrigin="anonymous";
 let el=plainEl,routeCors=false,routeName="",loadedSongId="";
 let playToken=0,bgRetryAt=0,prefetchDone=false,streamRetriedFor="",recoverCount=0;
+let blobCache=null,blobAbort=null,lastAdvPos=-1,lastAdvAt=Date.now(),lastBgPlayAt=0;
 const streamCache=new Map(),hostHealth=new Map();
 const diagLog=[];function diag(ev){try{diagLog.push({t:Date.now(),ev,
   pos:Math.round((el.currentTime||0)*10)/10,route:routeName||"none",
@@ -13874,7 +13875,39 @@ function startRoute(route,s,tok){
   loadedSongId=s.id;diag("start-"+routeName);
   if(pendingSeek>0){try{el.currentTime=pendingSeek;}catch(e){}}
   if(el===bassEl)applyBass();
+  warmBlob(route,s);
   return el.play();}
+function warmBlob(route,s){
+  /* 45s auto-pause fix: validated CORS route is downloaded whole
+     (delayed, low priority) and swapped in at the same position.
+     Once local, no proxy/range/network death can pause the song
+     in background. Plain (non-CORS) routes cannot be fetched, so
+     they rely on the watchdog recovery below. */
+  if(!route.cors||!route.url||/^blob:/.test(route.url))return;
+  if(blobCache&&blobCache.id===s.id)return;
+  if(blobAbort)try{blobAbort.abort();}catch(e){}
+  const ctl=new AbortController();blobAbort=ctl;
+  setTimeout(async()=>{
+    try{
+      const r=await fetch(route.url,{signal:ctl.signal,priority:"low"});
+      if(!r.ok)return;
+      const len=+(r.headers.get("content-length")||0);
+      if(len>25*1024*1024)return;
+      const b=await r.blob();
+      if(ctl.signal.aborted||!b.size||b.size>25*1024*1024)return;
+      if(blobCache&&blobCache.url)try{URL.revokeObjectURL(blobCache.url);}catch(e){}
+      blobCache={id:s.id,url:URL.createObjectURL(b)};
+      diag("blob-ready");
+      const c=cur();
+      if(c&&c.id===s.id&&loadedSongId===s.id&&wantPlay&&!el.ended&&
+         !/^blob:/.test(el.src||"")){
+        const pos=el.currentTime||0,dur=el.duration||s.dur||0;
+        if(!dur||pos<dur-8){
+          el.src=blobCache.url;routeName="blob";
+          try{el.currentTime=pos;}catch(e){}
+          el.play().catch(()=>{});diag("blob-swap");}}
+    }catch(e){}
+  },6000);}
 const audio={
   dataset:{fell:""},playbackRate:1,volume:1,
   addEventListener(ev,f){(audioHandlers[ev]=audioHandlers[ev]||[]).push(f);},
@@ -13903,6 +13936,10 @@ function recoverDirect(s){
   if(streamRetriedFor!==s.id){streamRetriedFor=s.id;recoverCount=0;}
   if(++recoverCount>2)return false;
   const pos=audio.currentTime||0;
+  if(blobCache&&blobCache.id===s.id&&!/^blob:/.test(el.src||"")){
+    el.src=blobCache.url;routeName="blob";loadedSongId=s.id;
+    try{el.currentTime=pos;}catch(e){}
+    diag("recover-blob");el.play().catch(()=>{});return true;}
   if(pos>3)pendingSeek=pos;
   audio.dataset.fell="";streamCache.delete(s.ytId);loadedSongId="";
   diag("recover-"+recoverCount);
@@ -14935,17 +14972,27 @@ window.initMMG=function(){
           if(wantPlay&&document.hidden&&audio.paused&&!audio.ended)
             audio.play().catch(()=>{});},ms));}}
     else tryResume();});
-  let stallPos=-1,stallAt=Date.now();
   setInterval(()=>{
     if(actx&&wantPlay&&actx.state==="suspended")actx.resume().catch(()=>{});
     const s=cur();
-    if(!wantPlay||!s||audio.paused||audio.ended){
-      stallPos=-1;stallAt=Date.now();return;}
-    const pos=audio.currentTime||0;
-    if(pos>stallPos+0.5){stallPos=pos;stallAt=Date.now();return;}
-    if(Date.now()-stallAt>15000&&audio.readyState<3){
-      stallAt=Date.now();diag("stall-recover");recoverDirect(s);}
-  },4000);
+    if(!wantPlay||!s||audio.ended){lastAdvPos=-1;lastAdvAt=Date.now();return;}
+    const pos=audio.currentTime||0,now=Date.now();
+    if(pos>lastAdvPos+0.5){lastAdvPos=pos;lastAdvAt=now;
+      if(pos>5)recoverCount=0;return;}
+    /* 45s auto-pause: buffer/network death often surfaces as a
+       system pause, which the old watchdog ignored (it returned
+       when paused). Now: retry play, then fresh-route/blob
+       recovery at the same position. User pause sets wantPlay
+       false, so this can never restart a deliberate pause. */
+    if(audio.paused){
+      if(now-lastBgPlayAt>2000){lastBgPlayAt=now;diag("bg-retry");
+        audio.play().catch(()=>{});}
+      if(now-lastAdvAt>12000){lastAdvAt=now;diag("pause-recover");
+        recoverDirect(s);}
+      return;}
+    if(now-lastAdvAt>12000&&audio.readyState<3){
+      lastAdvAt=now;diag("stall-recover");recoverDirect(s);}
+  },2000);
   window.addEventListener("pageshow",tryResume);
   window.addEventListener("focus",tryResume);
   cloudLoad();
@@ -14973,8 +15020,9 @@ window.initMMG=function(){
        Retry immediately in background, then keep watching for return. */
     if(wantPlay&&document.hidden&&!audio.ended){
       if(Date.now()-bgRetryAt>1500){bgRetryAt=Date.now();
-        setTimeout(()=>{if(wantPlay&&document.hidden&&audio.paused)
-          audio.play().catch(()=>{});},250);}
+        [250,1000,3000,7000,15000,30000,60000].forEach(ms=>
+          setTimeout(()=>{if(wantPlay&&document.hidden&&audio.paused&&!audio.ended)
+            audio.play().catch(()=>{});},ms));}
       const iv=setInterval(()=>{
         if(!wantPlay||!audio.paused){clearInterval(iv);return;}
         if(!document.hidden){clearInterval(iv);audio.play().catch(()=>{});}},1000);
