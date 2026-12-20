@@ -13674,6 +13674,7 @@ bassEl.crossOrigin="anonymous";
 let el=plainEl,routeCors=false,routeName="",loadedSongId="";
 let playToken=0,bgRetryAt=0,prefetchDone=false,streamRetriedFor="",recoverCount=0;
 let blobCache=null,blobAbort=null,lastAdvPos=-1,lastAdvAt=Date.now(),lastBgPlayAt=0;
+let bgPlain=false,lastRoute=null,wakeLock=null;
 const streamCache=new Map(),hostHealth=new Map();
 const diagLog=[];function diag(ev){try{diagLog.push({t:Date.now(),ev,
   pos:Math.round((el.currentTime||0)*10)/10,route:routeName||"none",
@@ -13863,9 +13864,40 @@ function ensureBass(){
     if(wasPlaying)el.play().catch(()=>{});}
   else ensureGraph();
   applyBass();}
+function migratePlainBg(){
+  /* Gemini isolation: AudioContext graph freezes in background at
+     random 20-45s. Plain element is the only background-safe path,
+     so on hide hand playback to plainEl (blob if ready). BassEl
+     keeps playing until plain actually starts — if the handoff is
+     refused, nothing stops. On return, ensureBass() switches back. */
+  if(el!==bassEl||!wantPlay||bgPlain)return;
+  const s=cur();if(!s)return;
+  const pos=el.currentTime||0;
+  const src=(blobCache&&blobCache.id===s.id)?blobCache.url:(el.currentSrc||el.src);
+  if(!src)return;
+  if(plainEl.src!==src)plainEl.src=src;
+  try{plainEl.currentTime=pos;}catch(e){}
+  const done=()=>{if(!wantPlay){plainEl.pause();return;}
+    bassEl.pause();el=plainEl;bgPlain=true;
+    if(/^blob:/.test(src))routeName="blob";
+    diag("bg-plain");};
+  const pr=plainEl.play();
+  if(pr&&pr.then)pr.then(done).catch(()=>diag("bg-plain-fail"));
+  else done();}
+function maybeBlobSwap(){
+  const s=cur();
+  if(!s||document.hidden||!wantPlay||el.ended)return;
+  if(blobCache&&blobCache.id===s.id&&loadedSongId===s.id&&
+     !/^blob:/.test(el.src||"")){
+    const pos=el.currentTime||0,dur=el.duration||s.dur||0;
+    if(!dur||pos<dur-8){el.src=blobCache.url;routeName="blob";
+      try{el.currentTime=pos;}catch(e){}
+      el.play().catch(()=>{});diag("blob-swap-return");}}
+  else if(lastRoute&&routeCors&&loadedSongId===s.id&&
+     !(blobCache&&blobCache.id===s.id))warmBlob(lastRoute,s);}
 function startRoute(route,s,tok){
   if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id)return;
-  routeCors=!!route.cors;routeName=route.name||"direct";
+  routeCors=!!route.cors;routeName=route.name||"direct";lastRoute=route;bgPlain=false;
   const target=(bass>0&&routeCors)?bassEl:plainEl;
   if(target===bassEl&&!ensureGraph()){/* graph unavailable: plain wins */}
   const use=(target===bassEl&&actx)?bassEl:plainEl;
@@ -13899,15 +13931,23 @@ function warmBlob(route,s){
       blobCache={id:s.id,url:URL.createObjectURL(b)};
       diag("blob-ready");
       const c=cur();
-      if(c&&c.id===s.id&&loadedSongId===s.id&&wantPlay&&!el.ended&&
-         !/^blob:/.test(el.src||"")){
-        const pos=el.currentTime||0,dur=el.duration||s.dur||0;
-        if(!dur||pos<dur-8){
-          el.src=blobCache.url;routeName="blob";
-          try{el.currentTime=pos;}catch(e){}
-          el.play().catch(()=>{});diag("blob-swap");}}
+      if(c&&c.id===s.id&&loadedSongId===s.id){
+        /* preload plain mirror so the hide-migration is instant */
+        if(el===bassEl&&plainEl.src!==blobCache.url){
+          plainEl.src=blobCache.url;
+          try{plainEl.currentTime=el.currentTime||0;}catch(e){}}
+        /* NEVER swap source while hidden: a src change + play()
+           in a frozen WebView is itself a random 20-45s pause.
+           Deferred swap happens on return to foreground. */
+        if(document.hidden){diag("blob-deferred");return;}
+        if(wantPlay&&!el.ended&&!/^blob:/.test(el.src||"")){
+          const pos=el.currentTime||0,dur=el.duration||s.dur||0;
+          if(!dur||pos<dur-8){
+            el.src=blobCache.url;routeName="blob";
+            try{el.currentTime=pos;}catch(e){}
+            el.play().catch(()=>{});diag("blob-swap");}}}
     }catch(e){}
-  },6000);}
+  },1500);}
 const audio={
   dataset:{fell:""},playbackRate:1,volume:1,
   addEventListener(ev,f){(audioHandlers[ev]=audioHandlers[ev]||[]).push(f);},
@@ -14964,6 +15004,7 @@ window.initMMG=function(){
     clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(wantPlay&&audio.paused)audio.play().catch(()=>{});},350);}};
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){saveResume(true);clearTimeout(saveSoonTimer);saveAll();clearTimeout(cloudTimer);cloudSave();
+      migratePlainBg();
       if(actx&&wantPlay)actx.resume().catch(()=>{});
       /* background: keep the media session alive, fight system pause */
       if(wantPlay&&cur()){
@@ -14971,7 +15012,8 @@ window.initMMG=function(){
         [400,1200,3000,7000].forEach(ms=>setTimeout(()=>{
           if(wantPlay&&document.hidden&&audio.paused&&!audio.ended)
             audio.play().catch(()=>{});},ms));}}
-    else tryResume();});
+    else{if(bgPlain){bgPlain=false;ensureBass();}
+      maybeBlobSwap();tryResume();}});
   setInterval(()=>{
     if(actx&&wantPlay&&actx.state==="suspended")actx.resume().catch(()=>{});
     const s=cur();
@@ -15009,12 +15051,14 @@ window.initMMG=function(){
     const sp=$("mgPlay");if(sp)sp.innerHTML=audio.paused?svg.play:svg.pause;
     const v=document.querySelector(".mg-vinyl");if(v)v.classList.toggle("playing",!audio.paused);};
   audio.addEventListener("play",()=>{wantPlay=true;ensureBass();startMiniProgress();
+    if(navigator.wakeLock&&!document.hidden)
+      navigator.wakeLock.request("screen").then(w=>{wakeLock=w;}).catch(()=>{});
     if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
     if(!$("mgMiniPlay"))updateMini();paintIcons();});
   audio.addEventListener("pause",()=>{
     if(miniRaf){cancelAnimationFrame(miniRaf);miniRaf=0;}
     paintProgress(true);
-    if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused";
+    if("mediaSession" in navigator)navigator.mediaSession.playbackState=wantPlay?"playing":"paused";
     paintIcons();
     /* system/app-switch pause: user did not ask to stop.
        Retry immediately in background, then keep watching for return. */
