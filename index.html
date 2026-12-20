@@ -11,6 +11,22 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>/* V172 UA try: present a desktop Chrome identity to page JS
+   (some stream/catalog endpoints branch on it). Honest limit:
+   browsers forbid overriding the network User-Agent header and
+   media-element requests, so this cannot change Telegram's own
+   lifecycle handling — phone lock test is the proof. */
+try{var _ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+Object.defineProperty(navigator,"userAgent",{get:function(){return _ua}});
+Object.defineProperty(navigator,"platform",{get:function(){return "Win32"}});
+Object.defineProperty(navigator,"appVersion",{get:function(){return _ua.slice(8)}});
+if(navigator.userAgentData){try{Object.defineProperty(navigator,"userAgentData",
+ {get:function(){return{brands:[{brand:"Google Chrome",version:"131"}],
+  mobile:false,platform:"Windows",
+  getHighEntropyValues:function(){return Promise.resolve(
+   {platform:"Windows",platformVersion:"15.0.0",architecture:"x86",
+    model:"",uaFullVersion:"131.0.0.0"})}}}});}catch(e){}}
+window.__marsUA=_ua;}catch(e){}</script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--bg:#071a10;--card:#0d2b18;--card2:#143a22;--text:#eafff1;--muted:#a7d8b8;--accent:#4ade80;--accent2:#facc15;--accent-ink:#052e16;--line:#2a5a3a;--hero1:#14532d;--hero2:#052e16;--hero-sub:#dcfce7}
@@ -13712,7 +13728,7 @@ async function fetchT(url,opts,ms){
 async function validateRoute(url,name){
   /* proof, not trust: range fetch must return real audio bytes.
      A successful browser fetch also proves CORS, so bass is safe. */
-  const r=await fetchT(url,{headers:{Range:"bytes=0-1"}},7000);
+  const r=await fetchT(url,{headers:{Range:"bytes=0-1","User-Agent":window.__marsUA||navigator.userAgent}},7000);
   const ct=(r.headers.get("content-type")||"").toLowerCase();
   if(!r.ok||!/audio|octet|mp4|mpeg/.test(ct))throw new Error(name+" "+r.status);
   let bytes=0;
@@ -14036,7 +14052,7 @@ function warmBlob(route,s){
   const ctl=new AbortController();blobAbort=ctl;
   setTimeout(async()=>{
     try{
-      const r=await fetch(route.url,{signal:ctl.signal,priority:"high"});
+      const r=await fetch(route.url,{signal:ctl.signal,priority:"high",headers:{"User-Agent":window.__marsUA||navigator.userAgent}});
       if(!r.ok)return;
       const len=+(r.headers.get("content-length")||0);
       if(len>25*1024*1024)return;
