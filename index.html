@@ -13847,6 +13847,7 @@ function switchElement(target,pos){
   if(pos>0){try{el.currentTime=pos;}catch(e){}}
   diag("switch-"+(target===bassEl?"bass":"plain"));}
 function ensureBass(){
+  if(document.hidden||bgPlain)return;
   /* isolation control: bass 0 = plain element, always. Bass >0 only
      engages the graph on a CORS-validated route; on a plain route the
      song keeps playing untouched (no toast, no unsupported track). */
@@ -13865,21 +13866,19 @@ function ensureBass(){
   else ensureGraph();
   applyBass();}
 function migratePlainBg(){
-  /* Gemini isolation: AudioContext graph freezes in background at
-     random 20-45s. Plain element is the only background-safe path,
-     so on hide hand playback to plainEl (blob if ready). BassEl
-     keeps playing until plain actually starts — if the handoff is
-     refused, nothing stops. On return, ensureBass() switches back. */
+  /* Hide-moment handoff ONLY to a pre-buffered local blob mirror.
+     Loading a fresh stream / seeking at hide (V166) is itself the
+     pause: the WebView freezes before it can start. If the blob is
+     not ready yet, touch nothing — the playing element keeps going
+     and warmBlob retries the handoff when the blob lands. */
   if(el!==bassEl||!wantPlay||bgPlain)return;
   const s=cur();if(!s)return;
+  if(!blobCache||blobCache.id!==s.id){diag("bg-keep-bass");return;}
   const pos=el.currentTime||0;
-  const src=(blobCache&&blobCache.id===s.id)?blobCache.url:(el.currentSrc||el.src);
-  if(!src)return;
-  if(plainEl.src!==src)plainEl.src=src;
-  try{plainEl.currentTime=pos;}catch(e){}
+  if(plainEl.src!==blobCache.url){plainEl.src=blobCache.url;}
+  try{if(Math.abs((plainEl.currentTime||0)-pos)>1.5)plainEl.currentTime=pos;}catch(e){}
   const done=()=>{if(!wantPlay){plainEl.pause();return;}
-    bassEl.pause();el=plainEl;bgPlain=true;
-    if(/^blob:/.test(src))routeName="blob";
+    bassEl.pause();el=plainEl;bgPlain=true;routeName="blob";
     diag("bg-plain");};
   const pr=plainEl.play();
   if(pr&&pr.then)pr.then(done).catch(()=>diag("bg-plain-fail"));
@@ -13887,12 +13886,11 @@ function migratePlainBg(){
 function maybeBlobSwap(){
   const s=cur();
   if(!s||document.hidden||!wantPlay||el.ended)return;
-  if(blobCache&&blobCache.id===s.id&&loadedSongId===s.id&&
-     !/^blob:/.test(el.src||"")){
-    const pos=el.currentTime||0,dur=el.duration||s.dur||0;
-    if(!dur||pos<dur-8){el.src=blobCache.url;routeName="blob";
-      try{el.currentTime=pos;}catch(e){}
-      el.play().catch(()=>{});diag("blob-swap-return");}}
+  /* never swap the playing element's src mid-song: that reload is a
+     pause. The blob lives in the plain mirror for background. */
+  if(blobCache&&blobCache.id===s.id&&el===bassEl&&plainEl.src!==blobCache.url){
+    plainEl.src=blobCache.url;
+    try{plainEl.currentTime=el.currentTime||0;}catch(e){}}
   else if(lastRoute&&routeCors&&loadedSongId===s.id&&
      !(blobCache&&blobCache.id===s.id))warmBlob(lastRoute,s);}
 function startRoute(route,s,tok){
@@ -13936,18 +13934,12 @@ function warmBlob(route,s){
         if(el===bassEl&&plainEl.src!==blobCache.url){
           plainEl.src=blobCache.url;
           try{plainEl.currentTime=el.currentTime||0;}catch(e){}}
-        /* NEVER swap source while hidden: a src change + play()
-           in a frozen WebView is itself a random 20-45s pause.
-           Deferred swap happens on return to foreground. */
-        if(document.hidden){diag("blob-deferred");return;}
-        if(wantPlay&&!el.ended&&!/^blob:/.test(el.src||"")){
-          const pos=el.currentTime||0,dur=el.duration||s.dur||0;
-          if(!dur||pos<dur-8){
-            el.src=blobCache.url;routeName="blob";
-            try{el.currentTime=pos;}catch(e){}
-            el.play().catch(()=>{});diag("blob-swap");}}}
+        /* blob landed: if already hidden on the bass graph, hand
+           off to the local mirror now; foreground keeps playing
+           untouched (no mid-song src swap). */
+        if(document.hidden&&wantPlay)migratePlainBg();}
     }catch(e){}
-  },1500);}
+  },0);}
 const audio={
   dataset:{fell:""},playbackRate:1,volume:1,
   addEventListener(ev,f){(audioHandlers[ev]=audioHandlers[ev]||[]).push(f);},
@@ -14489,7 +14481,7 @@ function renderLibrary(tab){
    +'<div class="mg-actions"><button id="mgImportBtn">'+svg.download+'<br>Import Playlist</button>'
    +'<button id="mgExportBtn">'+svg.share+'<br>Backup / Sync</button>'
    +'<button id="mgRestoreBtn">'+svg.restore+'<br>Restore</button></div>'
-   +'<p class="mg-syncnote">'+(cloudOK()?"'+svg.cloud+'Auto-synced to your Telegram account — liked, playlists & history survive clearing app data and come back on any phone.":"'+svg.check+'Auto-saved under your Telegram account in this app.")+" Backup / Sync also stores a copy in the bot.</p>"
+   +'<p class="mg-syncnote">'+(cloudOK()?svg.cloud+'Auto-synced to your Telegram account — liked, playlists & history survive clearing app data and come back on any phone.':svg.check+'Auto-saved under your Telegram account in this app.')+" Backup / Sync also stores a copy in the bot.</p>"
    +'<div class="mg-tabs">'
    +[["liked","Liked Songs"],["recent","Recently played"],["imported",svg.download+"Imported"],["playlists","Playlists"]]
      .map(t=>'<button class="mg-chip'+(tab===t[0]?" on":"")+'" data-mg-tab="'+t[0]+'">'+t[1]+'</button>').join("")
@@ -14679,7 +14671,7 @@ function updateSheet(){
   const up=oi<order.length-1?queue[order[oi+1]]:(repeat===1&&queue.length?queue[order[0]]:null);
   sh.innerHTML=
    '<div class="mg-np-top"><button class="mg-iconbtn" id="mgClose" aria-label="Close player">'+svg.chev+'</button>'
-   +'<div style="text-align:center">Now playing<div style="color:var(--mg2);font-size:12px">'+(queueContext==="imported"?"'+svg.download+'Imported · serial":esc(CATS[cat][0]))+' · MMG</div></div>'
+   +'<div style="text-align:center">Now playing<div style="color:var(--mg2);font-size:12px">'+(queueContext==="imported"?svg.download+'Imported · serial':esc(CATS[cat][0]))+' · MMG</div></div>'
    +'<button class="mg-iconbtn" id="mgNpMenu" aria-label="Song options">•••</button></div>'
    +'<img class="mg-art'+(audio.paused?'':' playing')+'" id="mgArt" src="'+esc(s.img)+'" alt="" draggable="false">'
    +'<div class="mg-np-title"><h2>'+esc(s.title)+'</h2><p>'+esc(s.artist)+(s.album?" · "+esc(s.album):"")+'</p></div>'
@@ -15003,9 +14995,8 @@ window.initMMG=function(){
   const tryResume=()=>{if(wantPlay&&cur()&&audio.paused&&!audio.ended){
     clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(wantPlay&&audio.paused)audio.play().catch(()=>{});},350);}};
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden){saveResume(true);clearTimeout(saveSoonTimer);saveAll();clearTimeout(cloudTimer);cloudSave();
-      migratePlainBg();
-      if(actx&&wantPlay)actx.resume().catch(()=>{});
+    if(document.hidden){migratePlainBg();
+      saveResume(true);clearTimeout(saveSoonTimer);saveAll();clearTimeout(cloudTimer);cloudSave();
       /* background: keep the media session alive, fight system pause */
       if(wantPlay&&cur()){
         if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
@@ -15039,6 +15030,9 @@ window.initMMG=function(){
   window.addEventListener("focus",tryResume);
   cloudLoad();
   audio.addEventListener("timeupdate",()=>{paintProgress();saveResume();
+    if(el===bassEl&&blobCache&&cur()&&blobCache.id===cur().id&&plainEl.paused&&
+       Math.abs((plainEl.currentTime||0)-(el.currentTime||0))>4){
+      try{plainEl.currentTime=el.currentTime||0;}catch(e){}}
     if(!prefetchDone&&audio.duration&&audio.duration-audio.currentTime<45){
       prefetchDone=true;const nx=oi<order.length-1?queue[order[oi+1]]:null;
       if(nx&&nx.ytId)resolveStream(nx.ytId,nx);}});
