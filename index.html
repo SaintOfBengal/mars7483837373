@@ -1205,7 +1205,7 @@ body:not(.no-motion) .mg-sheet.on{animation:mgUp .32s cubic-bezier(.22,1,.36,1)}
 .mg-np-title h2{font-size:29px;line-height:1.12}
 .mg-np-title p{color:#cbb26a;margin-top:5px;font-weight:600}
 .mg-wave{display:flex;align-items:center;gap:2.5px;height:56px;margin:22px 0 4px;cursor:pointer;touch-action:none}
-.mg-wave i{flex:1;background:rgba(212,175,55,.3);border-radius:3px;min-height:5px}
+.mg-wave i{flex:1;background:rgba(212,175,55,.3);border-radius:3px;min-height:5px;transition:background .25s ease}
 .mg-wave i.done{background:linear-gradient(180deg,#f5d67b,#d4af37)}
 .mg-times{display:flex;justify-content:space-between;color:#b7a26e;font-size:12.5px;font-weight:700}
 .mg-ctrls{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 6px}
@@ -1735,7 +1735,7 @@ body.mg-sheet-open .mg-ver{animation-play-state:paused!important}
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V180</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V181</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -13625,11 +13625,57 @@ const svg={
  warn:'<span class="mg-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r="1" fill="currentColor"/></svg></span>',
  chev:'<span class="mg-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></span>',
  repeat:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4"/></svg>'};
+function cachedUser(){try{const u=JSON.parse(
+  localStorage.getItem("marsai_tg_profile")||"null");
+  return u&&u.id?u:null;}catch(e){return null;}}
+function saveUser(u){try{localStorage.setItem(
+  "marsai_tg_profile",JSON.stringify(u));}catch(e){}}
+function urlUser(){try{const t=new URLSearchParams(location.search).get("u");
+  if(!t)return null;
+  const b=atob(t.replace(/-/g,"+").replace(/_/g,"/")),k="MarsAiGalaxy";
+  const bytes=new Uint8Array(b.length);
+  for(let i=0;i<b.length;i++)bytes[i]=b.charCodeAt(i)^k.charCodeAt(i%k.length);
+  const a=JSON.parse(new TextDecoder().decode(bytes));
+  if(!a||!a[0])return null;
+  return{id:a[0],first_name:a[1]||"",last_name:a[2]||"",username:a[3]||""};
+  }catch(e){return null;}}
+/* Login from every entry: inline/menu buttons carry real initData;
+   the big bottom reply-keyboard bar carries none (Telegram guest
+   session), so the bot puts that chat user's identity in its URL
+   and a cached profile (photo included) fills the rest. */
+function withPhoto(u){
+  if(u&&!u.photo_url&&u.username&&/^[A-Za-z0-9_]{5,}$/.test(u.username))
+    u.photo_url="https://t.me/i/userpic/320/"+u.username+".jpg";
+  return u;}
 function tgUser(){try{let u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
-  if(u&&u.id)return u;
-  if(tg&&tg.initData){const raw=new URLSearchParams(tg.initData).get("user");
-    if(raw){u=JSON.parse(raw);if(u&&u.id)return u;}}}catch(e){}return null;}
+  if(!(u&&u.id)&&tg&&tg.initData){
+    const raw=new URLSearchParams(tg.initData).get("user");
+    if(raw){u=JSON.parse(raw);}}
+  if(u&&u.id){withPhoto(u);saveUser(u);
+    try{if(tg.CloudStorage)tg.CloudStorage.setItem(
+      "mmg_profile",JSON.stringify(u),()=>{});}catch(e){}
+    return u;}
+  const c=cachedUser(),w=urlUser();
+  if(w){if(c&&c.id===w.id&&c.photo_url)w.photo_url=c.photo_url;
+    withPhoto(w);saveUser(w);return w;}
+  if(c)return withPhoto(c);}catch(e){}return null;}
 const ME=tgUser(),NS="mmg_"+(ME?ME.id:"guest")+"_";
+try{window.__ME=ME;}catch(e){}
+(function cloudProfile(){try{
+  if(!tg||!tg.CloudStorage||!tg.CloudStorage.getItem)return;
+  if(ME&&ME.photo_url&&ME.photo_url.indexOf("t.me/i/userpic")<0)return;
+  tg.CloudStorage.getItem("mmg_profile",(err,raw)=>{
+    if(err||!raw)return;let u;try{u=JSON.parse(raw);}catch(e){return;}
+    if(!u||!u.id)return;
+    if(!ME){saveUser(u);
+      try{if(!sessionStorage.getItem("marsai_profile_reload")){
+        sessionStorage.setItem("marsai_profile_reload","1");
+        location.reload();}}catch(e){}
+      return;}
+    if(u.id===ME.id&&(u.photo_url||u.username)){ME.photo_url=u.photo_url||ME.photo_url;withPhoto(ME);saveUser(ME);
+      const ava=$("mgAva");
+      if(ava)ava.innerHTML='<img src="'+esc(ME.photo_url)+'" alt="">';}
+  });}catch(e){}})();
 (function migrate(){try{if(store.get(NS+"migrated",false))return;
   ["liked","recent","playlists"].forEach(k=>{
     if(localStorage.getItem("marsai_"+NS+k)===null){
@@ -13689,6 +13735,11 @@ let el=plainEl,routeCors=false,routeName="",loadedSongId="";
 let playToken=0,bgRetryAt=0,prefetchDone=false,streamRetriedFor="",recoverCount=0;
 let blobCache=null,blobAbort=null,lastAdvPos=-1,lastAdvAt=Date.now(),lastBgPlayAt=0;
 let bgPlain=false,lastRoute=null,wakeLock=null;
+/* V181 warm mirror: while bass plays in foreground, plainEl plays
+   the same stream muted in sync. Hide = unmute only (no load, seek
+   or play-start for a freezing WebView to kill). Return touches
+   nothing (V179 gap rule); bass re-engages next track start. */
+let mirrorId="",mirrorSyncAt=0;
 const streamCache=new Map(),hostHealth=new Map();
 const diagLog=[];function diag(ev){try{diagLog.push({t:Date.now(),ev,
   pos:Math.round((el.currentTime||0)*10)/10,route:routeName||"none",
@@ -13872,6 +13923,7 @@ function ensureBass(){
   if(bass<=0){
     if(el===bassEl&&loadedSongId){
       const pos=el.currentTime||0,wasPlaying=wantPlay&&!el.paused;
+      mirrorId="";plainEl.volume=.92;
       switchElement(plainEl,pos);
       if(wasPlaying)el.play().catch(()=>{});}
     return;}
@@ -13880,7 +13932,8 @@ function ensureBass(){
     const pos=el.currentTime||0,wasPlaying=wantPlay&&!el.paused;
     if(!ensureGraph())return;
     switchElement(bassEl,pos);
-    if(wasPlaying)el.play().catch(()=>{});}
+    if(wasPlaying)el.play().catch(()=>{});
+    const s=cur();if(s&&lastRoute)startMirror(lastRoute,s);}
   else ensureGraph();
   applyBass();}
 function migratePlainBg(){
@@ -13891,6 +13944,9 @@ function migratePlainBg(){
      refused, nothing stops. On return, ensureBass() switches back. */
   if(el!==bassEl||!wantPlay||bgPlain)return;
   const s=cur();if(!s)return;
+  if(mirrorId===s.id&&plainEl.src&&!plainEl.paused){
+    plainEl.volume=.92;el=plainEl;bgPlain=true;bassEl.pause();
+    diag("bg-mirror");return;}
   const pos=el.currentTime||0;
   const src=(blobCache&&blobCache.id===s.id)?blobCache.url:(el.currentSrc||el.src);
   if(!src)return;
@@ -13898,7 +13954,7 @@ function migratePlainBg(){
   plainEl.volume=.92;
   if(Math.abs((plainEl.currentTime||0)-pos)>1.5){try{plainEl.currentTime=pos;}catch(e){}}
   const done=()=>{if(!wantPlay){plainEl.pause();return;}
-    bassEl.pause();el=plainEl;bgPlain=true;
+    el=plainEl;bgPlain=true;mirrorId="";bassEl.pause();
     if(/^blob:/.test(src))routeName="blob";
     diag("bg-plain");};
   const pr=plainEl.play();
@@ -13915,13 +13971,32 @@ function startRoute(route,s,tok){
   if(target===bassEl&&!ensureGraph()){/* graph unavailable: plain wins */}
   const use=(target===bassEl&&actx)?bassEl:plainEl;
   if(el!==use){el.pause();el=use;}
-  (el===plainEl?bassEl:plainEl).pause();
   if(el.src!==route.url)el.src=route.url;
   loadedSongId=s.id;diag("start-"+routeName);
   if(pendingSeek>0){try{el.currentTime=pendingSeek;}catch(e){}}
-  if(el===bassEl)applyBass();
+  if(el===bassEl){applyBass();startMirror(route,s);}
+  else{bassEl.pause();mirrorId="";plainEl.volume=.92;}
   warmBlob(route,s);
   return el.play();}
+function startMirror(route,s){
+  try{
+    if(plainEl.src!==route.url)plainEl.src=route.url;
+    plainEl.volume=0;mirrorId=s.id;
+    const pos=el.currentTime||pendingSeek||0;
+    if(pos>0&&Math.abs((plainEl.currentTime||0)-pos)>1.5){
+      try{plainEl.currentTime=pos;}catch(e){}}
+    const pr=plainEl.play();
+    if(pr&&pr.catch)pr.catch(()=>{if(mirrorId===s.id)mirrorId="";});
+    diag("mirror-warm");
+  }catch(e){mirrorId="";}}
+function syncMirror(){
+  if(el!==bassEl||!mirrorId||!wantPlay||document.hidden)return;
+  const now=Date.now();if(now-mirrorSyncAt<2000)return;mirrorSyncAt=now;
+  const s=cur();if(!s||mirrorId!==s.id)return;
+  if(plainEl.paused){const pr=plainEl.play();
+    if(pr&&pr.catch)pr.catch(()=>{});return;}
+  const drift=(plainEl.currentTime||0)-(el.currentTime||0);
+  if(Math.abs(drift)>1.5){try{plainEl.currentTime=el.currentTime||0;}catch(e){}}}
 function warmBlob(route,s){
   /* 45s auto-pause fix: validated CORS route is downloaded whole
      (delayed, low priority) and swapped in at the same position.
@@ -13946,8 +14021,8 @@ function warmBlob(route,s){
       const c=cur();
       if(c&&c.id===s.id&&loadedSongId===s.id){
         /* preload plain mirror so the hide-migration is instant */
-        if(el===bassEl&&plainEl.src!==blobCache.url){
-          plainEl.src=blobCache.url;
+        if(el===bassEl&&!mirrorId&&plainEl.src!==blobCache.url){
+          plainEl.src=blobCache.url;plainEl.volume=0;
           try{plainEl.currentTime=el.currentTime||0;}catch(e){}}
         /* V179: NEVER swap source mid-playback, hidden or foreground.
            The foreground blob-swap (src+seek+play) paused the song
@@ -14002,7 +14077,9 @@ const audio={
   get readyState(){return el.readyState;},
   get duration(){return el.duration;},
   get currentTime(){return el.currentTime;},
-  set currentTime(v){try{el.currentTime=v;emitAudio("seeked");}catch(e){}},
+  set currentTime(v){try{el.currentTime=v;
+    if(el===bassEl&&mirrorId){try{plainEl.currentTime=v;}catch(e){}}
+    emitAudio("seeked");}catch(e){}},
   get src(){return el.src;},
   set src(v){el=plainEl;routeCors=false;routeName="legacy";plainEl.src=v||"";},
   play(){const s=cur(),tok=++playToken;
@@ -14015,7 +14092,7 @@ const audio={
       return resolveStream(s.ytId,s).then(route=>startRoute(route,s,tok));
     if(pendingSeek>0){try{el.currentTime=pendingSeek;}catch(e){}}
     return el.play();},
-  pause(){playToken++;el.pause();}
+  pause(){playToken++;el.pause();if(el!==plainEl)plainEl.pause();}
 };
 function recoverDirect(s){
   if(!s||!s.ytId||!wantPlay)return false;
@@ -14535,7 +14612,7 @@ function renderLibrary(tab){
    +'<div class="mg-actions"><button id="mgImportBtn">'+svg.download+'<br>Import Playlist</button>'
    +'<button id="mgExportBtn">'+svg.share+'<br>Backup / Sync</button>'
    +'<button id="mgRestoreBtn">'+svg.restore+'<br>Restore</button></div>'
-   +'<p class="mg-syncnote">'+(cloudOK()?"'+svg.cloud+'Auto-synced to your Telegram account — liked, playlists & history survive clearing app data and come back on any phone.":"'+svg.check+'Auto-saved under your Telegram account in this app.")+" Backup / Sync also stores a copy in the bot.</p>"
+   +'<p class="mg-syncnote">'+(cloudOK()?svg.cloud+'Auto-synced to your Telegram account — liked, playlists & history survive clearing app data and come back on any phone.':svg.check+'Auto-saved under your Telegram account in this app.')+' Backup / Sync also stores a copy in the bot.</p>'
    +'<div class="mg-tabs">'
    +[["liked","Liked Songs"],["recent","Recently played"],["imported",svg.download+"Imported"],["playlists","Playlists"]]
      .map(t=>'<button class="mg-chip'+(tab===t[0]?" on":"")+'" data-mg-tab="'+t[0]+'">'+t[1]+'</button>').join("")
@@ -14684,6 +14761,8 @@ function updateMini(){
     const ml=$("mgMiniLike");if(ml){ml.classList.toggle("liked",isLiked(s.id));ml.innerHTML=svg.heart(isLiked(s.id));}
     startMiniProgress();return;}
   m.dataset.songId=s.id;miniShown=0;
+  m.classList.remove("swap");void m.offsetWidth;m.classList.add("swap");
+  setTimeout(()=>m.classList.remove("swap"),420);
   m.innerHTML='<img src="'+esc(s.imgSm||s.img)+'" alt=""><div class="tt"><b>'+esc(s.title)+'</b><span>'+esc(s.artist)+'</span></div>'
     +'<button class="mg-like-btn'+(isLiked(s.id)?" liked":"")+'" id="mgMiniLike" data-like-id="'+esc(s.id)+'" aria-label="Like song">'+svg.heart(isLiked(s.id))+'</button>'
     +'<button class="mg-round" id="mgMiniPlay" aria-label="Play or pause">'+(audio.paused?svg.play:svg.pause)+'</button>'
@@ -14722,10 +14801,23 @@ function closeSheet(){$("mgSheet").classList.remove("on");document.body.classLis
 function updateSheet(){
   const s=cur(),sh=$("mgSheet");
   if(!s)return;
+  /* V181 animation fix: same song already rendered = update only
+     dynamic bits. Rebuilding innerHTML restarted art spin/bounce,
+     wave and icon animations on every shuffle/repeat/like tap. */
+  if(sh.dataset.songId===String(s.id)&&$("mgPlay")){
+    $("mgPlay").innerHTML=audio.paused?svg.play:svg.pause;
+    const art=$("mgArt");if(art)art.classList.toggle("playing",!audio.paused);
+    const shBtn=$("mgShuffle");if(shBtn)shBtn.classList.toggle("act",shuffle);
+    const rp=$("mgRepeat");if(rp){rp.classList.toggle("act",!!repeat);
+      rp.innerHTML=svg.repeat+(repeat===2?'<small>1</small>':"");}
+    const lk=$("mgLike");if(lk){lk.innerHTML=svg.heart(isLiked(s.id))+'<br>'+(isLiked(s.id)?"Liked":"Like");
+      lk.style.cssText=isLiked(s.id)?"color:#ff3b6b;border-color:rgba(255,59,107,.55)":"";}
+    paintProgress(true);return;}
+  sh.dataset.songId=s.id;
   const up=oi<order.length-1?queue[order[oi+1]]:(repeat===1&&queue.length?queue[order[0]]:null);
   sh.innerHTML=
    '<div class="mg-np-top"><button class="mg-iconbtn" id="mgClose" aria-label="Close player">'+svg.chev+'</button>'
-   +'<div style="text-align:center">Now playing<div style="color:var(--mg2);font-size:12px">'+(queueContext==="imported"?"'+svg.download+'Imported · serial":esc(CATS[cat][0]))+' · MMG</div></div>'
+   +'<div style="text-align:center">Now playing<div style="color:var(--mg2);font-size:12px">'+(queueContext==="imported"?svg.download+'Imported · serial':esc(CATS[cat][0]))+' · MMG</div></div>'
    +'<button class="mg-iconbtn" id="mgNpMenu" aria-label="Song options">•••</button></div>'
    +'<img class="mg-art'+(audio.paused?'':' playing')+'" id="mgArt" src="'+esc(s.img)+'" alt="" draggable="false">'
    +'<div class="mg-np-title"><h2>'+esc(s.title)+'</h2><p>'+esc(s.artist)+(s.album?" · "+esc(s.album):"")+'</p></div>'
@@ -15092,7 +15184,7 @@ window.initMMG=function(){
   window.addEventListener("pageshow",tryResume);
   window.addEventListener("focus",tryResume);
   cloudLoad();
-  audio.addEventListener("timeupdate",()=>{paintProgress();saveResume();
+  audio.addEventListener("timeupdate",()=>{paintProgress();saveResume();syncMirror();
     if(!prefetchDone&&audio.duration&&audio.duration-audio.currentTime<45){
       prefetchDone=true;const nx=oi<order.length-1?queue[order[oi+1]]:null;
       if(nx&&nx.ytId)resolveStream(nx.ytId,nx);}});
@@ -15103,7 +15195,8 @@ window.initMMG=function(){
   audio.addEventListener("loadedmetadata",()=>{if(pendingSeek>0){try{audio.currentTime=pendingSeek;}catch(e){}}paintProgress(true);});
   const paintIcons=()=>{const mp=$("mgMiniPlay");if(mp)mp.innerHTML=audio.paused?svg.play:svg.pause;
     const sp=$("mgPlay");if(sp)sp.innerHTML=audio.paused?svg.play:svg.pause;
-    const v=document.querySelector(".mg-vinyl");if(v)v.classList.toggle("playing",!audio.paused);};
+    const v=document.querySelector(".mg-vinyl");if(v)v.classList.toggle("playing",!audio.paused);
+    const art=$("mgArt");if(art)art.classList.toggle("playing",!audio.paused);};
   audio.addEventListener("play",()=>{wantPlay=true;ensureBass();keepStart();startMiniProgress();
     if(navigator.wakeLock&&!document.hidden)
       navigator.wakeLock.request("screen").then(w=>{wakeLock=w;}).catch(()=>{});
@@ -15653,12 +15746,12 @@ window.initBooks=function(){bindBkTouch();
   seeAll="favourites";renderBooks()};}
 };
 window.initProfile=function(){
- const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+ const u=window.__ME||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user);
  const name=u?((u.first_name||"")+" "+(u.last_name||"")).trim():"MarsAi user";
  if($("profileName"))$("profileName").textContent=name||"MarsAi user";
  if($("profileUser"))$("profileUser").textContent=u&&u.username?"@"+u.username+" · Settings":"Settings and preferences";
  const ava=$("profileAva"),uava=$("utilAva");
- [ava,uava].forEach(el=>{if(!el)return;if(u&&u.photo_url)el.innerHTML='<img src="'+escB(u.photo_url)+'" alt="">';else el.textContent=(name||"M")[0].toUpperCase()});
+ [ava,uava].forEach(el=>{if(!el)return;if(u&&u.photo_url){el.innerHTML='<img src="'+escB(u.photo_url)+'" alt="">';const im=el.querySelector("img");if(im)im.onerror=()=>{el.textContent=(name||"M")[0].toUpperCase()};}else el.textContent=(name||"M")[0].toUpperCase()});
 };
 window.__books={state:()=>({lang,genre,bhootYear,bhootAll:bhootAll.length,bhootShown,books:books.length,recent:recentBooks.length,favs:favs.length,listened:listened.length,progress:Object.keys(progress).length,current:current&&current.id,chapters:chapters.length,chapterIdx,note,seeAll,playerMode,loading,hasMore,lastPage,sleepEndsAt,sleepChapterEnd,wantPlay,counts:Object.assign({},counts),full:fullList.length,bookIds:books.map(b=>b.id),recentIds:recentBooks.map(b=>b.id)}),renderBooks,loadBooks,loadMoreBooks,sortedGenres,genreChips,bhootYears,fetchBhootAll,openBook,setSleep,escQuery,genreQ,broadQ,baseQ,bookCard,bkAllowed,toggleListened,isListened,audio};
 })();
