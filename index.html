@@ -2108,6 +2108,16 @@ body:not(.no-motion) #page-books .bk-brand{animation:bkBrandShine 7s ease-in-out
 .bk-prof-row small{color:#52627a;font-size:14px}
 .bk-prof-x{margin-left:auto;flex:none;width:38px;height:38px;border-radius:50%;border:0;background:rgba(15,35,80,.08);color:#475569;font-size:18px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#page-books .bk-brand{animation:none}#page-books .bk-ava,.bk-prof-stats button{transition:none}}
+/* ===== V189 Books profile exact Music place (top-right, never cut) ===== */
+#page-books .bk-wrap{padding-left:18px;padding-right:18px;box-sizing:border-box}
+#page-books .bk-top{gap:10px;width:100%;box-sizing:border-box}
+#page-books .bk-fire{flex:none}
+#page-books .bk-logo{width:44px;flex:none}
+#page-books .bk-brand{flex:1 1 auto;min-width:0;font-size:clamp(20px,5.6vw,30px);overflow:hidden;text-overflow:ellipsis}
+#page-books .bk-topbtns{margin-left:auto;flex:none;display:flex;align-items:center;gap:9px}
+#page-books .bk-iconbtn{width:44px;height:44px;flex:none}
+#page-books .bk-ava{width:44px;height:44px;flex:none;margin-left:0}
+@media(max-width:380px){#page-books .bk-top{gap:7px}#page-books .bk-logo{width:36px}#page-books .bk-brand{font-size:19px}#page-books .bk-topbtns{gap:7px}#page-books .bk-iconbtn,#page-books .bk-ava{width:40px;height:40px}}
 </style>
 <link rel="preconnect" href="https://archive.org" crossorigin><link rel="dns-prefetch" href="https://archive.org"></head>
 <body>
@@ -2120,7 +2130,7 @@ body:not(.no-motion) #page-books .bk-brand{animation:bkBrandShine 7s ease-in-out
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V188</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V189</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
