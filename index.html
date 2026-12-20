@@ -13674,7 +13674,7 @@ bassEl.crossOrigin="anonymous";
 let el=plainEl,routeCors=false,routeName="",loadedSongId="";
 let playToken=0,bgRetryAt=0,prefetchDone=false,streamRetriedFor="",recoverCount=0;
 let blobCache=null,blobAbort=null,lastAdvPos=-1,lastAdvAt=Date.now(),lastBgPlayAt=0;
-let bgPlain=false,lastRoute=null,wakeLock=null,keepWorker=null,keepOn=false,mirrorId="";
+let bgPlain=false,lastRoute=null,wakeLock=null;
 const streamCache=new Map(),hostHealth=new Map();
 const diagLog=[];function diag(ev){try{diagLog.push({t:Date.now(),ev,
   pos:Math.round((el.currentTime||0)*10)/10,route:routeName||"none",
@@ -13847,7 +13847,6 @@ function switchElement(target,pos){
   if(pos>0){try{el.currentTime=pos;}catch(e){}}
   diag("switch-"+(target===bassEl?"bass":"plain"));}
 function ensureBass(){
-  if(document.hidden||bgPlain)return;
   /* isolation control: bass 0 = plain element, always. Bass >0 only
      engages the graph on a CORS-validated route; on a plain route the
      song keeps playing untouched (no toast, no unsupported track). */
@@ -13866,85 +13865,34 @@ function ensureBass(){
   else ensureGraph();
   applyBass();}
 function migratePlainBg(){
-  /* Hide-moment handoff ONLY to a pre-buffered local blob mirror.
-     Loading a fresh stream / seeking at hide (V166) is itself the
-     pause: the WebView freezes before it can start. If the blob is
-     not ready yet, touch nothing — the playing element keeps going
-     and warmBlob retries the handoff when the blob lands. */
+  /* Gemini isolation: AudioContext graph freezes in background at
+     random 20-45s. Plain element is the only background-safe path,
+     so on hide hand playback to plainEl (blob if ready). BassEl
+     keeps playing until plain actually starts — if the handoff is
+     refused, nothing stops. On return, ensureBass() switches back. */
   if(el!==bassEl||!wantPlay||bgPlain)return;
   const s=cur();if(!s)return;
-  const src=mirrorSrc();
-  if(!src){diag("bg-keep-bass");return;}
   const pos=el.currentTime||0;
-  if(plainEl.src!==src){plainEl.src=src;mirrorId=s.id;}
-  if(Math.abs((plainEl.currentTime||0)-pos)>2.5){
-    try{plainEl.currentTime=pos;}catch(e){}}
+  const src=(blobCache&&blobCache.id===s.id)?blobCache.url:(el.currentSrc||el.src);
+  if(!src)return;
+  if(plainEl.src!==src)plainEl.src=src;
+  try{plainEl.currentTime=pos;}catch(e){}
   const done=()=>{if(!wantPlay){plainEl.pause();return;}
-    plainEl.volume=.92;bassEl.pause();el=plainEl;bgPlain=true;
-    routeName=src.startsWith("blob:")?"blob":routeName;
+    bassEl.pause();el=plainEl;bgPlain=true;
+    if(/^blob:/.test(src))routeName="blob";
     diag("bg-plain");};
-  if(!plainEl.paused){done();return;}
   const pr=plainEl.play();
   if(pr&&pr.then)pr.then(done).catch(()=>diag("bg-plain-fail"));
   else done();}
-/* ===== V169 keepalive environment =====
-   Honest mechanism, no visibility spoofing: the OS still knows the
-   app is backgrounded. What changes is that nothing the player
-   needs is left to a frozen main-thread timer or a cold start at
-   hide time:
-   1. A Web Worker heartbeat. Dedicated-worker timers are not
-      throttled like hidden-page timers, so its ticks keep waking
-      the player to retry a system pause / resume the graph.
-   2. A warm muted mirror: plainEl already playing the same track
-      (blob when ready, else the same stream) in sync at volume 0.
-      Hide = unmute + pause bass, an instant handoff with no load,
-      seek or play-start for the freezing WebView to kill.
-   User pause stops both. Telegram kill remains a platform ceiling. */
-function keepTick(){
-  if(!wantPlay||!cur()||el.ended)return;
-  if(actx&&actx.state==="suspended"&&el===bassEl&&!document.hidden)
-    actx.resume().catch(()=>{});
-  if(el.paused&&Date.now()-lastBgPlayAt>1500){
-    lastBgPlayAt=Date.now();diag("keep-retry");el.play().catch(()=>{});}
-  if("mediaSession" in navigator){try{
-    navigator.mediaSession.playbackState="playing";
-    if(el.duration&&isFinite(el.duration))
-      navigator.mediaSession.setPositionState({duration:el.duration,
-        playbackRate:1,position:Math.min(el.currentTime||0,el.duration)});
-  }catch(e){}}}
-function keepStart(){
-  if(keepOn)return;keepOn=true;diag("keep-on");
-  try{
-    if(!keepWorker){
-      const code="setInterval(()=>postMessage(1),800);";
-      keepWorker=new Worker(URL.createObjectURL(
-        new Blob([code],{type:"text/javascript"})));
-      keepWorker.onmessage=()=>{if(keepOn)keepTick();};}
-    keepWorker.postMessage("go");
-  }catch(e){/* worker blocked: main timers remain the fallback */}}
-function keepStop(){keepOn=false;diag("keep-off");}
-function mirrorSrc(){
-  const s=cur();if(!s)return"";
-  if(blobCache&&blobCache.id===s.id)return blobCache.url;
-  return lastRoute&&lastRoute.url?lastRoute.url:"";}
-function warmMirror(){
-  /* only while bass element is the audible one; plain-primary
-     playback needs no mirror */
-  const s=cur();
-  if(!s||el!==bassEl||!wantPlay||document.hidden)return;
-  const src=mirrorSrc();if(!src)return;
-  if(plainEl.src!==src){plainEl.src=src;mirrorId=s.id;}
-  plainEl.volume=0;
-  if(Math.abs((plainEl.currentTime||0)-(el.currentTime||0))>2){
-    try{plainEl.currentTime=el.currentTime||0;}catch(e){}}
-  if(plainEl.paused&&!plainEl.ended)plainEl.play().catch(()=>{});}
-function stopMirror(){try{plainEl.pause();}catch(e){}plainEl.volume=.92;mirrorId="";}
 function maybeBlobSwap(){
   const s=cur();
   if(!s||document.hidden||!wantPlay||el.ended)return;
-  /* never swap the playing element's src mid-song: that reload is a
-     pause. The blob lives in the plain mirror for background. */
-  if(el===bassEl)warmMirror();
+  if(blobCache&&blobCache.id===s.id&&loadedSongId===s.id&&
+     !/^blob:/.test(el.src||"")){
+    const pos=el.currentTime||0,dur=el.duration||s.dur||0;
+    if(!dur||pos<dur-8){el.src=blobCache.url;routeName="blob";
+      try{el.currentTime=pos;}catch(e){}
+      el.play().catch(()=>{});diag("blob-swap-return");}}
   else if(lastRoute&&routeCors&&loadedSongId===s.id&&
      !(blobCache&&blobCache.id===s.id))warmBlob(lastRoute,s);}
 function startRoute(route,s,tok){
@@ -13956,9 +13904,7 @@ function startRoute(route,s,tok){
   if(el!==use){el.pause();el=use;}
   (el===plainEl?bassEl:plainEl).pause();
   if(el.src!==route.url)el.src=route.url;
-  loadedSongId=s.id;diag("start-"+routeName);keepStart();
-  if(el===bassEl){plainEl.pause();plainEl.volume=0;mirrorId="";
-    setTimeout(warmMirror,1200);}
+  loadedSongId=s.id;diag("start-"+routeName);
   if(pendingSeek>0){try{el.currentTime=pendingSeek;}catch(e){}}
   if(el===bassEl)applyBass();
   warmBlob(route,s);
@@ -13987,13 +13933,21 @@ function warmBlob(route,s){
       const c=cur();
       if(c&&c.id===s.id&&loadedSongId===s.id){
         /* preload plain mirror so the hide-migration is instant */
-        if(el===bassEl)warmMirror();
-        /* blob landed: if already hidden on the bass graph, hand
-           off to the local mirror now; foreground keeps playing
-           untouched (no mid-song src swap). */
-        if(document.hidden&&wantPlay)migratePlainBg();}
+        if(el===bassEl&&plainEl.src!==blobCache.url){
+          plainEl.src=blobCache.url;
+          try{plainEl.currentTime=el.currentTime||0;}catch(e){}}
+        /* NEVER swap source while hidden: a src change + play()
+           in a frozen WebView is itself a random 20-45s pause.
+           Deferred swap happens on return to foreground. */
+        if(document.hidden){diag("blob-deferred");return;}
+        if(wantPlay&&!el.ended&&!/^blob:/.test(el.src||"")){
+          const pos=el.currentTime||0,dur=el.duration||s.dur||0;
+          if(!dur||pos<dur-8){
+            el.src=blobCache.url;routeName="blob";
+            try{el.currentTime=pos;}catch(e){}
+            el.play().catch(()=>{});diag("blob-swap");}}}
     }catch(e){}
-  },0);}
+  },1500);}
 const audio={
   dataset:{fell:""},playbackRate:1,volume:1,
   addEventListener(ev,f){(audioHandlers[ev]=audioHandlers[ev]||[]).push(f);},
@@ -14015,8 +13969,7 @@ const audio={
       return resolveStream(s.ytId,s).then(route=>startRoute(route,s,tok));
     if(pendingSeek>0){try{el.currentTime=pendingSeek;}catch(e){}}
     return el.play();},
-  pause(){playToken++;keepStop();el.pause();
-    if(el!==plainEl)stopMirror();}
+  pause(){playToken++;el.pause();}
 };
 function recoverDirect(s){
   if(!s||!s.ytId||!wantPlay)return false;
@@ -14536,7 +14489,7 @@ function renderLibrary(tab){
    +'<div class="mg-actions"><button id="mgImportBtn">'+svg.download+'<br>Import Playlist</button>'
    +'<button id="mgExportBtn">'+svg.share+'<br>Backup / Sync</button>'
    +'<button id="mgRestoreBtn">'+svg.restore+'<br>Restore</button></div>'
-   +'<p class="mg-syncnote">'+(cloudOK()?svg.cloud+'Auto-synced to your Telegram account — liked, playlists & history survive clearing app data and come back on any phone.':svg.check+'Auto-saved under your Telegram account in this app.')+" Backup / Sync also stores a copy in the bot.</p>"
+   +'<p class="mg-syncnote">'+(cloudOK()?"'+svg.cloud+'Auto-synced to your Telegram account — liked, playlists & history survive clearing app data and come back on any phone.":"'+svg.check+'Auto-saved under your Telegram account in this app.")+" Backup / Sync also stores a copy in the bot.</p>"
    +'<div class="mg-tabs">'
    +[["liked","Liked Songs"],["recent","Recently played"],["imported",svg.download+"Imported"],["playlists","Playlists"]]
      .map(t=>'<button class="mg-chip'+(tab===t[0]?" on":"")+'" data-mg-tab="'+t[0]+'">'+t[1]+'</button>').join("")
@@ -14726,7 +14679,7 @@ function updateSheet(){
   const up=oi<order.length-1?queue[order[oi+1]]:(repeat===1&&queue.length?queue[order[0]]:null);
   sh.innerHTML=
    '<div class="mg-np-top"><button class="mg-iconbtn" id="mgClose" aria-label="Close player">'+svg.chev+'</button>'
-   +'<div style="text-align:center">Now playing<div style="color:var(--mg2);font-size:12px">'+(queueContext==="imported"?svg.download+'Imported · serial':esc(CATS[cat][0]))+' · MMG</div></div>'
+   +'<div style="text-align:center">Now playing<div style="color:var(--mg2);font-size:12px">'+(queueContext==="imported"?"'+svg.download+'Imported · serial":esc(CATS[cat][0]))+' · MMG</div></div>'
    +'<button class="mg-iconbtn" id="mgNpMenu" aria-label="Song options">•••</button></div>'
    +'<img class="mg-art'+(audio.paused?'':' playing')+'" id="mgArt" src="'+esc(s.img)+'" alt="" draggable="false">'
    +'<div class="mg-np-title"><h2>'+esc(s.title)+'</h2><p>'+esc(s.artist)+(s.album?" · "+esc(s.album):"")+'</p></div>'
@@ -15050,8 +15003,9 @@ window.initMMG=function(){
   const tryResume=()=>{if(wantPlay&&cur()&&audio.paused&&!audio.ended){
     clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(wantPlay&&audio.paused)audio.play().catch(()=>{});},350);}};
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden){migratePlainBg();
-      saveResume(true);clearTimeout(saveSoonTimer);saveAll();clearTimeout(cloudTimer);cloudSave();
+    if(document.hidden){saveResume(true);clearTimeout(saveSoonTimer);saveAll();clearTimeout(cloudTimer);cloudSave();
+      migratePlainBg();
+      if(actx&&wantPlay)actx.resume().catch(()=>{});
       /* background: keep the media session alive, fight system pause */
       if(wantPlay&&cur()){
         if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
@@ -15060,11 +15014,6 @@ window.initMMG=function(){
             audio.play().catch(()=>{});},ms));}}
     else{if(bgPlain){bgPlain=false;ensureBass();}
       maybeBlobSwap();tryResume();}});
-  if(tg&&tg.onEvent){try{
-    tg.onEvent("deactivated",()=>{if(wantPlay){migratePlainBg();keepTick();}});
-    tg.onEvent("activated",()=>{if(bgPlain){bgPlain=false;ensureBass();}
-      tryResume();});
-  }catch(e){}}
   setInterval(()=>{
     if(actx&&wantPlay&&actx.state==="suspended")actx.resume().catch(()=>{});
     const s=cur();
@@ -15090,11 +15039,6 @@ window.initMMG=function(){
   window.addEventListener("focus",tryResume);
   cloudLoad();
   audio.addEventListener("timeupdate",()=>{paintProgress();saveResume();
-    if(el===bassEl&&wantPlay&&!document.hidden){
-      if(plainEl.paused&&mirrorId===(cur()&&cur().id))warmMirror();
-      else if(!plainEl.paused&&
-        Math.abs((plainEl.currentTime||0)-(el.currentTime||0))>3){
-        try{plainEl.currentTime=el.currentTime||0;}catch(e){}}}
     if(!prefetchDone&&audio.duration&&audio.duration-audio.currentTime<45){
       prefetchDone=true;const nx=oi<order.length-1?queue[order[oi+1]]:null;
       if(nx&&nx.ytId)resolveStream(nx.ytId,nx);}});
@@ -15106,9 +15050,7 @@ window.initMMG=function(){
   const paintIcons=()=>{const mp=$("mgMiniPlay");if(mp)mp.innerHTML=audio.paused?svg.play:svg.pause;
     const sp=$("mgPlay");if(sp)sp.innerHTML=audio.paused?svg.play:svg.pause;
     const v=document.querySelector(".mg-vinyl");if(v)v.classList.toggle("playing",!audio.paused);};
-  audio.addEventListener("play",()=>{wantPlay=true;keepStart();ensureBass();
-    if(el===bassEl&&!document.hidden)setTimeout(warmMirror,800);
-    startMiniProgress();
+  audio.addEventListener("play",()=>{wantPlay=true;ensureBass();startMiniProgress();
     if(navigator.wakeLock&&!document.hidden)
       navigator.wakeLock.request("screen").then(w=>{wakeLock=w;}).catch(()=>{});
     if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
@@ -15129,7 +15071,7 @@ window.initMMG=function(){
         if(!wantPlay||!audio.paused){clearInterval(iv);return;}
         if(!document.hidden){clearInterval(iv);audio.play().catch(()=>{});}},1000);
       setTimeout(()=>clearInterval(iv),300000);}});
-  audio.addEventListener("ended",()=>{errSkips=0;stopMirror();
+  audio.addEventListener("ended",()=>{errSkips=0;
     if(repeat===2){audio.currentTime=0;audio.play().catch(()=>{});}
     else advance(false);});
   audio.addEventListener("error",()=>{
