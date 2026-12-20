@@ -13659,7 +13659,8 @@ const realAudio=new Audio();realAudio.preload="auto";realAudio.setAttribute("pla
 realAudio.style.display="none";document.body.appendChild(realAudio);
 realAudio.crossOrigin="anonymous";realAudio.volume=.92;
 let ytPlayer=null,ytReady=false,ytMode=false,ytState=-1,ytPending=null,ytPoll=0,ytEndedFor="";
-let streamMode=false,playToken=0,bgRetryAt=0,prefetchDone=false;const streamCache=new Map();
+let streamMode=false,playToken=0,bgRetryAt=0,prefetchDone=false,loadedSongId="",streamRetriedFor="";const streamCache=new Map();
+const diagLog=[];function diag(ev){try{diagLog.push({t:Date.now(),ev,pos:Math.round((realAudio.currentTime||0)*10)/10,route:ytMode?"iframe":streamMode?"direct":"legacy",rs:realAudio.readyState,paused:realAudio.paused,wantPlay});if(diagLog.length>80)diagLog.shift();}catch(e){}}
 const PIPED=["https://pipedapi.ducks.party","https://api.piped.private.coffee"];
 const COBALT=["https://rue-cobalt.xenon.zone","https://cobaltapi.kittycat.boo",
   "https://dog.kittycat.boo","https://api.cobalt.liubquanti.click",
@@ -13668,6 +13669,8 @@ const audioHandlers={};
 function emitAudio(ev){(audioHandlers[ev]||[]).slice().forEach(f=>{try{f();}catch(e){}});}
 ["play","pause","ended","error","timeupdate","loadedmetadata","seeked"].forEach(ev=>
   realAudio.addEventListener(ev,()=>{if(!ytMode)emitAudio(ev);}));
+["play","pause","waiting","stalled","error","ended"].forEach(ev=>
+  realAudio.addEventListener(ev,()=>diag(ev)));
 function hideYtWrap(w){w=w||$("mgYtWrap");if(!w)return w;
   /* inline !important: stale cached CSS can never resurrect the overlay */
   const st=w.style,imp=(k,v)=>st.setProperty(k,v,"important");
@@ -13729,15 +13732,35 @@ async function saavnStream(song){
         if(pick&&pick.link)return pick.link;}}
     return null;
   }catch(e){return null;}finally{clearTimeout(tm);}}
+async function invidiousStream(ytId){
+  /* validated before it can win: CORS + range audio or it does not count */
+  const url="https://yt.chocolatemoo53.com/latest_version?id="+
+    encodeURIComponent(ytId)+"&itag=140&local=true";
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
+  try{const r=await fetch(url,{signal:ctl.signal,headers:{Range:"bytes=0-1"}});
+    const ct=r.headers.get("content-type")||"";
+    if(!r.ok||!/audio|octet/.test(ct))throw new Error("no audio");
+    try{if(r.body)r.body.cancel();}catch(e){}
+    return url;
+  }finally{clearTimeout(tm);}}
 function resolveStream(ytId,song){
   const hit=streamCache.get(ytId);
   if(hit&&hit.exp>Date.now())return hit.p;
-  /* direct audio race: first working source wins. HTML audio is what makes
-     background play + bass possible; the YT iframe can do neither. */
-  const jobs=[...COBALT.map(b=>cobaltStream(b,ytId)),
-    ...PIPED.map(b=>pipedStream(b,ytId))];
-  if(song)jobs.push(saavnStream(song).then(u=>{if(!u)throw new Error("no match");return u;}));
-  const p=Promise.any(jobs).catch(()=>null);
+  /* CORS+range routes first (Saavn/Piped/Invidious): they feed the bass
+     graph and keep buffering in background. Cobalt tunnels are chunked
+     with no range and often empty, so Cobalt is last resort only and can
+     no longer beat a working Saavn stream and poison the player. */
+  /* Saavn gets an 1.8s head start so tracks that already worked keep
+     their exact route; other CORS routes validate in parallel behind it */
+  const grace=async pr=>{const r=await Promise.all([pr,
+    new Promise(res=>setTimeout(res,1800))]);return r[0];};
+  const cors=[...PIPED.map(b=>grace(pipedStream(b,ytId))),
+    grace(invidiousStream(ytId))];
+  if(song)cors.push(saavnStream(song).then(u=>{if(!u)throw new Error("no match");return u;}));
+  const deadline=new Promise((_,rej)=>setTimeout(()=>rej(new Error("cors slow")),4500));
+  const p=Promise.race([Promise.any(cors),deadline])
+    .catch(()=>Promise.any(COBALT.map(b=>cobaltStream(b,ytId))))
+    .catch(()=>null);
   streamCache.set(ytId,{p,exp:Date.now()+3*3600*1000});
   p.then(url=>{if(!url)streamCache.delete(ytId);});
   return p;}
@@ -13783,6 +13806,8 @@ const audio={
   get src(){return realAudio.src;},
   set src(v){realAudio.src=v||"";},
   play(){const s=cur(),tok=++playToken;
+    if(s&&streamMode&&loadedSongId===s.id&&realAudio.src&&!realAudio.ended){
+      ensureBass();return realAudio.play();}
     if(s&&s.ytId&&audio.dataset.fell!==s.id){
       /* direct audio first: no YT overlay, real background play, bass works.
          Official YT iframe stays as fallback only. */
@@ -13792,6 +13817,7 @@ const audio={
           const w=$("mgYtWrap");if(w)w.classList.remove("on");
           if(ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
           if(realAudio.src!==url)realAudio.src=url;
+          loadedSongId=s.id;diag("direct");
           if(pendingSeek>0){try{realAudio.currentTime=pendingSeek;}catch(e){}}
           ensureBass();return realAudio.play();}
         return audio.playIframe(s,tok);});}
@@ -13813,6 +13839,15 @@ const audio={
     if(ytMode&&ytPlayer&&ytReady)try{ytPlayer.pauseVideo();}catch(e){}
     else realAudio.pause();}
 };
+function recoverDirect(s){
+  if(!s||!s.ytId||streamRetriedFor===s.id||!wantPlay)return false;
+  streamRetriedFor=s.id;
+  const pos=audio.currentTime||0;
+  if(pos>3)pendingSeek=pos;
+  audio.dataset.fell="";streamCache.delete(s.ytId);loadedSongId="";
+  diag("recover");
+  audio.play().catch(()=>{});
+  return true;}
 let bass=Math.min(100,Math.max(0,+store.get(NS+"bass",0)||0));
 let actx=null,bassTrim=null,bassFilter=null,bassPeak=null,bassMaster=null;
 function applyBass(){
@@ -14369,7 +14404,7 @@ function playCurrent(){
   const s=cur();if(!s)return;pendingSeek=0;
   const seq=++playSeq;
   haptic();
-  audio.dataset.fell="";
+  audio.dataset.fell="";streamRetriedFor="";
   if(!s.ytId)audio.src=s.url160||s.url; /* legacy saved songs */
   wantPlay=true;ensureBass();
   prefetchDone=false; /* next prefetch waits for last 45s: racing 9 stream
@@ -14825,6 +14860,17 @@ window.initMMG=function(){
           if(wantPlay&&document.hidden&&audio.paused&&!audio.ended)
             audio.play().catch(()=>{});},ms));}}
     else tryResume();});
+  let stallPos=-1,stallAt=Date.now();
+  setInterval(()=>{
+    if(actx&&wantPlay&&actx.state==="suspended")actx.resume().catch(()=>{});
+    const s=cur();
+    if(!wantPlay||!s||ytMode||!streamMode||audio.paused||audio.ended){
+      stallPos=-1;stallAt=Date.now();return;}
+    const pos=audio.currentTime||0;
+    if(pos>stallPos+0.5){stallPos=pos;stallAt=Date.now();return;}
+    if(Date.now()-stallAt>15000&&realAudio.readyState<3){
+      stallAt=Date.now();diag("stall-recover");recoverDirect(s);}
+  },4000);
   window.addEventListener("pageshow",tryResume);
   window.addEventListener("focus",tryResume);
   cloudLoad();
@@ -14864,7 +14910,9 @@ window.initMMG=function(){
   audio.addEventListener("error",()=>{
     const s=cur();if(!s)return;
     if(s.ytId&&streamMode&&audio.dataset.fell!==s.id){
-      /* direct stream died: drop cache, fall back to official player */
+      if(recoverDirect(s))return;
+      /* direct stream died twice: official player, at the same position */
+      const pos=audio.currentTime||0;if(pos>3)pendingSeek=pos;
       audio.dataset.fell=s.id;streamMode=false;streamCache.delete(s.ytId);
       if(wantPlay)audio.play().catch(()=>{});return;}
     if(!s.ytId&&audio.dataset.fell!==s.id){audio.dataset.fell=s.id;
@@ -14882,7 +14930,7 @@ window.initMMG=function(){
 initMMG();
 window.MMG={playList,fetchSongs,recommend,renderLibrary,renderImported,openSheet,parseImport,
   setShuffle:v=>{shuffle=queueContext==="imported"?false:!!v;buildOrder(true);},setRepeat:v=>{repeat=v;},
-  step,advance,audio,saveResume,restoreResume,toggleLike,togglePlay,
+  step,advance,audio,saveResume,restoreResume,toggleLike,togglePlay,diag:()=>diagLog.slice(),
   state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,queueContext,queueIds:queue.map(x=>x.id),liked:liked.length,resume:store.get(NS+"resume",null),pendingSeek,recent:recent.length,playlists:playlists.length,imported:importedSongs().length,view,theme:mgTheme,wantPlay,uid:ME?ME.id:null,ns:NS,stats:{plays:stats.plays,secs:Math.round(stats.secs),since:stats.since,top:topArtist()}}),renderProfile,userName};
 })();
 
