@@ -11,22 +11,6 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script>/* V172 UA try: present a desktop Chrome identity to page JS
-   (some stream/catalog endpoints branch on it). Honest limit:
-   browsers forbid overriding the network User-Agent header and
-   media-element requests, so this cannot change Telegram's own
-   lifecycle handling — phone lock test is the proof. */
-try{var _ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-Object.defineProperty(navigator,"userAgent",{get:function(){return _ua}});
-Object.defineProperty(navigator,"platform",{get:function(){return "Win32"}});
-Object.defineProperty(navigator,"appVersion",{get:function(){return _ua.slice(8)}});
-if(navigator.userAgentData){try{Object.defineProperty(navigator,"userAgentData",
- {get:function(){return{brands:[{brand:"Google Chrome",version:"131"}],
-  mobile:false,platform:"Windows",
-  getHighEntropyValues:function(){return Promise.resolve(
-   {platform:"Windows",platformVersion:"15.0.0",architecture:"x86",
-    model:"",uaFullVersion:"131.0.0.0"})}}}});}catch(e){}}
-window.__marsUA=_ua;}catch(e){}</script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--bg:#071a10;--card:#0d2b18;--card2:#143a22;--text:#eafff1;--muted:#a7d8b8;--accent:#4ade80;--accent2:#facc15;--accent-ink:#052e16;--line:#2a5a3a;--hero1:#14532d;--hero2:#052e16;--hero-sub:#dcfce7}
@@ -1751,7 +1735,7 @@ body.mg-sheet-open .mg-ver{animation-play-state:paused!important}
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V174</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V175</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -13704,8 +13688,7 @@ bassEl.crossOrigin="anonymous";
 let el=plainEl,routeCors=false,routeName="",loadedSongId="";
 let playToken=0,bgRetryAt=0,prefetchDone=false,streamRetriedFor="",recoverCount=0;
 let blobCache=null,blobAbort=null,lastAdvPos=-1,lastAdvAt=Date.now(),lastBgPlayAt=0;
-let bgPlain=false,lastRoute=null,wakeLock=null,keepWorker=null,keepOn=false,mirrorId="",keepEl=null;
-let keepPos=-1,keepPosAt=0,keepRecoverAt=0,msPosAt=0,keepStopTimer=0;
+let bgPlain=false,lastRoute=null,wakeLock=null,keepWorker=null,keepOn=false,mirrorId="";
 const streamCache=new Map(),hostHealth=new Map();
 const diagLog=[];function diag(ev){try{diagLog.push({t:Date.now(),ev,
   pos:Math.round((el.currentTime||0)*10)/10,route:routeName||"none",
@@ -13742,7 +13725,7 @@ async function fetchT(url,opts,ms){
 async function validateRoute(url,name){
   /* proof, not trust: range fetch must return real audio bytes.
      A successful browser fetch also proves CORS, so bass is safe. */
-  const r=await fetchT(url,{headers:{Range:"bytes=0-1","User-Agent":window.__marsUA||navigator.userAgent}},7000);
+  const r=await fetchT(url,{headers:{Range:"bytes=0-1"}},7000);
   const ct=(r.headers.get("content-type")||"").toLowerCase();
   if(!r.ok||!/audio|octet|mp4|mpeg/.test(ct))throw new Error(name+" "+r.status);
   let bytes=0;
@@ -13933,78 +13916,18 @@ function migratePlainBg(){
    User pause stops both. Telegram kill remains a platform ceiling. */
 function keepTick(){
   if(!wantPlay||!cur()||el.ended)return;
-  const sl=silentLoop();
-  if(sl&&sl.paused)sl.play().catch(()=>{});
-  if(!document.hidden&&navigator.wakeLock&&(!wakeLock||wakeLock.released))
-    navigator.wakeLock.request("screen")
-      .then(w=>{wakeLock=w;}).catch(()=>{});
   if(actx&&actx.state==="suspended"&&el===bassEl&&!document.hidden)
     actx.resume().catch(()=>{});
   if(el.paused&&Date.now()-lastBgPlayAt>1500){
     lastBgPlayAt=Date.now();diag("keep-retry");el.play().catch(()=>{});}
-  /* V171 polish: frozen position while hidden (graph freeze can
-     leave paused=false with no sound; the 2s main-thread watchdog
-     is throttled to ~1/min in background, this worker tick is not).
-     Escalate gently: plain handoff first, bounded fresh-route
-     recovery only if still frozen. Foreground buffering untouched. */
-  const kpos=el.currentTime||0,kn=Date.now();
-  if(kpos>keepPos+0.5){keepPos=kpos;keepPosAt=kn;if(kpos>5)recoverCount=0;}
-  else if(document.hidden&&!el.ended&&keepPosAt&&kn-keepPosAt>7000){
-    if(el===bassEl){diag("keep-migrate");migratePlainBg();keepPosAt=kn;}
-    else if(kn-keepPosAt>14000&&kn-keepRecoverAt>20000){
-      keepRecoverAt=kn;keepPosAt=kn;diag("keep-recover");
-      if(!recoverDirect(cur()))el.play().catch(()=>{});}}
-  /* prefetch next route from the worker tick too: timeupdate can
-     throttle in lock, and a cold resolve at track-end is a gap */
-  if(!prefetchDone&&el.duration&&isFinite(el.duration)&&
-     el.duration-kpos<60&&el.duration-kpos>0){
-    prefetchDone=true;
-    const nx=oi<order.length-1?queue[order[oi+1]]:null;
-    if(nx&&nx.ytId)resolveStream(nx.ytId,nx);}
   if("mediaSession" in navigator){try{
     navigator.mediaSession.playbackState="playing";
-    if(el.duration&&isFinite(el.duration)&&Date.now()-msPosAt>4000){msPosAt=Date.now();
+    if(el.duration&&isFinite(el.duration))
       navigator.mediaSession.setPositionState({duration:el.duration,
-        playbackRate:1,position:Math.min(el.currentTime||0,el.duration)});}
+        playbackRate:1,position:Math.min(el.currentTime||0,el.duration)});
   }catch(e){}}}
-function silentLoop(){
-  if(keepEl)return keepEl;
-  try{
-    const sr=8000,n=sr,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
-    const wstr=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
-    wstr(0,"RIFF");v.setUint32(4,36+n*2,true);wstr(8,"WAVEfmt ");
-    v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-    v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);
-    v.setUint16(32,2,true);v.setUint16(34,16,true);
-    wstr(36,"data");v.setUint32(40,n*2,true);
-    keepEl=new Audio(URL.createObjectURL(
-      new Blob([buf],{type:"audio/wav"})));
-    keepEl.loop=true;keepEl.volume=.01;keepEl.preload="auto";
-    keepEl.setAttribute("playsinline","");keepEl.style.display="none";
-    document.body.appendChild(keepEl);
-  }catch(e){}
-  return keepEl;}
-function foregroundLock(on){
-  /* stay-foreground contract with Telegram itself while playing:
-     no swipe-to-close/minimize accident can kill the session, and
-     closing asks first. Released the moment the user pauses. */
-  try{if(tg){
-    if(on){tg.expand&&tg.expand();
-      tg.disableVerticalSwipes&&tg.disableVerticalSwipes();
-      tg.enableClosingConfirmation&&tg.enableClosingConfirmation();}
-    else{tg.enableVerticalSwipes&&tg.enableVerticalSwipes();
-      tg.disableClosingConfirmation&&tg.disableClosingConfirmation();}
-  }}catch(e){}
-  if(on&&navigator.wakeLock&&!document.hidden)
-    navigator.wakeLock.request("screen")
-      .then(w=>{wakeLock=w;}).catch(()=>{});}
 function keepStart(){
-  if(keepStopTimer){clearTimeout(keepStopTimer);keepStopTimer=0;}
-  if(keepOn)return;
-  foregroundLock(true);
-  const sl=silentLoop();
-  if(sl&&sl.paused)sl.play().catch(()=>{});
-  keepOn=true;diag("keep-on");
+  if(keepOn)return;keepOn=true;diag("keep-on");
   try{
     if(!keepWorker){
       const code="setInterval(()=>postMessage(1),800);";
@@ -14013,12 +13936,7 @@ function keepStart(){
       keepWorker.onmessage=()=>{if(keepOn)keepTick();};}
     keepWorker.postMessage("go");
   }catch(e){/* worker blocked: main timers remain the fallback */}}
-function keepStop(){
-  if(keepStopTimer)clearTimeout(keepStopTimer);
-  keepStopTimer=setTimeout(()=>{keepStopTimer=0;
-    if(wantPlay)return;
-    keepOn=false;diag("keep-off");foregroundLock(false);
-    if(keepEl)try{keepEl.pause();}catch(e){}},4000);}
+function keepStop(){keepOn=false;diag("keep-off");}
 function mirrorSrc(){
   const s=cur();if(!s)return"";
   if(blobCache&&blobCache.id===s.id)return blobCache.url;
@@ -14045,9 +13963,8 @@ function maybeBlobSwap(){
      !(blobCache&&blobCache.id===s.id))warmBlob(lastRoute,s);}
 function startRoute(route,s,tok){
   if(tok!==playToken||!wantPlay||!cur()||cur().id!==s.id)return;
-  routeCors=!!route.cors;routeName=route.name||"direct";lastRoute=route;
-  bgPlain=!!document.hidden;
-  const target=(!document.hidden&&bass>0&&routeCors)?bassEl:plainEl;
+  routeCors=!!route.cors;routeName=route.name||"direct";lastRoute=route;bgPlain=false;
+  const target=(bass>0&&routeCors)?bassEl:plainEl;
   if(target===bassEl&&!ensureGraph()){/* graph unavailable: plain wins */}
   const use=(target===bassEl&&actx)?bassEl:plainEl;
   if(el!==use){el.pause();el=use;}
@@ -14055,7 +13972,7 @@ function startRoute(route,s,tok){
   if(el.src!==route.url)el.src=route.url;
   loadedSongId=s.id;diag("start-"+routeName);keepStart();
   if(el===bassEl){plainEl.pause();plainEl.volume=0;mirrorId="";
-    setTimeout(warmMirror,400);}
+    setTimeout(warmMirror,1200);}
   if(pendingSeek>0){try{el.currentTime=pendingSeek;}catch(e){}}
   if(el===bassEl)applyBass();
   warmBlob(route,s);
@@ -14072,7 +13989,7 @@ function warmBlob(route,s){
   const ctl=new AbortController();blobAbort=ctl;
   setTimeout(async()=>{
     try{
-      const r=await fetch(route.url,{signal:ctl.signal,priority:"high",headers:{"User-Agent":window.__marsUA||navigator.userAgent}});
+      const r=await fetch(route.url,{signal:ctl.signal,priority:"low"});
       if(!r.ok)return;
       const len=+(r.headers.get("content-length")||0);
       if(len>25*1024*1024)return;
@@ -14113,7 +14030,7 @@ const audio={
     if(pendingSeek>0){try{el.currentTime=pendingSeek;}catch(e){}}
     return el.play();},
   pause(){playToken++;keepStop();el.pause();
-    if(el!==plainEl){try{plainEl.pause();}catch(e){}plainEl.volume=0;}}
+    if(el!==plainEl)stopMirror();}
 };
 function recoverDirect(s){
   if(!s||!s.ytId||!wantPlay)return false;
@@ -15148,8 +15065,7 @@ window.initMMG=function(){
     clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(wantPlay&&audio.paused)audio.play().catch(()=>{});},350);}};
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){migratePlainBg();
-      saveResume(true);clearTimeout(saveSoonTimer);clearTimeout(cloudTimer);
-      setTimeout(()=>{saveAll();cloudSave();},2000);
+      saveResume(true);clearTimeout(saveSoonTimer);saveAll();clearTimeout(cloudTimer);cloudSave();
       /* background: keep the media session alive, fight system pause */
       if(wantPlay&&cur()){
         if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
@@ -15184,9 +15100,6 @@ window.initMMG=function(){
     if(now-lastAdvAt>12000&&audio.readyState<3){
       lastAdvAt=now;diag("stall-recover");recoverDirect(s);}
   },2000);
-  document.addEventListener("freeze",()=>{diag("freeze");
-    if(wantPlay){migratePlainBg();keepTick();}});
-  document.addEventListener("resume",()=>{diag("resume");tryResume();});
   window.addEventListener("pageshow",tryResume);
   window.addEventListener("focus",tryResume);
   cloudLoad();
@@ -15208,7 +15121,7 @@ window.initMMG=function(){
     const sp=$("mgPlay");if(sp)sp.innerHTML=audio.paused?svg.play:svg.pause;
     const v=document.querySelector(".mg-vinyl");if(v)v.classList.toggle("playing",!audio.paused);};
   audio.addEventListener("play",()=>{wantPlay=true;keepStart();ensureBass();
-    if(el===bassEl&&!document.hidden)warmMirror();
+    if(el===bassEl&&!document.hidden)setTimeout(warmMirror,800);
     startMiniProgress();
     if(navigator.wakeLock&&!document.hidden)
       navigator.wakeLock.request("screen").then(w=>{wakeLock=w;}).catch(()=>{});
