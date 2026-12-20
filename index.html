@@ -1735,7 +1735,7 @@ body.mg-sheet-open .mg-ver{animation-play-state:paused!important}
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V181</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V182</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -14118,6 +14118,40 @@ function saveResume(force,posOverride){
     shuffle,repeat,wasPlaying:!!wantPlay&&!audio.ended,ts:now,
     queue:queueContext==="imported"?[]:queue.slice(0,100).map(slimSong).filter(Boolean)};
   store.set(NS+"resume",data);return data;}
+let preloadId="";
+function preloadLastSong(s){
+  /* V182: opening the WebApp after minutes/hours immediately loads
+     the last song (route resolved + stream buffered at the resume
+     position, paused) so tapping play has no loading feel. The
+     song is not playing yet, so this never touches a playing song
+     (V179 gap rule); if the user taps play or picks another track
+     first, the preload result is dropped and the normal path wins. */
+  if(!s||wantPlay||loadedSongId===s.id||preloadId===s.id)return;
+  preloadId=s.id;diag("preload-start");
+  if(s.img){const im=new Image();im.src=s.img;}
+  const apply=route=>{
+    if(wantPlay||!cur()||cur().id!==s.id||loadedSongId===s.id)return;
+    routeCors=!!route.cors;routeName=route.name||"direct";lastRoute=route;
+    bgPlain=false;
+    const target=(bass>0&&routeCors)?bassEl:plainEl;
+    if(target===bassEl)ensureGraph();
+    const use=(target===bassEl&&actx)?bassEl:plainEl;
+    if(el!==use){el.pause();el=use;}
+    el.preload="auto";
+    if(el.src!==route.url)el.src=route.url;
+    loadedSongId=s.id;
+    try{el.load();}catch(e){}
+    if(pendingSeek>0){
+      const seek=()=>{try{el.currentTime=pendingSeek;}catch(e){}};
+      if(el.readyState>=1)seek();
+      else el.addEventListener("loadedmetadata",seek,{once:true});}
+    diag("preload-ready");
+    warmBlob(route,s);};
+  if(s.ytId)resolveStream(s.ytId,s).then(apply)
+    .catch(()=>{if(preloadId===s.id)preloadId="";});
+  else if(s.url160||s.url)
+    apply({url:s.url160||s.url,cors:false,name:"direct"});
+}
 function restoreResume(){
   try{const r=store.get(NS+"resume",null);
     if(!r||!r.song||!r.song.id||cur())return false;
@@ -14142,6 +14176,7 @@ function restoreResume(){
       const pr=audio.play();
       if(pr&&pr.catch)pr.catch(()=>{wantPlay=false;updateMini();updateSheet();
         });}
+    else preloadLastSong(cur());
     return true;}catch(e){return false;}}
 let cloudTimer=0,cloudChunks=0,cloudReady=false,cloudBusy=false,cloudAgain=false;
 const cloudOK=()=>!!(ME&&tg&&tg.CloudStorage&&tg.CloudStorage.setItem);
@@ -15197,7 +15232,9 @@ window.initMMG=function(){
     const sp=$("mgPlay");if(sp)sp.innerHTML=audio.paused?svg.play:svg.pause;
     const v=document.querySelector(".mg-vinyl");if(v)v.classList.toggle("playing",!audio.paused);
     const art=$("mgArt");if(art)art.classList.toggle("playing",!audio.paused);};
-  audio.addEventListener("play",()=>{wantPlay=true;ensureBass();keepStart();startMiniProgress();
+  audio.addEventListener("play",()=>{wantPlay=true;ensureBass();
+    if(el===bassEl&&lastRoute&&cur()&&mirrorId!==cur().id)startMirror(lastRoute,cur());
+    keepStart();startMiniProgress();
     if(navigator.wakeLock&&!document.hidden)
       navigator.wakeLock.request("screen").then(w=>{wakeLock=w;}).catch(()=>{});
     if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
@@ -15243,7 +15280,7 @@ initMMG();
 window.MMG={playList,fetchSongs,recommend,renderLibrary,renderImported,openSheet,parseImport,
   setShuffle:v=>{shuffle=queueContext==="imported"?false:!!v;buildOrder(true);},setRepeat:v=>{repeat=v;},
   step,advance,audio,saveResume,restoreResume,toggleLike,togglePlay,diag:()=>diagLog.slice(),
-  state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,queueContext,queueIds:queue.map(x=>x.id),liked:liked.length,resume:store.get(NS+"resume",null),pendingSeek,recent:recent.length,playlists:playlists.length,imported:importedSongs().length,view,theme:mgTheme,wantPlay,uid:ME?ME.id:null,ns:NS,stats:{plays:stats.plays,secs:Math.round(stats.secs),since:stats.since,top:topArtist()}}),renderProfile,userName};
+  state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,queueContext,queueIds:queue.map(x=>x.id),liked:liked.length,resume:store.get(NS+"resume",null),pendingSeek,recent:recent.length,playlists:playlists.length,imported:importedSongs().length,view,theme:mgTheme,wantPlay,loaded:loadedSongId,preload:preloadId,ready:el.readyState,uid:ME?ME.id:null,ns:NS,stats:{plays:stats.plays,secs:Math.round(stats.secs),since:stats.since,top:topArtist()}}),renderProfile,userName};
 })();
 
 function deepLinkId(){
