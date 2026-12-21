@@ -2288,7 +2288,7 @@ body:not(.no-motion) .sp-filter.on .sp-fsheet{animation:mgUp .3s cubic-bezier(.2
 .sp-activefilter{display:inline-flex;align-items:center;gap:8px;background:#1ed760;color:#000;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;margin:4px 0 10px}
 @media (prefers-reduced-motion:reduce){.sp-qtile,.sp-bcat{transition:none}}
 
-/* ===== V210 main nav show/hide arrow (persisted) ===== */
+/* ===== V211 main nav show/hide arrow (persisted) ===== */
 .nav{padding-right:54px!important;transition:transform .42s cubic-bezier(.22,1.25,.36,1),opacity .3s ease,background-color .35s ease,border-color .35s ease,box-shadow .35s ease!important}
 #mainNavToggle{position:fixed;z-index:65;right:max(22px,calc(50% - var(--fit-max,560px)/2 + 8px));bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:38px;height:40px;border:1px solid rgba(255,255,255,.22);border-radius:14px;background:rgba(10,10,12,.92);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:bottom .42s cubic-bezier(.22,1.25,.36,1),width .35s ease,transform .18s ease,background-color .3s ease}
 #mainNavToggle:active{transform:scale(.9)}
@@ -2310,6 +2310,83 @@ html[data-short="1"] #mainNavToggle{bottom:calc(env(safe-area-inset-bottom,0px) 
 html[data-short="1"] body.main-nav-hidden #mainNavToggle{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 body.mg-sheet-open #mainNavToggle{display:none}
 @media (prefers-reduced-motion:reduce){.nav,#mainNavToggle,#mainNavToggle svg,.sp-nav,#mgMini,.bk-player{transition:none!important}}
+
+/* ===== V211 dark-green core (screenshot layout, all themes same placement) ===== */
+#page-music{--mg:#1ed760;--mg2:#1ed760;color:#fff!important}
+body[data-mg-theme] #page-music,body #page-music{color:#fff!important}
+body[data-mg-theme] #page-music:before,body #page-music:before{background:linear-gradient(180deg,#0e4634 0,#082a20 240px,#04120d 520px,#000 100%)!important}
+body[data-spview="home"] #page-music #mgChips{display:none!important}
+#page-music .mg-wrap{padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 286px)}
+#page-music .mg-top{min-height:48px}
+#page-music .mg-row{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:4px!important;padding:7px 2px!important;margin:0!important;gap:12px;color:#fff!important}
+#page-music .mg-row img{width:52px!important;height:52px!important;border-radius:3px!important;flex:0 0 52px}
+#page-music .mg-row .tt b{color:#fff!important;font-size:15px;font-weight:700}
+#page-music .mg-row .tt span{color:#a7a7a7!important;opacity:1;font-size:13px}
+#page-music .mg-row .tt span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mg);margin-right:6px;vertical-align:1px}
+#page-music .mg-row .dur{display:none}
+#page-music .mg-row .mg-like-btn{color:var(--mg)!important;background:none!important;border:0!important;box-shadow:none!important;width:38px;height:38px}
+#page-music .mg-row .dots{color:#a7a7a7!important;background:none!important;border:0!important;box-shadow:none!important;width:34px}
+#page-music .mg-row.playing .tt b{color:var(--mg)!important}
+#page-music .mg-sec h3{color:#fff!important;font-size:20px;font-weight:900}
+#page-music .mg-chip{background:#232323!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700}
+#page-music .mg-chip.on{background:var(--mg)!important;color:#000!important}
+.gr-head{display:flex;align-items:center;gap:8px;margin:10px 0 12px}
+.gr-head h2{flex:1;font-size:22px;font-weight:900;letter-spacing:-.02em;color:#fff;margin:0}
+.gr-icbtn{width:38px;height:38px;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.gr-icbtn svg{width:23px;height:23px}
+.gr-musicchip{display:inline-block;background:var(--mg);color:#000;border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:20px}
+.gr-sec{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px}
+.gr-sec h3{font-size:19px;font-weight:900;color:#fff;margin:0}
+.gr-sec button{background:none;border:0;color:#a7a7a7;font:inherit;font-size:20px;cursor:pointer;padding:2px 6px}
+.gr-artists{display:flex;gap:18px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.gr-artists::-webkit-scrollbar,.gr-cards::-webkit-scrollbar{display:none}
+.gr-artist{flex:0 0 74px;background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:0;text-align:center}
+.gr-artist img{width:74px;height:74px;border-radius:50%;object-fit:cover;display:block;margin-bottom:7px}
+.gr-artist span{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-cards{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.gr-card{flex:0 0 136px;background:none;border:0;color:#fff;font:inherit;text-align:left;cursor:pointer;padding:0}
+.gr-card img{width:136px;height:136px;border-radius:6px;object-fit:cover;display:block;margin-bottom:8px}
+.gr-card b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-card span{display:block;font-size:12px;color:#a7a7a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.gr-liked{margin-top:6px}
+.gr-liked h2{font-size:26px;font-weight:900;color:#fff;margin:8px 0 4px}
+.gr-liked .cnt{color:#a7a7a7;font-size:13px;font-weight:700}
+.gr-liked .acts{display:flex;align-items:center;justify-content:flex-end;gap:18px;margin:-6px 0 14px}
+.gr-shuffle{width:44px;height:44px;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+.gr-playall{width:54px;height:54px;border-radius:50%;border:0;background:var(--mg);color:#000;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.gr-genres{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.gr-genres::-webkit-scrollbar{display:none}
+.gr-genres button{flex:0 0 auto;background:#1c2b25;color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.gr-add{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;color:#fff;font:inherit;font-weight:800;font-size:15px;padding:10px 2px;cursor:pointer;text-align:left}
+.gr-add i{width:52px;height:52px;flex:0 0 52px;background:#232323;border-radius:3px;display:grid;place-items:center;font-style:normal;font-size:26px;font-weight:400}
+body[data-mg-theme] .mg-sheet,body .mg-sheet{background:linear-gradient(180deg,#0c3d2d 0,#06231a 42%,#000 100%)!important;color:#fff!important;padding:16px 22px calc(env(safe-area-inset-bottom,0px) + 26px)}
+.mg-np-top{display:flex;align-items:center;justify-content:space-between}
+.mg-np-top .np-lab{flex:1;text-align:center;font-size:13px;font-weight:800;letter-spacing:2.5px;color:#fff;text-transform:uppercase}
+.mg-np-top .np-sub{text-align:center;color:#a7a7a7;font-size:11px;letter-spacing:.4px;margin-top:2px;text-transform:none}
+.mg-np-top .mg-iconbtn{background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;width:42px;height:42px;font-size:28px}
+body[data-mg-theme] .mg-sheet .mg-art,body .mg-sheet .mg-art{width:min(74vw,330px)!important;aspect-ratio:1!important;height:auto!important;border-radius:50%!important;margin:34px auto 30px!important;object-fit:cover;box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.08)!important}
+html[data-short="1"] .mg-sheet .mg-art{width:min(58vw,240px,max(130px,calc(var(--app-h,100dvh) - 470px)))!important;margin:16px auto 16px!important}
+.mg-sheet .mg-np-title{display:flex;align-items:center;gap:14px;text-align:left;margin:0 2px 16px}
+.mg-sheet .mg-np-title>div{flex:1;min-width:0}
+.mg-sheet .mg-np-title h2{color:#fff!important;font-size:21px;font-weight:900;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-sheet .mg-np-title p{color:#a7a7a7!important;font-size:14px;margin:3px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-heart{width:44px;height:44px;flex:0 0 44px;border:0;background:none;color:var(--mg);display:grid;place-items:center;cursor:pointer;padding:0}
+.mg-sheet .mg-wave{height:22px;align-items:center;margin:0 2px}
+.mg-sheet .mg-wave i{background:rgba(255,255,255,.28)!important;border-radius:99px}
+.mg-sheet .mg-wave i.done{background:#fff!important}
+.mg-sheet .mg-times{color:#a7a7a7;font-size:12px;margin:2px 2px 8px}
+.mg-sheet .mg-ctrls{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 10px}
+.mg-sheet .mg-ctrls .mg-iconbtn{background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;width:48px;height:48px}
+.mg-sheet .mg-ctrls .mg-iconbtn.act{color:var(--mg)!important}
+body[data-mg-theme] .mg-sheet .mg-round.big,body .mg-sheet .mg-round.big{width:64px!important;height:64px!important;border-radius:50%!important;background:#fff!important;color:#000!important;border:0!important;box-shadow:0 10px 28px rgba(0,0,0,.5)!important;display:grid;place-items:center}
+.gr-lyrbtn{display:block;margin:14px auto 4px;background:none;border:0;color:#fff;font:inherit;font-size:13px;font-weight:800;letter-spacing:2.5px;cursor:pointer;text-align:center;padding:8px 18px}
+.gr-lyrbtn span{display:block;font-size:18px;letter-spacing:0;line-height:1;margin-top:2px;color:#a7a7a7}
+.sp-nav{background:#000!important;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.sp-nav button{color:#a7a7a7}.sp-nav button.on{color:#fff}
+body[data-page="music"] #mgMini.on{background:#173d2f!important;border-radius:8px!important}
+#mgMini .mg-round{background:none!important;color:#fff!important;box-shadow:none!important;border:0!important}
+#mgMini .mg-like-btn{color:var(--mg)!important;background:none!important;border:0!important;box-shadow:none!important}
+@media (prefers-reduced-motion:reduce){.gr-card,.gr-artist,.gr-playall{transition:none}}
 </style>
 <link rel="preconnect" href="https://archive.org" crossorigin><link rel="dns-prefetch" href="https://archive.org"></head>
 <body>
@@ -2322,7 +2399,7 @@ body.mg-sheet-open #mainNavToggle{display:none}
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V210</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V211</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -2520,7 +2597,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=210;
+(function(){try{var cur=211;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -15437,38 +15514,34 @@ async function renderHome(){
   const impIds=new Set(importedSongs().map(x=>x.id));
   songs=list.filter(x=>!impIds.has(x.id));
   if(!songs.length){body.innerHTML='<p class="mg-empty">Music could not load. Check connection and tap a category again.</p>';return;}
-  const hero=songs[0],trend=songs.slice(0,8),fresh=songs.slice(8,17);
   const homeRecent=recent.filter(x=>!impIds.has(x.id));
   const hour=new Date().getHours(),greet=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
-  const quick=[["liked","Liked Songs",'<span class="sp-qic like">'+svg.heart(true)+'</span>'],
-    ["imported","Imported",'<span class="sp-qic imp">'+svg.download+'</span>']]
-    .concat(playlists.filter(p=>p.songs&&p.songs.length).slice(0,4).map((p,i)=>["pl"+i,p.name,
-      p.songs[0]&&p.songs[0].img?'<img loading="lazy" src="'+esc(p.songs[0].imgSm||p.songs[0].img)+'" alt="">':'<span class="sp-qic imp">M</span>']))
-    .concat(homeRecent.slice(0,2).map((s,i)=>["rec"+i,s.title,'<img loading="lazy" src="'+esc(s.imgSm||s.img)+'" alt="">']));
-  body.innerHTML='<div class="sp-greet">'+greet+'</div>'
-   +'<div class="sp-quick">'+quick.slice(0,8).map(q=>'<button class="sp-qtile" data-spq="'+q[0]+'">'+q[2]+'<span>'+esc(q[1])+'</span></button>').join("")+'</div>'
-   +'<div class="mg-hero"><div><div class="made">MADE FOR '+esc(heroName().toUpperCase())+'</div>'
-   +'<h2>'+esc(hero.title)+'</h2><p>'+esc(hero.artist)+'</p>'
-   +'<button class="mg-playbtn" id="mgHeroPlay" type="button">'+svg.play+' Play</button></div>'
-   +'<div class="mg-vinyl'+(cur()&&!audio.paused?" playing":"")+'"><img decoding="async" src="'+esc(hero.img)+'" alt=""></div></div>'
-   +(homeRecent.length?'<div class="mg-sec"><h3>Recently played</h3><button data-mg-lib="recent">Show all</button></div><div id="mgRecentRows">'
-      +homeRecent.slice(0,4).map((s,i)=>rowHTML(s,i,false)).join("")+'</div>':'')
-   +'<div class="mg-sec"><h3>'+(cat===0?(seedName?'Daily Mix · '+esc(seedName):'Made for you'):esc(CATS[cat][0]))+'</h3><button data-mg-lib="liked">Show all</button></div>'
-   +'<div id="mgTrendRows">'+trend.map((s,i)=>rowHTML(s,i,false)).join("")+'</div>'
-   +(fresh.length?'<div class="mg-sec"><h3>New releases for you</h3></div><div class="mg-grid">'
-      +fresh.map((s,i)=>'<div class="mg-card" data-mg-card="'+(i+8)+'"><img loading="lazy" decoding="async" src="'+esc(s.img)+'" alt=""><button class="mg-like-btn'+(isLiked(s.id)?" liked":"")+'" data-mg-cardlike="'+(i+8)+'" data-like-id="'+esc(s.id)+'" aria-label="Like '+esc(s.title)+'">'+svg.heart(isLiked(s.id))+'</button><b>'+esc(s.title)+'</b><span>'+esc(s.artist)+'</span></div>').join("")+'</div>':"");
-  $("mgHeroPlay").onclick=()=>playList(songs,0);
+  const artistMap={};
+  liked.concat(homeRecent,songs).forEach(x=>{const a=(x.artist||"").split(",")[0].trim();
+    if(a&&x.img&&!artistMap[a])artistMap[a]=x;});
+  const favArtists=Object.keys(artistMap).slice(0,10);
+  const made=songs.slice(0,10),fresh=songs.slice(10,20);
+  body.innerHTML='<div class="gr-head"><h2>'+greet+'</h2>'
+   +'<button class="gr-icbtn" id="grHist" aria-label="Recently played">'+svg.clock+'</button>'
+   +'<button class="gr-icbtn" id="grProf" aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button></div>'
+   +'<button class="gr-musicchip" id="grMusicChip">Music</button>'
+   +(favArtists.length?'<div class="gr-sec"><h3>Your favorite artist</h3></div><div class="gr-artists">'
+      +favArtists.map(a=>'<button class="gr-artist" data-gr-artist="'+esc(a)+'"><img loading="lazy" src="'+esc(artistMap[a].imgSm||artistMap[a].img)+'" alt=""><span>'+esc(a)+'</span></button>').join("")+'</div>':"")
+   +(homeRecent.length?'<div class="gr-sec"><h3>Recent played</h3><button data-mg-lib="recent" aria-label="Show all recent">›</button></div><div id="mgRecentRows">'
+      +homeRecent.slice(0,4).map((x,i)=>rowHTML(x,i,false)).join("")+'</div>':"")
+   +'<div class="gr-sec"><h3>'+(cat===0?"Made for you":esc(CATS[cat][0]))+'</h3><button data-mg-lib="liked" aria-label="Show all">›</button></div>'
+   +'<div class="gr-cards">'+made.map((x,i)=>'<button class="gr-card" data-gr-card="'+i+'"><img loading="lazy" decoding="async" src="'+esc(x.img)+'" alt=""><b>'+esc(x.title)+'</b><span>'+esc(x.artist)+'</span></button>').join("")+'</div>'
+   +(fresh.length?'<div class="gr-sec"><h3>New releases for you</h3></div><div id="mgTrendRows">'
+      +fresh.map((x,i)=>rowHTML(x,i+10,false)).join("")+'</div>':"");
   const rr=$("mgRecentRows");if(rr)bindRows(homeRecent,rr);
   const tr=$("mgTrendRows");if(tr)bindRows(songs,tr);
-  body.querySelectorAll("[data-mg-card]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-mg-cardlike]"))return;playList(songs,+el.dataset.mgCard);});
-  body.querySelectorAll("[data-mg-cardlike]").forEach(el=>el.onclick=e=>{e.stopPropagation();toggleLike(songs[+el.dataset.mgCardlike]);});
+  body.querySelectorAll("[data-gr-card]").forEach(el=>el.onclick=()=>playList(songs,+el.dataset.grCard));
+  body.querySelectorAll("[data-gr-artist]").forEach(el=>el.onclick=()=>{spSet("search");
+    $("mgSearch").value=el.dataset.grArtist;renderSearch(el.dataset.grArtist+" songs");});
   body.querySelectorAll("[data-mg-lib]").forEach(el=>el.onclick=()=>renderLibrary(el.dataset.mgLib));
-  body.querySelectorAll("[data-spq]").forEach(el=>el.onclick=()=>{const k=el.dataset.spq;
-    if(k==="liked")renderLibrary("liked");
-    else if(k==="imported")renderImported(-1);
-    else if(k.indexOf("pl")===0){const p=playlists.filter(x=>x.songs&&x.songs.length)[+k.slice(2)];
-      if(p){if(isImportedPl(p))renderImported(importedPlaylists().indexOf(p));else renderPlaylistDetail(p);}}
-    else if(k.indexOf("rec")===0)playList(homeRecent,+k.slice(3));});
+  $("grHist").onclick=()=>renderLibrary("songs");
+  $("grProf").onclick=renderProfile;
+  $("grMusicChip").onclick=()=>renderBrowse();
 }
 async function renderSearch(q){
   view="search";spSet("search");
@@ -15508,9 +15581,21 @@ function renderLibrary(tab){
      +(!pls.length&&!imp.length?'<p class="mg-empty">Create your first playlist from Create, or import one.</p>':"");
   }else if(tab==="songs"){
     const list=spSort==="az"?liked.slice().sort((a,b)=>a.title.localeCompare(b.title)):liked;
-    inner=list.length?'<div id="spLibRows">'+list.map((s,i)=>rowHTML(s,i,false)).join("")+'</div>'
-      :'<p class="mg-empty">No liked songs yet. Tap the heart on any song.</p>';
-    setTimeout(()=>{const r=$("spLibRows");if(r)bindRows(list,r);},0);
+    const genres=["Chill","EDM","Rap","Pop","Folk","India","Bangla","Hindi","Romantic","Classical"];
+    inner='<div class="gr-liked"><h2>Liked Songs</h2><div class="cnt">'+liked.length+' Songs</div>'
+     +'<div class="acts"><button class="gr-shuffle" id="grLikedShuffle" aria-label="Shuffle liked">'+svg.shuffle+'</button>'
+     +'<button class="gr-playall" id="grLikedPlay" aria-label="Play liked songs">'+svg.play+'</button></div>'
+     +'<div class="gr-genres">'+genres.map(g=>'<button data-gr-genre="'+g+'">'+g+'</button>').join("")+'</div>'
+     +'<button class="gr-add" id="grAddSongs"><i>+</i>Add Songs</button></div>'
+     +(list.length?'<div id="spLibRows">'+list.map((s,i)=>rowHTML(s,i,false)).join("")+'</div>'
+      :'<p class="mg-empty">No liked songs yet. Tap the heart on any song.</p>');
+    setTimeout(()=>{const r=$("spLibRows");if(r)bindRows(list,r);
+      const pl=$("grLikedPlay");if(pl)pl.onclick=()=>{if(list.length)playList(list,0);};
+      const sh=$("grLikedShuffle");if(sh)sh.onclick=()=>{if(!list.length)return;shuffle=true;
+        playList(list,Math.floor(Math.random()*list.length));};
+      const ad=$("grAddSongs");if(ad)ad.onclick=()=>renderBrowse();
+      document.querySelectorAll("[data-gr-genre]").forEach(b=>b.onclick=()=>{spSet("search");
+        $("mgSearch").value=b.dataset.grGenre;renderSearch(b.dataset.grGenre+" songs");});},0);
   }else if(tab==="albums"){
     const names=Object.keys(albums);
     inner=names.length?names.map(n=>'<button class="sp-librow" data-sp-album="'+esc(n)+'"><img loading="lazy" src="'+esc(albums[n].imgSm||albums[n].img)+'" alt=""><span class="tt"><b>'+esc(n)+'</b><span>Album · '+esc(albums[n].artist)+'</span></span></button>').join("")
@@ -15526,7 +15611,7 @@ function renderLibrary(tab){
     inner=names.length?names.map(n=>'<button class="sp-librow" data-sp-artist="'+esc(n)+'"><img loading="lazy" style="border-radius:50%" src="'+esc(artists[n].imgSm||artists[n].img)+'" alt=""><span class="tt"><b>'+esc(n)+'</b><span>Artist</span></span></button>').join("")
       :'<p class="mg-empty">Artists you listen to will appear here.</p>';
   }
-  $("mgBody").innerHTML=
+  $("mgBody").innerHTML=(tab==="songs"?inner:
    '<div class="sp-libhead"><button class="sp-libava" id="spLibAva" aria-label="Profile">'+ava+'</button><h2>Your Library</h2>'
    +'<button class="sp-icon" id="spLibSearch" aria-label="Search">'+svg.search+'</button>'
    +'<button class="sp-icon" id="spLibCreate" aria-label="Create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>'
@@ -15535,14 +15620,14 @@ function renderLibrary(tab){
    +chips.map(t=>'<button class="mg-chip'+(tab===t[0]?" on":"")+'" data-sp-tab="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>'
    +'<div class="sp-sortrow"><button id="spSortBtn">⇅ '+(spSort==="az"?"Alphabetical":spSort==="relevance"?"Relevance":"Recents")+'</button>'
    +'<button id="spGridBtn" aria-label="Toggle grid">'+(spGrid?"☰":"▦")+'</button></div>'
-   +'<div class="'+(spGrid&&tab==="playlists"?"sp-libgrid":"")+'">'+inner+'</div>';
-  $("spLibAva").onclick=renderProfile;
-  $("spLibSearch").onclick=()=>{renderBrowse();setTimeout(()=>$("mgSearch").focus(),60);};
-  $("spLibCreate").onclick=renderCreate;
-  $("spFilterBtn").onclick=openSpFilter;
+   +'<div class="'+(spGrid&&tab==="playlists"?"sp-libgrid":"")+'">'+inner+'</div>');
+  ($("spLibAva")||{}).onclick=renderProfile;
+  ($("spLibSearch")||{}).onclick=()=>{renderBrowse();setTimeout(()=>$("mgSearch").focus(),60);};
+  ($("spLibCreate")||{}).onclick=renderCreate;
+  ($("spFilterBtn")||{}).onclick=openSpFilter;
   const cf=$("spClearFilter2");if(cf)cf.onclick=()=>{spFilter="";renderLibrary(tab);};
-  $("spSortBtn").onclick=()=>{spSort=spSort==="recents"?"relevance":spSort==="relevance"?"az":"recents";renderLibrary(tab);};
-  $("spGridBtn").onclick=()=>{spGrid=!spGrid;renderLibrary(tab);};
+  ($("spSortBtn")||{}).onclick=()=>{spSort=spSort==="recents"?"relevance":spSort==="relevance"?"az":"recents";renderLibrary(tab);};
+  ($("spGridBtn")||{}).onclick=()=>{spGrid=!spGrid;renderLibrary(tab);};
   document.querySelectorAll("[data-sp-tab]").forEach(b=>b.onclick=()=>renderLibrary(b.dataset.spTab));
   const lr=$("spLikedRow");if(lr)lr.onclick=()=>renderLibrary("songs");
   const ir=$("spImpRow");if(ir)ir.onclick=()=>renderImported(-1);
@@ -15710,17 +15795,19 @@ function updateSheet(){
     const shBtn=$("mgShuffle");if(shBtn)shBtn.classList.toggle("act",shuffle);
     const rp=$("mgRepeat");if(rp){rp.classList.toggle("act",!!repeat);
       rp.innerHTML=svg.repeat+(repeat===2?'<small>1</small>':"");}
+    const lt2=$("mgLikeTop");if(lt2)lt2.innerHTML=svg.heart(isLiked(s.id));
     const lk=$("mgLike");if(lk){lk.innerHTML=svg.heart(isLiked(s.id))+'<br>'+(isLiked(s.id)?"Liked":"Like");
       lk.style.cssText=isLiked(s.id)?"color:#ff3b6b;border-color:rgba(255,59,107,.55)":"";}
     paintProgress(true);return;}
   sh.dataset.songId=s.id;
   const up=oi<order.length-1?queue[order[oi+1]]:(repeat===1&&queue.length?queue[order[0]]:null);
   sh.innerHTML=
-   '<div class="mg-np-top"><button class="mg-iconbtn" id="mgClose" aria-label="Close player">'+svg.chev+'</button>'
-   +'<div style="text-align:center">Now playing<div style="color:var(--mg2);font-size:12px">'+(queueContext==="imported"?svg.download+'Imported · serial':esc(CATS[cat][0]))+' · MMG</div></div>'
-   +'<button class="mg-iconbtn" id="mgNpMenu" aria-label="Song options">•••</button></div>'
+   '<div class="mg-np-top"><button class="mg-iconbtn" id="mgClose" aria-label="Close player">‹</button>'
+   +'<div class="np-lab">Now Playing<div class="np-sub">'+(queueContext==="imported"?'Imported · serial':esc(CATS[cat][0]))+' · MMG</div></div>'
+   +'<button class="mg-iconbtn" id="mgNpMenu" aria-label="Song options">⋮</button></div>'
    +'<img class="mg-art'+(audio.paused?'':' playing')+'" id="mgArt" src="'+esc(s.img)+'" alt="" draggable="false">'
-   +'<div class="mg-np-title"><h2>'+esc(s.title)+'</h2><p>'+esc(s.artist)+(s.album?" · "+esc(s.album):"")+'</p></div>'
+   +'<div class="mg-np-title"><div><h2>'+esc(s.title)+'</h2><p>'+esc(s.artist)+(s.album?" · "+esc(s.album):"")+'</p></div>'
+   +'<button class="gr-heart" id="mgLikeTop" data-like-id="'+esc(s.id)+'" aria-label="Like song">'+svg.heart(isLiked(s.id))+'</button></div>'
    +'<div class="mg-wave" id="mgWave" role="slider" aria-label="Seek">'+waveBars(s.id+s.title)+'</div>'
    +'<div class="mg-times"><span id="mgCur">0:00</span><span id="mgDur">'+fmt(s.dur)+'</span></div>'
    +'<div class="mg-ctrls">'
@@ -15734,7 +15821,7 @@ function updateSheet(){
    +'<button id="mgDownload">'+svg.download+'<br>Download</button>'
    +'<button id="mgLyrics">'+svg.note+'<br>Lyrics</button></div>'
    +(up?'<div class="mg-upnext"><img src="'+esc(up.imgSm||up.img)+'" alt=""><div style="flex:1;min-width:0"><div style="color:var(--mg2);font-size:12px;font-weight:800">Up next</div><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">'+esc(up.title)+'</b></div><button class="mg-iconbtn" id="mgQueue" aria-label="Queue">'+svg.list+'</button></div>':"")
-   +'<div id="mgLyricsBox"></div>';
+   +'<button class="gr-lyrbtn" id="mgLyrBtn">LYRICS<span>⌄</span></button><div id="mgLyricsBox"></div>';
   $("mgClose").onclick=closeSheet;
   const artEl=$("mgArt");if(artEl){let gx=0,gy=0,gOn=false;
     artEl.onpointerdown=e=>{gx=e.clientX;gy=e.clientY;gOn=true;artEl.setPointerCapture&&artEl.setPointerCapture(e.pointerId);artEl.style.animation="none";};
@@ -15751,6 +15838,9 @@ function updateSheet(){
     shuffle=!shuffle;buildOrder(true);toast(shuffle?" Shuffle on — full queue, no repeats":"Shuffle off");updateSheet();};
   $("mgRepeat").onclick=()=>{repeat=(repeat+1)%3;toast(["Repeat off"," Repeat all"," Repeat one"][repeat]);updateSheet();};
   $("mgLike").onclick=()=>toggleLike(s);
+  const lt=$("mgLikeTop");if(lt)lt.onclick=()=>toggleLike(s);
+  const lb=$("mgLyrBtn");if(lb)lb.onclick=()=>{showLyrics(s);
+    const bx=$("mgLyricsBox");if(bx)bx.scrollIntoView({behavior:"smooth",block:"start"});};
   $("mgDownload").onclick=()=>downloadSong(s);
   $("mgLyrics").onclick=()=>showLyrics(s);
   const q=$("mgQueue");if(q)q.onclick=openQueue;
