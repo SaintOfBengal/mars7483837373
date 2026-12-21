@@ -2197,6 +2197,96 @@ html[data-short="1"] .mg-art,html[data-short="1"] .mg-vinyl{max-height:42dvh}
 body[data-mg-theme="yandex"] .mg-sheet .mg-actions button{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.10));border-color:rgba(255,255,255,.28);box-shadow:0 8px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35);color:#fff}
 html[data-short="1"] .mg-sheet .mg-art{width:min(66vw,240px,max(120px,calc(var(--app-h,100dvh) - 440px)))}
 @media (prefers-reduced-motion:reduce){.mg-sheet .mg-actions button{transition:none}}
+
+/* ===== V209 Spotify-inspired MMG core (own branding, themes preserved) ===== */
+#page-music .mg-wrap{padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 286px)}
+body[data-spview="home"] #page-music .mg-search,body[data-spview="library"] #page-music .mg-search,body[data-spview="create"] #page-music .mg-search{display:none}
+body[data-spview="search"] #page-music #mgChips,body[data-spview="library"] #page-music #mgChips,body[data-spview="create"] #page-music #mgChips{display:none}
+#page-music .mg-search{height:48px;border-radius:8px;margin:14px 0 16px;background:#fff;border:0;box-shadow:none}
+#page-music .mg-search input{color:#111;font-weight:700}
+#page-music .mg-search input::placeholder{color:#555}
+#page-music .mg-chips{gap:8px;padding:12px 0 4px;-webkit-mask-image:none;mask-image:none}
+#page-music .mg-chip{background:#2a2a2a;color:#fff;border:0;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:none}
+#page-music .mg-chip.on{background:#1ed760;color:#000;box-shadow:none}
+.sp-greet{font-size:24px;font-weight:900;letter-spacing:-.02em;margin:14px 0 12px}
+.sp-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}
+.sp-qtile{display:flex;align-items:center;gap:10px;background:rgba(127,127,127,.18);border:0;border-radius:6px;padding:0 10px 0 0;color:inherit;font:inherit;font-weight:800;font-size:13px;text-align:left;min-height:56px;cursor:pointer;overflow:hidden}
+.sp-qtile:active{transform:scale(.98)}
+.sp-qtile img,.sp-qic{width:56px;height:56px;flex:0 0 56px;object-fit:cover;display:grid;place-items:center;color:#fff}
+.sp-qic.like{background:linear-gradient(135deg,#450af5,#c4efd9)}
+.sp-qic.imp{background:linear-gradient(135deg,#006450,#1ed760)}
+.sp-qtile span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-music .mg-hero{border-radius:10px;min-height:170px;padding:18px;margin:0 0 8px}
+#page-music .mg-hero h2{font-size:28px}
+#page-music .mg-playbtn{background:#1ed760;color:#000;border-radius:999px;box-shadow:none;padding:11px 22px}
+#page-music .mg-sec{margin:24px 0 10px;align-items:center}
+#page-music .mg-sec h3{font-size:22px;font-weight:900;letter-spacing:-.02em;color:inherit}
+#page-music .mg-sec button{color:inherit;opacity:.65;font-size:13px}
+#page-music .mg-row{background:transparent!important;box-shadow:none!important;border:0;border-radius:6px;padding:7px 4px;margin:0;gap:12px}
+#page-music .mg-row:active{background:rgba(127,127,127,.16)!important}
+#page-music .mg-row img{width:52px;height:52px;border-radius:4px}
+#page-music .mg-row .tt b{color:inherit;font-size:15px;font-weight:700}
+#page-music .mg-row .tt span{color:inherit;opacity:.62;font-size:13px}
+#page-music .mg-row.playing .tt b{color:#1ed760}
+#page-music .mg-grid{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+#page-music .mg-grid::-webkit-scrollbar{display:none}
+#page-music .mg-card{flex:0 0 148px}
+#page-music .mg-card img{border-radius:8px;box-shadow:none}
+#page-music .mg-card b{color:inherit;font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#page-music .mg-card span{color:inherit;opacity:.62;white-space:normal}
+.sp-nav{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);z-index:59;display:none;grid-template-columns:repeat(4,1fr);background:rgba(0,0,0,.94);border-radius:18px;padding:7px 4px;box-shadow:0 16px 38px rgba(0,0,0,.45)}
+body[data-page="music"] .sp-nav{display:grid}
+body.mg-sheet-open .sp-nav{display:none}
+.sp-nav button{background:none;border:0;color:#b3b3b3;font:inherit;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;cursor:pointer;border-radius:12px}
+.sp-nav button svg{width:24px;height:24px}
+.sp-nav button.on{color:#fff}
+body[data-page="music"] #mgMini.on{bottom:calc(env(safe-area-inset-bottom,0px) + 158px)!important;border-radius:10px;background:#2a3b33!important;color:#fff!important;border:0;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+body[data-page="music"] #mgMini img{border-radius:6px}
+body[data-page="music"] #mgMini b{color:#fff}body[data-page="music"] #mgMini span{color:#c8d8ce}
+.sp-libhead{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+.sp-libhead h2{font-size:24px;font-weight:900;flex:1}
+.sp-libava{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#1ed760;color:#000;display:grid;place-items:center;font-weight:900;overflow:hidden;border:0;cursor:pointer}
+.sp-libava img{width:100%;height:100%;object-fit:cover}
+.sp-icon{background:none;border:0;color:inherit;cursor:pointer;width:40px;height:40px;display:grid;place-items:center}
+.sp-icon svg{width:24px;height:24px}
+.sp-sortrow{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px;font-size:13px;font-weight:700}
+.sp-sortrow button{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;display:flex;gap:6px;align-items:center}
+.sp-librow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:7px 2px;cursor:pointer;border-radius:6px}
+.sp-librow:active{background:rgba(127,127,127,.16)}
+.sp-librow img,.sp-libpic{width:56px;height:56px;flex:0 0 56px;border-radius:4px;object-fit:cover;display:grid;place-items:center;color:#fff;font-weight:900}
+.sp-libpic.like{background:linear-gradient(135deg,#450af5,#c4efd9)}
+.sp-libpic.imp{background:linear-gradient(135deg,#006450,#1ed760)}
+.sp-libpic.artist{border-radius:50%;background:#333}
+.sp-librow .tt{flex:1;min-width:0}.sp-librow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.sp-librow span{opacity:.62;font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-librow .pin{color:#1ed760;font-size:12px}
+.sp-libgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
+.sp-libgrid .sp-librow{flex-direction:column;align-items:flex-start}
+.sp-libgrid .sp-librow img,.sp-libgrid .sp-libpic{width:100%;height:auto;aspect-ratio:1;flex:none}
+.sp-browse{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.sp-bcat{position:relative;height:104px;border:0;border-radius:10px;color:#fff;font:inherit;font-size:17px;font-weight:900;text-align:left;padding:14px;cursor:pointer;overflow:hidden}
+.sp-bcat:active{transform:scale(.98)}
+.sp-bcat i{position:absolute;right:-16px;bottom:-8px;width:72px;height:72px;border-radius:8px;background:rgba(255,255,255,.28);transform:rotate(24deg)}
+.sp-create{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.sp-crow{display:flex;align-items:center;gap:14px;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:12px 2px;cursor:pointer;border-radius:8px}
+.sp-crow:active{background:rgba(127,127,127,.16)}
+.sp-cic{width:52px;height:52px;border-radius:50%;background:rgba(127,127,127,.22);display:grid;place-items:center;flex:0 0 52px}
+.sp-cic svg{width:24px;height:24px}
+.sp-crow b{display:block;font-size:16px}.sp-crow span{opacity:.62;font-size:13px}
+.sp-filter{position:fixed;inset:0;z-index:95;display:none;background:rgba(0,0,0,.55)}
+.sp-filter.on{display:block}
+.sp-fsheet{position:absolute;left:0;right:0;bottom:0;max-height:88dvh;overflow-y:auto;background:#121212;color:#fff;border-radius:22px 22px 0 0;padding:12px 18px calc(env(safe-area-inset-bottom,0px) + 26px)}
+body:not(.no-motion) .sp-filter.on .sp-fsheet{animation:mgUp .3s cubic-bezier(.22,1,.36,1)}
+.sp-fsheet:before{content:"";display:block;width:42px;height:5px;border-radius:99px;background:#555;margin:0 auto 14px}
+.sp-fhead{display:flex;align-items:center}.sp-fhead h3{flex:1;text-align:center;font-size:16px}
+.sp-fhead button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;width:40px;height:40px}
+.sp-fsec{font-size:20px;font-weight:900;margin:22px 0 12px}
+.sp-fchips{display:flex;flex-wrap:wrap;gap:8px}
+.sp-fchip{background:#2a2a2a;color:#fff;border:0;border-radius:999px;padding:9px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.sp-fchip:active,.sp-fchip.on{background:#1ed760;color:#000}
+.sp-fchip small{opacity:.65;font-weight:600}
+.sp-activefilter{display:inline-flex;align-items:center;gap:8px;background:#1ed760;color:#000;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;margin:4px 0 10px}
+@media (prefers-reduced-motion:reduce){.sp-qtile,.sp-bcat{transition:none}}
 </style>
 <link rel="preconnect" href="https://archive.org" crossorigin><link rel="dns-prefetch" href="https://archive.org"></head>
 <body>
@@ -2209,7 +2299,7 @@ html[data-short="1"] .mg-sheet .mg-art{width:min(66vw,240px,max(120px,calc(var(-
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V208</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V209</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -2371,6 +2461,14 @@ html[data-short="1"] .mg-sheet .mg-art{width:min(66vw,240px,max(120px,calc(var(-
 <div class="mg-sheet" id="mgSheet" aria-label="Now playing"></div>
 <div class="mg-menu" id="mgMenu" role="dialog" aria-label="Song options"></div>
 <div id="mgLyrFull" role="dialog" aria-label="Lyrics"></div>
+<nav class="sp-nav" id="spNav" aria-label="Music">
+  <button data-sp="home" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6H11v6H7a1 1 0 0 1-1-1v-9H3z"/></svg>Home</button>
+  <button data-sp="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
+  <button data-sp="library"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="3.4" height="16" rx="1"/><rect x="9.4" y="4" width="3.4" height="16" rx="1"/><path d="M15.6 5.2l3.2-.9 4 15.4-3.2.9z"/></svg>Your Library</button>
+  <button data-sp="create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Create</button>
+</nav>
+<div class="sp-filter" id="spFilter" role="dialog" aria-label="Filter by"></div>
+
 
 <script>
 const BOT="MarsAi_X_Bot", CHANNEL="https://t.me/nmb_xD";
@@ -2380,7 +2478,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=208;
+(function(){try{var cur=209;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -15131,9 +15229,51 @@ function importedPlaylists(){return playlists.filter(p=>isImportedPl(p)&&p.songs
 function importedSongs(){const seen=new Set(),out=[];
   importedPlaylists().forEach(p=>p.songs.forEach(s=>{
     if(s&&s.id&&!seen.has(s.id)){seen.add(s.id);out.push(s);}}));return out;}
-function goHome(){cat=0;const chips=$("mgChips");
+let spView="home",spFilter="",spSort="recents",spGrid=false;
+function spSet(v){spView=v;document.body.dataset.spview=v;
+  const n=$("spNav");if(n)n.querySelectorAll("[data-sp]").forEach(b=>b.classList.toggle("on",b.dataset.sp===v));}
+function goHome(){cat=0;spSet("home");const chips=$("mgChips");
   if(chips)chips.querySelectorAll(".mg-chip").forEach(x=>x.classList.toggle("on",+x.dataset.mgCat===0));
   renderHome();}
+const SP_FILTERS=[
+ ["Activities",[["Chill","chill lofi songs"],["Party","party dance songs"],["Yoga","yoga meditation music"],["Pilates","workout motivation songs"],["Treadmill","running workout songs"],["Meditation","meditation calm music"],["Massage","spa relaxing music"],["Sleep","sleep calm songs"],["Driving","driving road trip songs"],["Dinner","dinner jazz music"]]],
+ ["Moods",[["Funky","funky groove songs"],["Relaxing","relaxing songs"],["Calm","calm acoustic songs"],["Feel good","feel good happy songs"],["Gentle","gentle soft songs"],["Solitude","alone sad songs"],["Empowering","powerful motivational songs"],["Moody","moody songs"],["Motivation","motivational songs"],["Romantic","romantic love songs"],["Warm","warm cozy songs"]]],
+ ["Genres",[["Smooth","smooth jazz"],["Electronic","electronic dance music"],["House","house music"],["Downtempo","downtempo chill"],["R&B","rnb soul songs"],["Chill hip-hop","chill hip hop"],["Nu-jazz","nu jazz"],["Jazz hip-hop","jazz hip hop"],["UK hip-hop","uk hip hop"],["Bangla","bangla song"],["Hindi","hindi song"],["Punjabi","punjabi song"]]]];
+function spCount(name){const all=liked.concat(recent,importedSongs());
+  const k=name.toLowerCase().split(/[^a-z]+/)[0];
+  return all.filter(x=>((x.title||"")+" "+(x.artist||"")+" "+(x.album||"")).toLowerCase().indexOf(k)>=0).length;}
+function openSpFilter(){const f=$("spFilter");if(!f)return;
+  f.innerHTML='<div class="sp-fsheet"><div class="sp-fhead"><button id="spFX" aria-label="Close">×</button><h3>Filter by</h3><span style="width:40px"></span></div>'
+   +SP_FILTERS.map(sec=>'<div class="sp-fsec">'+sec[0]+'</div><div class="sp-fchips">'
+     +sec[1].map(x=>'<button class="sp-fchip'+(spFilter===x[0]?" on":"")+'" data-spf="'+esc(x[0])+'" data-spq="'+esc(x[1])+'">'+esc(x[0])+' <small>('+spCount(x[0])+')</small></button>').join("")+'</div>').join("")+'</div>';
+  f.classList.add("on");
+  $("spFX").onclick=()=>f.classList.remove("on");
+  f.onclick=e=>{if(e.target===f)f.classList.remove("on");};
+  f.querySelectorAll("[data-spf]").forEach(b=>b.onclick=()=>{spFilter=b.dataset.spf;f.classList.remove("on");
+    spSet("search");$("mgSearch").value=b.dataset.spf;renderSearch(b.dataset.spq);});}
+function spFilterChip(){return spFilter?'<button class="sp-activefilter" id="spClearFilter">× '+esc(spFilter)+'</button>':"";}
+function bindSpFilterChip(){const b=$("spClearFilter");if(b)b.onclick=()=>{spFilter="";$("mgSearch").value="";renderBrowse();};}
+function renderBrowse(){view="browse";spSet("search");fetchSeq++;
+  const cats=[["Music","trending songs","#e13300"],["Bangla","bangla song","#006450"],["Hindi","hindi song","#bc5900"],["Chill & Lo-fi","lofi chill","#27856a"],["Punjabi","punjabi song","#8d67ab"],["English Pop","english pop song","#e8115b"],["Romantic","romantic love songs","#dc148c"],["Workout","workout motivation songs","#777777"],["Party","party dance songs","#477d95"],["New Releases","new song","#e91429"]];
+  $("mgBody").innerHTML='<div class="sp-greet">Search</div>'+spFilterChip()
+   +'<div class="mg-sec"><h3>Browse all</h3></div><div class="sp-browse">'
+   +cats.map((c,i)=>'<button class="sp-bcat" data-spcat="'+i+'" style="background:'+c[2]+'">'+esc(c[0])+'<i></i></button>').join("")+'</div>';
+  bindSpFilterChip();
+  $("mgBody").querySelectorAll("[data-spcat]").forEach(b=>b.onclick=()=>{const c=cats[+b.dataset.spcat];
+    $("mgSearch").value=c[0];renderSearch(c[1]);});}
+function renderCreate(){view="create";spSet("create");fetchSeq++;
+  $("mgBody").innerHTML='<div class="sp-greet">Create</div><div class="sp-create">'
+   +'<button class="sp-crow" id="spNewPl"><span class="sp-cic">'+svg.note+'</span><span><b>Playlist</b><span>Create a playlist with songs</span></span></button>'
+   +'<button class="sp-crow" id="spImport"><span class="sp-cic">'+svg.download+'</span><span><b>Import playlist</b><span>Spotify / YouTube Music link, list, CSV or JSON</span></span></button>'
+   +'<button class="sp-crow" id="spBlend"><span class="sp-cic">'+svg.heart(false)+'</span><span><b>Blend mix</b><span>A mix from your liked songs</span></span></button>'
+   +'<button class="sp-crow" id="spBackup"><span class="sp-cic">'+svg.cloud+'</span><span><b>Backup / Sync</b><span>Save your library under your Telegram account</span></span></button></div>';
+  $("spNewPl").onclick=()=>{const name=(prompt("Playlist name","My Galaxy Mix")||"").trim();
+    if(!name)return;playlists.push({name,songs:[]});saveAll();try{cloudSave()}catch(e){}
+    toast("Playlist created");renderLibrary("playlists");};
+  $("spImport").onclick=renderImport;
+  $("spBlend").onclick=()=>{if(!liked.length){toast("Like some songs first");return;}
+    const mix=liked.slice().sort(()=>Math.random()-.5);playList(mix,0);openSheet();};
+  $("spBackup").onclick=exportLibrary;}
 let impSel=-1,impShown=100,impQuery="",impSelectMode=false;const impSelected=new Set();
 function impExitSelect(){impSelectMode=false;impSelected.clear();}
 function impSelectedSongs(list){return list.filter(x=>impSelected.has(x.id));}
@@ -15164,7 +15304,7 @@ function impFiltered(){
   if(q)list=list.filter(s=>(s.title+" "+s.artist+" "+(s.album||"")).toLowerCase().indexOf(q)>=0);
   return list;}
 function renderImported(sel){
-  view="imported";fetchSeq++;
+  view="imported";spSet("library");fetchSeq++;
   if(sel!==undefined){impSel=sel;impShown=100;impQuery="";impExitSelect();}
   const pls=importedPlaylists(),all=importedSongs(),list=impFiltered(),body=$("mgBody");
   if(!all.length){
@@ -15222,7 +15362,7 @@ function renderImported(sel){
   const more=$("mgImpMore");if(more)more.onclick=()=>{impShown+=150;renderImported();};
 }
 function renderPlaylistDetail(p,shown){
-  view="playlist";fetchSeq++;shown=shown||100;
+  view="playlist";spSet("library");fetchSeq++;shown=shown||100;
   const list=p.songs||[],body=$("mgBody");
   body.innerHTML='<div class="mg-sec"><h3>'+(isImportedPl(p)?svg.download:"")+esc(p.name)+'</h3><button id="mgBackLib">Library</button></div>'
    +'<p class="mg-syncnote">'+list.length+' songs · title, artist & album</p>'
@@ -15242,6 +15382,7 @@ function renderPlaylistDetail(p,shown){
   const more=$("mgPlMore");if(more)more.onclick=()=>renderPlaylistDetail(p,shown+150);
 }
 async function renderHome(){
+  spSet("home");
   if(CATS[cat]&&CATS[cat][2]==="imported"){renderImported();return;}
   view="home";
   const body=$("mgBody");
@@ -15253,29 +15394,42 @@ async function renderHome(){
   if(view!=="home"||seq!==fetchSeq||myCat!==cat)return;
   const impIds=new Set(importedSongs().map(x=>x.id));
   songs=list.filter(x=>!impIds.has(x.id));
-  if(!songs.length){body.innerHTML='<p class="mg-empty">Music could not load  Check connection and tap a category again.</p>';return;}
+  if(!songs.length){body.innerHTML='<p class="mg-empty">Music could not load. Check connection and tap a category again.</p>';return;}
   const hero=songs[0],trend=songs.slice(0,8),fresh=songs.slice(8,17);
   const homeRecent=recent.filter(x=>!impIds.has(x.id));
-  body.innerHTML=
-   '<div class="mg-hero"><div><div class="made">MADE FOR '+esc(heroName().toUpperCase())+'</div>'
+  const hour=new Date().getHours(),greet=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
+  const quick=[["liked","Liked Songs",'<span class="sp-qic like">'+svg.heart(true)+'</span>'],
+    ["imported","Imported",'<span class="sp-qic imp">'+svg.download+'</span>']]
+    .concat(playlists.filter(p=>p.songs&&p.songs.length).slice(0,4).map((p,i)=>["pl"+i,p.name,
+      p.songs[0]&&p.songs[0].img?'<img loading="lazy" src="'+esc(p.songs[0].imgSm||p.songs[0].img)+'" alt="">':'<span class="sp-qic imp">M</span>']))
+    .concat(homeRecent.slice(0,2).map((s,i)=>["rec"+i,s.title,'<img loading="lazy" src="'+esc(s.imgSm||s.img)+'" alt="">']));
+  body.innerHTML='<div class="sp-greet">'+greet+'</div>'
+   +'<div class="sp-quick">'+quick.slice(0,8).map(q=>'<button class="sp-qtile" data-spq="'+q[0]+'">'+q[2]+'<span>'+esc(q[1])+'</span></button>').join("")+'</div>'
+   +'<div class="mg-hero"><div><div class="made">MADE FOR '+esc(heroName().toUpperCase())+'</div>'
    +'<h2>'+esc(hero.title)+'</h2><p>'+esc(hero.artist)+'</p>'
-   +'<button class="mg-playbtn" id="mgHeroPlay" type="button">'+svg.play+' Play now</button></div>'
+   +'<button class="mg-playbtn" id="mgHeroPlay" type="button">'+svg.play+' Play</button></div>'
    +'<div class="mg-vinyl'+(cur()&&!audio.paused?" playing":"")+'"><img decoding="async" src="'+esc(hero.img)+'" alt=""></div></div>'
-   +(homeRecent.length?'<div class="mg-sec"><h3>Recently played</h3><button data-mg-lib="recent">See all</button></div><div id="mgRecentRows">'
-      +homeRecent.slice(0,3).map((s,i)=>rowHTML(s,i,false)).join("")+'</div>':'<div class="mg-sec"><h3>Recently played</h3></div><p class="mg-empty">Your next play will appear here.</p>')
-   +'<div class="mg-sec"><h3>'+(cat===0?(seedName?'Daily Mix · '+esc(seedName):'Made for you'):esc(CATS[cat][0])+' songs')+'</h3><button data-mg-lib="liked">Library</button></div>'
-   +'<div id="mgTrendRows">'+trend.map((s,i)=>rowHTML(s,i,true)).join("")+'</div>'
-   +(fresh.length?'<div class="mg-sec"><h3>New Releases</h3></div><div class="mg-grid">'
+   +(homeRecent.length?'<div class="mg-sec"><h3>Recently played</h3><button data-mg-lib="recent">Show all</button></div><div id="mgRecentRows">'
+      +homeRecent.slice(0,4).map((s,i)=>rowHTML(s,i,false)).join("")+'</div>':'')
+   +'<div class="mg-sec"><h3>'+(cat===0?(seedName?'Daily Mix · '+esc(seedName):'Made for you'):esc(CATS[cat][0]))+'</h3><button data-mg-lib="liked">Show all</button></div>'
+   +'<div id="mgTrendRows">'+trend.map((s,i)=>rowHTML(s,i,false)).join("")+'</div>'
+   +(fresh.length?'<div class="mg-sec"><h3>New releases for you</h3></div><div class="mg-grid">'
       +fresh.map((s,i)=>'<div class="mg-card" data-mg-card="'+(i+8)+'"><img loading="lazy" decoding="async" src="'+esc(s.img)+'" alt=""><button class="mg-like-btn'+(isLiked(s.id)?" liked":"")+'" data-mg-cardlike="'+(i+8)+'" data-like-id="'+esc(s.id)+'" aria-label="Like '+esc(s.title)+'">'+svg.heart(isLiked(s.id))+'</button><b>'+esc(s.title)+'</b><span>'+esc(s.artist)+'</span></div>').join("")+'</div>':"");
   $("mgHeroPlay").onclick=()=>playList(songs,0);
-  const rr=$("mgRecentRows");if(rr)bindRows(recent.filter(x=>!impIds.has(x.id)),rr);
+  const rr=$("mgRecentRows");if(rr)bindRows(homeRecent,rr);
   const tr=$("mgTrendRows");if(tr)bindRows(songs,tr);
   body.querySelectorAll("[data-mg-card]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-mg-cardlike]"))return;playList(songs,+el.dataset.mgCard);});
   body.querySelectorAll("[data-mg-cardlike]").forEach(el=>el.onclick=e=>{e.stopPropagation();toggleLike(songs[+el.dataset.mgCardlike]);});
   body.querySelectorAll("[data-mg-lib]").forEach(el=>el.onclick=()=>renderLibrary(el.dataset.mgLib));
+  body.querySelectorAll("[data-spq]").forEach(el=>el.onclick=()=>{const k=el.dataset.spq;
+    if(k==="liked")renderLibrary("liked");
+    else if(k==="imported")renderImported(-1);
+    else if(k.indexOf("pl")===0){const p=playlists.filter(x=>x.songs&&x.songs.length)[+k.slice(2)];
+      if(p){if(isImportedPl(p))renderImported(importedPlaylists().indexOf(p));else renderPlaylistDetail(p);}}
+    else if(k.indexOf("rec")===0)playList(homeRecent,+k.slice(3));});
 }
 async function renderSearch(q){
-  view="search";
+  view="search";spSet("search");
   const body=$("mgBody");
   body.innerHTML='<div class="mg-sec"><h3>Results</h3></div><div class="mg-skel"></div><div class="mg-skel"></div>';
   const seq=++fetchSeq;
@@ -15283,63 +15437,79 @@ async function renderSearch(q){
   if(view!=="search"||seq!==fetchSeq)return;
   const impIds=new Set(importedSongs().map(x=>x.id));
   songs=list.filter(x=>!impIds.has(x.id));
-  body.innerHTML='<div class="mg-sec"><h3>Results for “'+esc(q)+'”</h3><button id="mgBackHome">Home</button></div>'
+  body.innerHTML='<div class="sp-greet">Results</div>'+spFilterChip()
+    +'<div class="mg-sec"><h3>'+esc(q)+'</h3></div>'
     +(songs.length?'<div id="mgSearchRows">'+songs.map((s,i)=>rowHTML(s,i,false)).join("")+'</div>'
       :'<p class="mg-empty">No songs found  Imported songs live in the  Imported category.</p>');
-  $("mgBackHome").onclick=goHome;
+  bindSpFilterChip();
   const sr=$("mgSearchRows");if(sr)bindRows(songs,sr);
 }
 function renderLibrary(tab){
-  view="library";tab=tab||"liked";
-  const artists=Object.keys(stats.artists).length||new Set(recent.map(s=>s.artist)).size;
-  const list=tab==="liked"?liked:tab==="recent"?recent:tab==="imported"?importedSongs():[];
-  $("mgBody").innerHTML=
-   '<div class="mg-sec"><h3>Library</h3><button id="mgBackHome">Home</button></div>'
-   +'<div class="mg-libstats"><div><b>'+liked.length+'</b><span>Liked</span></div>'
-   +'<div><b>'+stats.plays+'</b><span>Played</span></div><div><b>'+artists+'</b><span>Artists</span></div></div>'
-   +'<div class="mg-actions"><button id="mgImportBtn">'+svg.download+'<br>Import Playlist</button>'
-   +'<button id="mgExportBtn">'+svg.share+'<br>Backup / Sync</button>'
-   +'<button id="mgRestoreBtn">'+svg.restore+'<br>Restore</button></div>'
-   +'<p class="mg-syncnote">'+(cloudOK()?svg.cloud+'Auto-synced to your Telegram account — liked, playlists & history survive clearing app data and come back on any phone.':svg.check+'Auto-saved under your Telegram account in this app.')+' Backup / Sync also stores a copy in the bot.</p>'
-   +'<div class="mg-tabs">'
-   +[["liked","Liked Songs"],["recent","Recently played"],["imported",svg.download+"Imported"],["playlists","Playlists"]]
-     .map(t=>'<button class="mg-chip'+(tab===t[0]?" on":"")+'" data-mg-tab="'+t[0]+'">'+t[1]+'</button>').join("")
-   +'</div><div id="mgLibBody"></div>';
-  $("mgBackHome").onclick=goHome;
-  $("mgImportBtn").onclick=renderImport;
-  $("mgExportBtn").onclick=exportLibrary;
-  $("mgRestoreBtn").onclick=()=>cmdOpen("/mmg restore");
-  document.querySelectorAll("[data-mg-tab]").forEach(b=>b.onclick=()=>renderLibrary(b.dataset.mgTab));
-  const lb=$("mgLibBody");
+  view="library";spSet("library");tab=tab||"playlists";
+  if(tab==="recent")tab="songs";
+  const imp=importedSongs();
+  const albums={};liked.concat(recent).forEach(x=>{if(x.album&&!albums[x.album])albums[x.album]=x;});
+  const artists={};liked.concat(recent).forEach(x=>{const a=(x.artist||"").split(",")[0].trim();
+    if(a&&!artists[a])artists[a]=x;});
+  let pls=playlists.slice();
+  if(spSort==="az")pls.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(spSort==="relevance")pls.sort((a,b)=>(b.songs.length-a.songs.length));
+  const chips=[["playlists","Playlists"],["songs","Songs"],["albums","Albums"],["downloaded","Downloaded"],["artists","Artists"]];
+  const ava=ME&&ME.photo_url?'<img src="'+esc(ME.photo_url)+'" alt="">':esc((userName()[0]||"M").toUpperCase());
+  let inner="";
   if(tab==="playlists"){
-    lb.innerHTML='<button class="mg-playbtn" id="mgNewPl" type="button">+ New playlist</button>'
-      +(playlists.length?playlists.map((p,i)=>'<div class="mg-pl" data-mg-pl="'+i+'">'
-        +(p.songs[0]&&p.songs[0].img?'<img class="pic" loading="lazy" src="'+esc(p.songs[0].imgSm||p.songs[0].img)+'" alt="">':'<div class="pic">'+(isImportedPl(p)?svg.download:"M")+'</div>')
-        +'<div style="min-width:0"><b>'+esc(p.name)+'</b><div style="color:var(--mg2);font-size:13px">'+p.songs.length+' songs'+(isImportedPl(p)?' · imported · tap to open list':' · tap to open list')+'</div></div></div>').join("")
-        :'<p class="mg-empty">No playlists yet. Create one, then add songs from ••• menu.</p>');
-    $("mgNewPl").onclick=()=>{
-      const name=(prompt("Playlist name","My Galaxy Mix")||"").trim();
-      if(!name)return;playlists.push({name,songs:[]});saveAll();renderLibrary("playlists");toast("Playlist created");};
-    lb.querySelectorAll("[data-mg-pl]").forEach(el=>el.onclick=()=>{
-      const p=playlists[+el.dataset.mgPl];
-      if(isImportedPl(p)){const idx=importedPlaylists().indexOf(p);renderImported(idx>=0?idx:-1);return;}
-      renderPlaylistDetail(p);});
-    return;
+    inner='<button class="sp-librow" id="spLikedRow"><span class="sp-libpic like">'+svg.heart(true)+'</span><span class="tt"><b>Liked Songs</b><span><i class="pin">📌</i> Playlist · '+liked.length+' songs</span></span></button>'
+     +(imp.length?'<button class="sp-librow" id="spImpRow"><span class="sp-libpic imp">'+svg.download+'</span><span class="tt"><b>Imported</b><span>Playlist · '+imp.length+' songs</span></span></button>':"")
+     +pls.map((p,i)=>'<button class="sp-librow" data-sp-pl="'+playlists.indexOf(p)+'">'
+       +(p.songs[0]&&p.songs[0].img?'<img loading="lazy" src="'+esc(p.songs[0].imgSm||p.songs[0].img)+'" alt="">':'<span class="sp-libpic imp">M</span>')
+       +'<span class="tt"><b>'+esc(p.name)+'</b><span>Playlist · '+p.songs.length+' songs</span></span></button>').join("")
+     +(!pls.length&&!imp.length?'<p class="mg-empty">Create your first playlist from Create, or import one.</p>':"");
+  }else if(tab==="songs"){
+    const list=spSort==="az"?liked.slice().sort((a,b)=>a.title.localeCompare(b.title)):liked;
+    inner=list.length?'<div id="spLibRows">'+list.map((s,i)=>rowHTML(s,i,false)).join("")+'</div>'
+      :'<p class="mg-empty">No liked songs yet. Tap the heart on any song.</p>';
+    setTimeout(()=>{const r=$("spLibRows");if(r)bindRows(list,r);},0);
+  }else if(tab==="albums"){
+    const names=Object.keys(albums);
+    inner=names.length?names.map(n=>'<button class="sp-librow" data-sp-album="'+esc(n)+'"><img loading="lazy" src="'+esc(albums[n].imgSm||albums[n].img)+'" alt=""><span class="tt"><b>'+esc(n)+'</b><span>Album · '+esc(albums[n].artist)+'</span></span></button>').join("")
+      :'<p class="mg-empty">Albums from your liked and recent songs will appear here.</p>';
+  }else if(tab==="downloaded"){
+    inner=imp.length?'<div id="spLibRows">'+imp.slice(0,50).map((s,i)=>rowHTML(s,i,false,true)).join("")+'</div>'
+      +(imp.length>50?'<button class="mg-loadmore" id="spImpAll" type="button">See all '+imp.length+' imported songs</button>':"")
+      :'<p class="mg-empty">No downloaded/imported songs yet.</p>';
+    setTimeout(()=>{const r=$("spLibRows");if(r)bindRows(imp,r,{imported:true,queueList:imp});
+      const a=$("spImpAll");if(a)a.onclick=()=>renderImported(-1);},0);
+  }else{
+    const names=Object.keys(artists);
+    inner=names.length?names.map(n=>'<button class="sp-librow" data-sp-artist="'+esc(n)+'"><img loading="lazy" style="border-radius:50%" src="'+esc(artists[n].imgSm||artists[n].img)+'" alt=""><span class="tt"><b>'+esc(n)+'</b><span>Artist</span></span></button>').join("")
+      :'<p class="mg-empty">Artists you listen to will appear here.</p>';
   }
-  if(tab==="imported"){
-    lb.innerHTML=list.length?'<p class="mg-syncnote">'+list.length+' imported songs · title, artist & album</p>'
-      +'<div class="mg-selbar"><span class="cnt">Manage imported</span><button id="mgLibImpSelect" class="primary" type="button">'+svg.checkbox+'Select · Delete · New playlist</button></div>'
-      +'<div id="mgLibImpRows">'
-      +list.slice(0,50).map((s,i)=>rowHTML(s,i,false,true)).join("")+'</div>'
-      +(list.length>50?'<button class="mg-loadmore" id="mgLibImpAll" type="button">See all '+list.length+' imported songs</button>':"")
-      :'<p class="mg-empty">No imported songs yet. Tap Import Playlist above </p>';
-    const ir=$("mgLibImpRows");if(ir)bindRows(list,ir,{imported:true,queueList:list});
-    const ia=$("mgLibImpAll");if(ia)ia.onclick=()=>renderImported(-1);
-    const isel=$("mgLibImpSelect");if(isel)isel.onclick=()=>{renderImported(-1);impSelectMode=true;renderImported();};
-    return;}
-  lb.innerHTML=list.length?list.map((s,i)=>rowHTML(s,i,false)).join("")
-    :'<p class="mg-empty">'+(tab==="liked"?"No liked songs yet. Tap the heart on any song.":"Nothing played yet.")+'</p>';
-  bindRows(list,lb);
+  $("mgBody").innerHTML=
+   '<div class="sp-libhead"><button class="sp-libava" id="spLibAva" aria-label="Profile">'+ava+'</button><h2>Your Library</h2>'
+   +'<button class="sp-icon" id="spLibSearch" aria-label="Search">'+svg.search+'</button>'
+   +'<button class="sp-icon" id="spLibCreate" aria-label="Create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>'
+   +'<div class="mg-chips"><button class="mg-chip" id="spFilterBtn" aria-label="Filter by"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg></button>'
+   +(spFilter?'<button class="mg-chip on" id="spClearFilter2">'+esc(spFilter)+' ×</button>':"")
+   +chips.map(t=>'<button class="mg-chip'+(tab===t[0]?" on":"")+'" data-sp-tab="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>'
+   +'<div class="sp-sortrow"><button id="spSortBtn">⇅ '+(spSort==="az"?"Alphabetical":spSort==="relevance"?"Relevance":"Recents")+'</button>'
+   +'<button id="spGridBtn" aria-label="Toggle grid">'+(spGrid?"☰":"▦")+'</button></div>'
+   +'<div class="'+(spGrid&&tab==="playlists"?"sp-libgrid":"")+'">'+inner+'</div>';
+  $("spLibAva").onclick=renderProfile;
+  $("spLibSearch").onclick=()=>{renderBrowse();setTimeout(()=>$("mgSearch").focus(),60);};
+  $("spLibCreate").onclick=renderCreate;
+  $("spFilterBtn").onclick=openSpFilter;
+  const cf=$("spClearFilter2");if(cf)cf.onclick=()=>{spFilter="";renderLibrary(tab);};
+  $("spSortBtn").onclick=()=>{spSort=spSort==="recents"?"relevance":spSort==="relevance"?"az":"recents";renderLibrary(tab);};
+  $("spGridBtn").onclick=()=>{spGrid=!spGrid;renderLibrary(tab);};
+  document.querySelectorAll("[data-sp-tab]").forEach(b=>b.onclick=()=>renderLibrary(b.dataset.spTab));
+  const lr=$("spLikedRow");if(lr)lr.onclick=()=>renderLibrary("songs");
+  const ir=$("spImpRow");if(ir)ir.onclick=()=>renderImported(-1);
+  document.querySelectorAll("[data-sp-pl]").forEach(el=>el.onclick=()=>{const p=playlists[+el.dataset.spPl];
+    if(!p)return;if(isImportedPl(p))renderImported(importedPlaylists().indexOf(p));else renderPlaylistDetail(p);});
+  document.querySelectorAll("[data-sp-album]").forEach(el=>el.onclick=()=>{spSet("search");
+    $("mgSearch").value=el.dataset.spAlbum;renderSearch(el.dataset.spAlbum);});
+  document.querySelectorAll("[data-sp-artist]").forEach(el=>el.onclick=()=>{spSet("search");
+    $("mgSearch").value=el.dataset.spArtist;renderSearch(el.dataset.spArtist+" songs");});
 }
 function buildOrder(keepCurrent){
   order=queue.map((_,i)=>i);
@@ -15958,7 +16128,7 @@ function renderProfile(){
    +'<button class="mg-mi" id="mgProfClose" style="justify-content:center">Close</button></div>';
   m.classList.add("on");
   m.querySelectorAll("[data-mg-theme]").forEach(b=>b.onclick=()=>{mgTheme=b.dataset.mgTheme;applyMgTheme(true);haptic();closeMenu();showPage("music",{reset:true});goHome();try{saveAll();cloudSave()}catch(e){}toast("Theme: "+b.childNodes[0].textContent.trim());});
-  $("mgProfImport").onclick=()=>{closeMenu();renderImport();};$("mgProfImported").onclick=()=>{closeMenu();renderImported(-1);};$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("liked");};
+  $("mgProfImport").onclick=()=>{closeMenu();renderImport();};$("mgProfImported").onclick=()=>{closeMenu();renderImported(-1);};$("mgProfLiked").onclick=()=>{closeMenu();renderLibrary("songs");};
   $("mgProfClose").onclick=closeMenu;$("mgProfX").onclick=closeMenu;
 }
 function parseImport(text){
@@ -15974,7 +16144,7 @@ function parseImport(text){
   return{name,items:lines.map(l=>l.replace(/^\d+[.)]\s*/,"").split(",").map(x=>x.trim()).filter(Boolean).join(" - ")).slice(0,2500)};
 }
 function renderImport(){
-  view="import";
+  view="import";spSet("create");
   $("mgBody").innerHTML='<div class="mg-sec"><h3>Import Playlist</h3><button id="mgBackHome">Home</button></div>'
    +'<p class="mg-syncnote">Paste a <b>Spotify / YouTube / YouTube Music public playlist link</b>, a track list (Title - Artist), CSV, JSON, or your mmg-library.json backup. Up to 2,500 tracks. Saved playlists auto-sync to your Telegram account '+svg.cloud+'</p>'
    +'<textarea class="mg-import" id="mgImportText" placeholder="https://open.spotify.com/playlist/...\nhttps://music.youtube.com/playlist?list=...\nor: Tum Hi Ho - Arijit Singh"></textarea>'
@@ -16082,10 +16252,16 @@ window.initMMG=function(){
     $("mgSearchClear").hidden=!inp.value;
     clearTimeout(searchTimer);
     const q=inp.value.trim();
-    searchTimer=setTimeout(()=>{if(q.length>=2)renderSearch(q);else if(!q)renderHome();},420);});
+    searchTimer=setTimeout(()=>{if(q.length>=2)renderSearch(q);else if(!q)renderBrowse();},420);});
   inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&inp.value.trim())renderSearch(inp.value.trim());
     if(e.key==="Escape"&&inp.value){inp.value="";$("mgSearchClear").hidden=true;renderHome();}});
-  $("mgSearchClear").onclick=()=>{inp.value="";$("mgSearchClear").hidden=true;renderHome();inp.focus();};
+  $("mgSearchClear").onclick=()=>{inp.value="";$("mgSearchClear").hidden=true;renderBrowse();inp.focus();};
+  document.body.dataset.spview="home";
+  const spn=$("spNav");if(spn)spn.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{haptic();
+    const v=b.dataset.sp;
+    if(v==="home")goHome();else if(v==="search")renderBrowse();
+    else if(v==="library")renderLibrary("playlists");else renderCreate();
+    window.scrollTo(0,0);});
   if(ME&&ME.photo_url){$("mgAva").innerHTML='<img src="'+esc(ME.photo_url)+'" alt="">';
     const avImg=$("mgAva").querySelector("img");if(avImg)avImg.onerror=()=>{$("mgAva").textContent=(userName()[0]||"M").toUpperCase();};}
   else $("mgAva").textContent=(userName()[0]||"M").toUpperCase();
@@ -16209,7 +16385,7 @@ initMMG();
 window.MMG={playList,fetchSongs,recommend,renderLibrary,renderImported,openSheet,parseImport,
   setShuffle:v=>{shuffle=queueContext==="imported"?false:!!v;buildOrder(true);},setRepeat:v=>{repeat=v;},
   step,advance,audio,saveResume,restoreResume,toggleLike,togglePlay,diag:()=>diagLog.slice(),
-  state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,queueContext,queueIds:queue.map(x=>x.id),liked:liked.length,resume:store.get(NS+"resume",null),pendingSeek,recent:recent.length,playlists:playlists.length,imported:importedSongs().length,view,theme:mgTheme,wantPlay,loaded:loadedSongId,preload:preloadId,ready:el.readyState,uid:ME?ME.id:null,ns:NS,stats:{plays:stats.plays,secs:Math.round(stats.secs),since:stats.since,top:topArtist()}}),renderProfile,userName};
+  state:()=>({queue:queue.length,qi,oi,order:order.slice(),history:history.slice(),shuffle,repeat,queueContext,queueIds:queue.map(x=>x.id),liked:liked.length,resume:store.get(NS+"resume",null),pendingSeek,recent:recent.length,playlists:playlists.length,imported:importedSongs().length,view,theme:mgTheme,wantPlay,loaded:loadedSongId,preload:preloadId,ready:el.readyState,uid:ME?ME.id:null,ns:NS,stats:{plays:stats.plays,secs:Math.round(stats.secs),since:stats.since,top:topArtist()}}),renderProfile,userName,renderBrowse,renderCreate,openSpFilter};
 })();
 
 function deepLinkId(){
