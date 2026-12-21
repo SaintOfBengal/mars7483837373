@@ -2333,7 +2333,7 @@ body[data-bk-theme] #page-books .bk-genre.bk-wazchip{border-color:var(--bk-acc1)
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V2.30</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V2.40</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -2531,7 +2531,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=230;
+(function(){try{var cur=240;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -16678,20 +16678,37 @@ function historyList(){const seen=new Set(),out=[];const push=(b,ts)=>{if(b&&b.i
 function isListened(id){return listened.some(b=>b.id===id)}
 function toggleListened(book,ev){if(ev)ev.stopPropagation();listened=isListened(book.id)?listened.filter(b=>b.id!==book.id):[Object.assign({},book,{listenedAt:Date.now()})].concat(listened).slice(0,1000);save();haptic();toast(isListened(book.id)?"Marked as listened":"Removed from Listened");renderBooks();const lb=$("bkListenedDetail");if(lb&&current&&current.id===book.id)lb.textContent=isListened(book.id)?"✓ Listened":"Listened"}
 function toggleFav(book,ev){if(ev)ev.stopPropagation();favs=isFav(book.id)?favs.filter(b=>b.id!==book.id):[book].concat(favs).slice(0,500);save();haptic();renderBooks();const fb=$("bkFavDetail");if(fb&&current&&current.id===book.id)fb.textContent=isFav(book.id)?"♥ Favourited":"♡ Favourite"}
+const iaCache={},iaFlight={};
 async function iaSearch(q,rows,sort,page){
- const u=new URL("https://archive.org/advancedsearch.php");
- u.searchParams.set("q",q);u.searchParams.set("rows",rows==null?20:rows);u.searchParams.set("page",page||1);u.searchParams.set("output","json");
- ["identifier","title","creator","downloads","date","subject","language","format"].forEach(f=>u.searchParams.append("fl[]",f));
- if(sort)u.searchParams.append("sort[]",sort);
- const r=await fetch(u,{signal:typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(15000):undefined});if(!r.ok)throw new Error("Archive "+r.status);const j=await r.json();
- return{total:(j.response&&j.response.numFound)||0,items:((j.response&&j.response.docs)||[]).map(d=>({
-  id:d.identifier,title:clean(d.title)||"Untitled",author:clean(Array.isArray(d.creator)?d.creator.join(", "):d.creator)||"Unknown author",
-  desc:"",downloads:+d.downloads||0,
-  cover:cover(d.identifier),date:d.date||"",iaLang:d.language||"",subject:clean([].concat(d.subject||[]).join(" ")),hasMp3:/mp3/i.test([].concat(d.format||[]).join(" "))})).filter(b=>b.id&&!/sex story|choti|ullu|hot video|porn|erotic|adult story|18\+/i.test(b.title+" "+b.author))};
+ const key=[q,rows,sort||"",page||1].join("|");
+ const hit=iaCache[key];if(hit&&Date.now()-hit.ts<5*60e3)return hit.val;
+ if(iaFlight[key])return iaFlight[key];
+ const run=(async()=>{
+  let err=null;
+  for(const ms of [15000,22000,30000]){
+   try{
+    const u=new URL("https://archive.org/advancedsearch.php");
+    u.searchParams.set("q",q);u.searchParams.set("rows",rows==null?20:rows);u.searchParams.set("page",page||1);u.searchParams.set("output","json");
+    ["identifier","title","creator","downloads","date","subject","language","format"].forEach(f=>u.searchParams.append("fl[]",f));
+    if(sort)u.searchParams.append("sort[]",sort);
+    const r=await fetch(u,{signal:typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined});
+    if(!r.ok)throw new Error("Archive "+r.status);
+    const j=await r.json();
+    const val={total:(j.response&&j.response.numFound)||0,items:((j.response&&j.response.docs)||[]).map(d=>({
+     id:d.identifier,title:clean(d.title)||"Untitled",author:clean(Array.isArray(d.creator)?d.creator.join(", "):d.creator)||"Unknown author",
+     desc:"",downloads:+d.downloads||0,
+     cover:cover(d.identifier),date:d.date||"",iaLang:d.language||"",subject:clean([].concat(d.subject||[]).join(" ")),hasMp3:/mp3/i.test([].concat(d.format||[]).join(" "))})).filter(b=>b.id&&!/sex story|choti|ullu|hot video|porn|erotic|adult story|18\+/i.test(b.title+" "+b.author))};
+    iaCache[key]={ts:Date.now(),val};return val;
+   }catch(e){err=e;await new Promise(r=>setTimeout(r,600));}
+  }
+  throw err||new Error("Archive unavailable");
+ })();
+ iaFlight[key]=run;
+ try{return await run}finally{delete iaFlight[key]}
 }
 async function hasMp3(id){
  if(id in playableCache)return playableCache[id];
- try{const r=await fetch("https://archive.org/metadata/"+encodeURIComponent(id));
+ try{const r=await fetch("https://archive.org/metadata/"+encodeURIComponent(id),{signal:typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(8000):undefined});
   if(!r.ok)throw 0;const j=await r.json();
   playableCache[id]=(j.files||[]).some(f=>/\.mp3$/i.test(f.name||"")&&!/sample/i.test(f.name));savePlayable();
  }catch(e){return false}
@@ -16748,6 +16765,8 @@ function classifyBook(b,l){
 function slimBook(b){return{id:b.id,title:b.title,author:b.author,desc:"",downloads:b.downloads||0,cover:cover(b.id),date:b.date||"",subject:b.subject||"",hasMp3:!!b.hasMp3,ep:b.ep,epYear:b.epYear}}
 function catalogLocal(l){try{const c=store.get("books_catalog_"+l,null);if(c&&c.ts&&Date.now()-c.ts<12*3600e3&&Array.isArray(c.items)&&c.items.length)return c.items}catch(e){}return null}
 function catalogSaveLocal(l,items){try{store.set("books_catalog_"+l,{ts:Date.now(),items:items.map(slimBook)})}catch(e){}}
+function pageCacheGet(l,g){try{const c=store.get("books_page_"+l+"_"+g,null);if(c&&c.ts&&Date.now()-c.ts<24*3600e3&&Array.isArray(c.items)&&c.items.length)return c.items}catch(e){}return null}
+function pageCacheSet(l,g,items){try{if(items&&items.length)store.set("books_page_"+l+"_"+g,{ts:Date.now(),items:items.slice(0,48).map(slimBook)})}catch(e){}}
 async function fetchFullCatalog(l,onPartial,force){
  if(catalogCache[l]&&!force)return catalogCache[l];
  if(!force){const local=catalogLocal(l);
@@ -16760,13 +16779,12 @@ async function fetchFullCatalog(l,onPartial,force){
    return local;}}
  const rows=200,q=broadQ(l);
  const first=await iaSearch(q,rows,"downloads desc",1);
- if(first.total>2500)return null;
  let items=dedupeBooks(first.items).filter(b=>bkAllowed(b,l));
  if(onPartial){const quick=items.filter(b=>b.hasMp3);if(quick.length)onPartial(quick)}
- const pages=[];for(let pg=2;pg<=Math.ceil(first.total/rows);pg++)pages.push(pg);
+ const pages=[];for(let pg=2;pg<=Math.min(6,Math.ceil(first.total/rows));pg++)pages.push(pg);
  if(pages.length){const rest=await Promise.allSettled(pages.map(pg=>iaSearch(q,rows,"downloads desc",pg)));
   rest.forEach(r=>{if(r.status==="fulfilled")items=dedupeBooks(items.concat(r.value.items.filter(b=>bkAllowed(b,l))))});}
- const playable=items.filter(b=>b.hasMp3),rest2=items.filter(b=>!b.hasMp3);
+ const playable=items.filter(b=>b.hasMp3),rest2=items.filter(b=>!b.hasMp3).slice(0,240);
  for(let i=0;i<rest2.length;i+=48){
   const batch=rest2.slice(i,i+48),ok=await Promise.all(batch.map(b=>hasMp3(b.id)));
   batch.forEach((b,j)=>{if(ok[j])playable.push(b)});
@@ -16919,14 +16937,18 @@ function bindBooks(){
 }
 async function loadBooks(q){
  const seq=++reqSeq,myLang=lang,myGenre=genre;
- loading=true;note="";lastQ=q||"";lastPage=1;hasMore=false;recentBooks=[];renderBooks();
+ loading=true;note="";lastQ=q||"";lastPage=1;hasMore=false;recentBooks=[];fullList=[];
+ const cachedPage=!q?pageCacheGet(myLang,myGenre):null;
+ books=cachedPage?cachedPage.slice():[];
+ if(books.length)recentBooks=books.slice(0,8);
+ renderBooks();
  const stale=()=>seq!==reqSeq;
  try{
   if(myLang==="Bhoot FM"){
    const all=await fetchBhootAll();if(stale())return;
    if(q){const t=q.toLowerCase();books=all.filter(b=>(epLabel(b)+" "+b.title+" "+b.epYear).toLowerCase().includes(t));if(!books.length)note="No Bhoot FM episode matched \u201c"+q+"\u201d."}
    else books=bhootYear==="All"?all.slice():all.filter(b=>String(b.epYear)===bhootYear);
-   recentBooks=all.slice(-8).reverse();loaded=true;loading=false;renderBooks();return;
+   recentBooks=all.slice(-8).reverse();pageCacheSet(myLang,"All",all);loaded=true;loading=false;renderBooks();bkPrefetchCats();return;
   }
   const limit=48;
   if(q){
@@ -16938,8 +16960,9 @@ async function loadBooks(q){
    books=res.books;lastPage=res.page;hasMore=res.hasMore;
    if(!books.length)note="No playable "+myLang+" audiobook matched \u201c"+q+"\u201d.";
   }else if(myLang==="Bangla"||myLang==="Hindi"||myLang==="Waz"){
+    let partialDone=false;
     const catalog=await fetchFullCatalog(myLang,quick=>{
-     if(stale()||books.length)return;
+     if(stale()||partialDone)return;partialDone=true;
      const part=myGenre==="All"?quick:quick.filter(b=>classifyBook(b,myLang)===myGenre);
      if(part.length){books=part.slice(0,limit);renderBooks();}
     });
@@ -16977,15 +17000,21 @@ async function loadBooks(q){
    if(!books.length)note="No playable "+myLang+" audiobooks found for "+myGenre+" right now.";
   }
   loaded=true;
-  fetchCatalog(broadQ(myLang),"publicdate desc",24,myLang).then(recent=>{
-   if(stale())return;
-   recentBooks=recent.books.filter(b=>!books.some(x=>x.id===b.id)).slice(0,16);
-   if(!recentBooks.length)recentBooks=books.slice(0,8);
-   if(curPage==="books"&&!seeAll)renderBooks();
-  }).catch(()=>{if(!stale()&&!recentBooks.length){recentBooks=books.slice(0,8);if(curPage==="books"&&!seeAll)renderBooks()}});
- }catch(e){if(stale())return;if(!books.length)note="Books could not load — check connection.";else note="Could not refresh — showing saved list."}
+  if(books.length&&!q)pageCacheSet(myLang,myGenre,books);
+  const pool=(fullList.length?fullList:books).slice();
+  recentBooks=pool.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).filter(b=>!books.slice(0,12).some(x=>x.id===b.id)).slice(0,16);
+  if(!recentBooks.length)recentBooks=books.slice(0,8);
+ }catch(e){if(stale())return;
+  if(!books.length&&!q&&myLang!=="Bhoot FM"){
+   try{const res=await fetchCatalog(broadQ(myLang),"downloads desc",48,myLang);
+    if(stale())return;books=res.books;lastPage=res.page;hasMore=res.hasMore;
+    if(books.length){note="Showing popular "+myLang+" audiobooks.";pageCacheSet(myLang,myGenre,books);recentBooks=books.slice(0,8)}
+   }catch(e2){}
+  }
+  if(stale())return;
+  if(!books.length)note="Books could not load — check connection.";else if(!note)note="Could not refresh — showing saved list."}
  if(stale())return;
- loading=false;renderBooks();
+ loading=false;renderBooks();bkPrefetchCats();
 }
 async function loadMoreBooks(){
  if(loadingMore||!hasMore||lang==="Bhoot FM")return;
@@ -17009,12 +17038,41 @@ async function loadMoreBooks(){
  }catch(e){toast("Could not load more — check connection")}
  loadingMore=false;renderBooks();
 }
+let bkPrefetchStarted=false;
+function bkPrefetchCats(){
+ if(bkPrefetchStarted)return;bkPrefetchStarted=true;
+ setTimeout(async()=>{
+  for(const l of LANGS){
+   try{
+    if(pageCacheGet(l,"All"))continue;
+    if(l==="Bhoot FM"){const all=await fetchBhootAll();pageCacheSet(l,"All",all)}
+    else{
+     const cat=catalogCache[l]||catalogLocal(l);
+     if(cat){pageCacheSet(l,"All",cat);continue}
+     const res=await fetchCatalog(broadQ(l),"downloads desc",48,l);
+     pageCacheSet(l,"All",res.books);
+    }
+   }catch(e){}
+   await new Promise(r=>setTimeout(r,1200));
+  }
+ },4000);
+}
 async function loadCounts(){
  if(lang==="Bhoot FM"||lang==="Bangla"||lang==="Hindi"||lang==="Waz")return;
  const myLang=lang;
- await Promise.allSettled(GENRES.filter(g=>g!=="Other").map(async g=>{
-  if(counts[myLang+"|"+g]!=null)return;
-  const r=await iaSearch(genreQ(myLang,g),0);counts[myLang+"|"+g]=r.total}));
+ try{const c=store.get("books_counts_"+myLang,null);
+  if(c&&c.ts&&Date.now()-c.ts<24*3600e3&&c.val){Object.assign(counts,c.val);
+   if(curPage==="books"&&lang===myLang)renderBooks();return}}catch(e){}
+ const genres=GENRES.filter(g=>g!=="Other"&&counts[myLang+"|"+g]==null);
+ if(!genres.length)return;
+ await new Promise(r=>setTimeout(r,2500));
+ if(lang!==myLang)return;
+ let i=0;
+ async function worker(){while(i<genres.length){const g=genres[i++];
+  try{const r=await iaSearch(genreQ(myLang,g),0);counts[myLang+"|"+g]=r.total}catch(e){}}}
+ await Promise.all([worker(),worker()]);
+ try{const val={};GENRES.forEach(g=>{if(counts[myLang+"|"+g]!=null)val[myLang+"|"+g]=counts[myLang+"|"+g]});
+  store.set("books_counts_"+myLang,{ts:Date.now(),val})}catch(e){}
  if(curPage==="books"&&lang===myLang)renderBooks();
 }
 function fetchMeta(id){
