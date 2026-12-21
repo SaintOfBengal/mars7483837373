@@ -2333,7 +2333,7 @@ body[data-bk-theme] #page-books .bk-genre.bk-wazchip{border-color:var(--bk-acc1)
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V2.40</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V2.50</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -2531,7 +2531,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=240;
+(function(){try{var cur=250;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -16763,14 +16763,22 @@ function classifyBook(b,l){
  return "Other";
 }
 function slimBook(b){return{id:b.id,title:b.title,author:b.author,desc:"",downloads:b.downloads||0,cover:cover(b.id),date:b.date||"",subject:b.subject||"",hasMp3:!!b.hasMp3,ep:b.ep,epYear:b.epYear}}
-function catalogLocal(l){try{const c=store.get("books_catalog_"+l,null);if(c&&c.ts&&Date.now()-c.ts<12*3600e3&&Array.isArray(c.items)&&c.items.length)return c.items}catch(e){}return null}
+function catalogRaw(l){try{const c=store.get("books_catalog_"+l,null);if(c&&c.ts&&Array.isArray(c.items)&&c.items.length)return c}catch(e){}return null}
+function catalogLocal(l){const c=catalogRaw(l);return c&&Date.now()-c.ts<7*24*3600e3?c.items:null}
 function catalogSaveLocal(l,items){try{store.set("books_catalog_"+l,{ts:Date.now(),items:items.map(slimBook)})}catch(e){}}
-function pageCacheGet(l,g){try{const c=store.get("books_page_"+l+"_"+g,null);if(c&&c.ts&&Date.now()-c.ts<24*3600e3&&Array.isArray(c.items)&&c.items.length)return c.items}catch(e){}return null}
+function pageRaw(l,g){try{const c=store.get("books_page_"+l+"_"+g,null);if(c&&c.ts&&Array.isArray(c.items)&&c.items.length)return c}catch(e){}return null}
+function pageCacheGet(l,g){const c=pageRaw(l,g);return c&&Date.now()-c.ts<7*24*3600e3?c.items:null}
+const bkCoverWarm=new Set();
+function bkPreloadCovers(items,n){try{(items||[]).slice(0,n||12).forEach(b=>{if(!b||!b.id||bkCoverWarm.has(b.id))return;bkCoverWarm.add(b.id);const im=new Image();im.decoding="async";im.src=cover(b.id)})}catch(e){}}
+function bkSavePlace(){try{store.set("books_last",{lang,genre,year:bhootYear})}catch(e){}}
+function bkSeedGenres(l,items){try{if(!items||!items.length)return;const gs=l==="Waz"?GENRES_WAZ:GENRES;
+ gs.forEach(g=>{if(g==="All")return;const part=items.filter(b=>classifyBook(b,l)===g);if(part.length)pageCacheSet(l,g,part)});}catch(e){}}
 function pageCacheSet(l,g,items){try{if(items&&items.length)store.set("books_page_"+l+"_"+g,{ts:Date.now(),items:items.slice(0,48).map(slimBook)})}catch(e){}}
 async function fetchFullCatalog(l,onPartial,force){
  if(catalogCache[l]&&!force)return catalogCache[l];
  if(!force){const local=catalogLocal(l);
-  if(local){catalogCache[l]=local;
+  if(local){catalogCache[l]=local;bkSeedGenres(l,local);
+   if(Date.now()-((catalogRaw(l)||{}).ts||0)<12*3600e3)return local;
    setTimeout(()=>{fetchFullCatalog(l,null,true).then(fresh=>{
     if(fresh&&lang===l&&!lastQ&&!seeAll){setCatalogCounts(l,fresh);
      fullList=genre==="All"?fresh.slice():fresh.filter(b=>classifyBook(b,l)===genre);
@@ -16791,7 +16799,7 @@ async function fetchFullCatalog(l,onPartial,force){
  }
  const order={};items.forEach((b,i)=>order[b.id]=i);
  playable.sort((a,b)=>order[a.id]-order[b.id]);
- catalogCache[l]=playable;catalogSaveLocal(l,playable);savePlayable();
+ catalogCache[l]=playable;catalogSaveLocal(l,playable);bkSeedGenres(l,playable);savePlayable();
  return playable;
 }
 function setCatalogCounts(l,catalog){
@@ -16818,8 +16826,18 @@ function bhootList(){
  return '<div class="bk-list">'+shown.map(b=>'<button class="bk-listitem" data-bk-open="'+escB(b.id)+'"><span class="bk-epnum"><span><small>EP</small>'+String(b.ep).padStart(2,"0")+'</span></span><span style="flex:1;min-width:0"><b>'+escB(epLabel(b))+'</b><small>'+escB(b.title)+' · RJ Russell'+(b.epYear?' · '+b.epYear:'')+'</small></span><span class="bk-chev">›</span></button>').join("")+'</div>'+
   (books.length>bhootShown?'<button class="bk-loadmore" data-bk-more="1">Load more episodes · '+(books.length-bhootShown)+' left</button>':'');
 }
-async function fetchBhootAll(){
- if(bhootAll.length)return bhootAll;
+function bhootLocal(){try{const c=store.get("books_bhoot_all",null);
+ if(c&&c.ts&&Date.now()-c.ts<7*24*3600e3&&Array.isArray(c.items)&&c.items.length>100){
+  const items=c.items.map(b=>{const d=bhootDate(b);b.epYear=b.epYear||d.y||"";b.epTs=d.y?Date.UTC(d.y,(d.mo||1)-1,d.d||1):Infinity;b.author="RJ Russell";return b});
+  items.forEach((b,i)=>b.ep=i);return{items,ts:c.ts}}}catch(e){}return null}
+async function fetchBhootAll(force){
+ if(bhootAll.length&&!force)return bhootAll;
+ if(!force){const local=bhootLocal();
+  if(local){bhootAll=local.items;
+   if(Date.now()-local.ts>24*3600e3)setTimeout(()=>{fetchBhootAll(true).then(all=>{
+    if(lang==="Bhoot FM"&&!lastQ){books=bhootYear==="All"?all.slice():all.filter(b=>String(b.epYear)===bhootYear);
+     recentBooks=all.slice(-8).reverse();renderBooks()}}).catch(()=>{})},3000);
+   return bhootAll;}}
  let items=[],page=1,total=Infinity;
  while(items.length<total&&page<=10){
   const r=await iaSearch(baseQ("Bhoot FM"),1000,"date asc",page);
@@ -16830,6 +16848,7 @@ async function fetchBhootAll(){
   .map(b=>{const d=bhootDate(b);b.epYear=d.y||"";b.epTs=d.y?Date.UTC(d.y,(d.mo||1)-1,d.d||1):Infinity;b.author="RJ Russell";return b})
   .sort((a,b)=>a.epTs-b.epTs||String(a.id).localeCompare(String(b.id)));
  bhootAll.forEach((b,i)=>b.ep=i);
+ try{store.set("books_bhoot_all",{ts:Date.now(),items:bhootAll.map(slimBook)})}catch(e){}
  return bhootAll;
 }
 function sec(icon,title,sub,body,see){
@@ -16938,9 +16957,15 @@ function bindBooks(){
 async function loadBooks(q){
  const seq=++reqSeq,myLang=lang,myGenre=genre;
  loading=true;note="";lastQ=q||"";lastPage=1;hasMore=false;recentBooks=[];fullList=[];
- const cachedPage=!q?pageCacheGet(myLang,myGenre):null;
+ bkSavePlace();
+ let cachedPage=!q?pageCacheGet(myLang,myGenre):null;
+ if(!cachedPage&&!q&&(myLang==="Bangla"||myLang==="Hindi"||myLang==="Waz")){
+  const cat=catalogCache[myLang]||catalogLocal(myLang);
+  if(cat){const part=myGenre==="All"?cat:cat.filter(b=>classifyBook(b,myLang)===myGenre);
+   if(part.length)cachedPage=part.slice(0,48)}}
+ if(!cachedPage&&!q&&myLang==="Bhoot FM"&&bhootAll.length)cachedPage=bhootAll.slice(0,48);
  books=cachedPage?cachedPage.slice():[];
- if(books.length)recentBooks=books.slice(0,8);
+ if(books.length){recentBooks=books.slice(0,8);bkPreloadCovers(books,16)}
  renderBooks();
  const stale=()=>seq!==reqSeq;
  try{
@@ -17041,29 +17066,41 @@ async function loadMoreBooks(){
 let bkPrefetchStarted=false;
 function bkPrefetchCats(){
  if(bkPrefetchStarted)return;bkPrefetchStarted=true;
- setTimeout(async()=>{
-  for(const l of LANGS){
+ const idle=fn=>{if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:4000});else setTimeout(fn,900)};
+ idle(async()=>{
+  const saveData=!!(navigator.connection&&navigator.connection.saveData);
+  const order=[lang].concat(LANGS.filter(l=>l!==lang));
+  for(const l of order){
    try{
-    if(pageCacheGet(l,"All"))continue;
-    if(l==="Bhoot FM"){const all=await fetchBhootAll();pageCacheSet(l,"All",all)}
+    const raw=pageRaw(l,"All"),fresh=raw&&Date.now()-raw.ts<24*3600e3;
+    if(raw)bkPreloadCovers(raw.items,12);
+    if(fresh){const cat=catalogCache[l]||catalogLocal(l);if(cat)bkSeedGenres(l,cat);continue}
+    if(saveData)continue;
+    if(l==="Bhoot FM"){const all=await fetchBhootAll();pageCacheSet(l,"All",all);bkPreloadCovers(all.slice(-12),12)}
     else{
      const cat=catalogCache[l]||catalogLocal(l);
-     if(cat){pageCacheSet(l,"All",cat);continue}
-     const res=await fetchCatalog(broadQ(l),"downloads desc",48,l);
-     pageCacheSet(l,"All",res.books);
+     const catStale=!catalogRaw(l)||Date.now()-catalogRaw(l).ts>12*3600e3;
+     if(cat&&(l==="Bangla"||l==="Hindi"||l==="Waz")&&!catStale){pageCacheSet(l,"All",cat);bkSeedGenres(l,cat);continue}
+     if(l==="Bangla"||l==="Hindi"||l==="Waz"){const full=await fetchFullCatalog(l,null,catStale);pageCacheSet(l,"All",full);bkPreloadCovers(full,12)}
+     else{const res=await fetchCatalog(broadQ(l),"downloads desc",48,l);pageCacheSet(l,"All",res.books);bkPreloadCovers(res.books,12)}
     }
    }catch(e){}
-   await new Promise(r=>setTimeout(r,1200));
+   await new Promise(r=>setTimeout(r,700));
   }
- },4000);
+  try{const top=Object.values(progress).sort((a,b)=>b.updated-a.updated)[0];
+   if(top)fetchMeta(top.book.id).catch(()=>{});
+   books.slice(0,3).forEach(b=>fetchMeta(b.id).catch(()=>{}));}catch(e){}
+ });
 }
 async function loadCounts(){
  if(lang==="Bhoot FM"||lang==="Bangla"||lang==="Hindi"||lang==="Waz")return;
  const myLang=lang;
+ let countsStale=false;
  try{const c=store.get("books_counts_"+myLang,null);
-  if(c&&c.ts&&Date.now()-c.ts<24*3600e3&&c.val){Object.assign(counts,c.val);
-   if(curPage==="books"&&lang===myLang)renderBooks();return}}catch(e){}
- const genres=GENRES.filter(g=>g!=="Other"&&counts[myLang+"|"+g]==null);
+  if(c&&c.ts&&c.val){Object.assign(counts,c.val);
+   if(curPage==="books"&&lang===myLang)renderBooks();
+   if(Date.now()-c.ts<24*3600e3)return;countsStale=true}}catch(e){}
+ const genres=GENRES.filter(g=>g!=="Other"&&(countsStale||counts[myLang+"|"+g]==null));
  if(!genres.length)return;
  await new Promise(r=>setTimeout(r,2500));
  if(lang!==myLang)return;
@@ -17271,7 +17308,16 @@ function renderBkProfile(tab){
   else if(tab==="history"){bkHistory=bkHistory.filter(x=>x.id!==id);delete progress[id];save();renderBooks();}
   haptic();renderBkProfile(tab);});
 }
-window.initBooks=function(){bindBkTouch();
+try{const last=store.get("books_last",null);
+ if(last&&LANGS.includes(last.lang)){lang=last.lang;
+  genre=(lang==="Waz"?GENRES_WAZ:GENRES).includes(last.genre)?last.genre:"All";
+  if(last.year)bhootYear=String(last.year);}
+ const warm=pageCacheGet(lang,genre)||pageCacheGet(lang,"All");
+ if(warm){books=warm.slice();recentBooks=warm.slice(0,8);bkPreloadCovers(warm,16)}
+ const bl=bhootLocal();if(bl)bhootAll=bl.items;
+}catch(e){}
+setTimeout(()=>{try{bkPrefetchCats()}catch(e){}},1500);
+window.initBooks=function(){bindBkTouch();bkPrefetchCats();
  renderBooks();if(!loaded)loadBooks();loadCounts();if(playerMode)renderPlayer();
  const sb=$("bkSearchBtn"),box=$("bkSearchBox"),input=$("bkSearch");
  if(sb&&!sb.dataset.bound){sb.dataset.bound=1;sb.onclick=()=>{box.classList.toggle("on");if(box.classList.contains("on"))input.focus()}}
