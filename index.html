@@ -2245,7 +2245,7 @@ body[data-mg-theme="iosglass"] .mg-sheet .mg-times{color:#0b1220!important}
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V218</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V219</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -2443,7 +2443,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=218;
+(function(){try{var cur=219;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -14494,15 +14494,16 @@ async function fetchT(url,opts,ms){
 async function validateRoute(url,name){
   /* proof, not trust: range fetch must return real audio bytes.
      A successful browser fetch also proves CORS, so bass is safe. */
-  const r=await fetchT(url,{headers:{Range:"bytes=0-1"}},7000);
+  const r=await fetchT(url,{headers:{Range:"bytes=0-1"},priority:"high"},5000);
   const ct=(r.headers.get("content-type")||"").toLowerCase();
-  if(!r.ok||!/audio|octet|mp4|mpeg/.test(ct))throw new Error(name+" "+r.status);
-  let bytes=0;
-  if(r.body&&r.body.getReader){const rd=r.body.getReader();
-    const first=await rd.read();bytes=first.value?first.value.length:0;
-    try{await rd.cancel();}catch(e){}}
-  else bytes=(await r.arrayBuffer()).byteLength;
-  if(!bytes)throw new Error(name+" empty");
+  const lenH=r.headers.get("content-length");
+  /* V219: headers are the proof (206/200 + audio type + nonzero
+     length when sent). Waiting to read body bytes only delayed
+     first sound; a dead/0-byte tunnel still fails here, and the
+     error path recovers if the stream itself dies. */
+  try{if(r.body)r.body.cancel();}catch(e){}
+  if(!r.ok||!/audio|octet|mp4|mpeg/.test(ct)||(lenH!==null&&+lenH===0))
+    throw new Error(name+" "+r.status);
   markHost(url,true);
   return{url,cors:true,name};}
 const normT=t=>String(t||"").toLowerCase().replace(/\(from[^)]*\)|\[[^\]]*\]|official|video|audio|lyrics?|full song|4k|hd/gi," ")
@@ -14567,31 +14568,55 @@ async function cobaltRoute(base,ytId){
 function resolveStream(ytId,song){
   const hit=streamCache.get(ytId);
   if(hit&&hit.exp>Date.now())return hit.p;
+  /* V219 persistent route cache: replay/reopen starts instantly,
+     no resolve round-trip. URLs carry their own expiry when the
+     provider embeds one; otherwise trust 2h, error path recovers. */
+  try{const saved=store.get(NS+"routes",{});
+    const r=saved&&saved[ytId];
+    if(r&&r.url&&r.exp>Date.now()+60000){
+      const p=Promise.resolve({url:r.url,cors:!!r.cors,name:r.name||"cache"});
+      streamCache.set(ytId,{p,exp:r.exp});return p;}}catch(e){}
   const piped=healthy(PIPED),inv=healthy(INVIDIOUS);
-  /* wave 1: proven-shape routes race; first validated stream wins */
-  /* Saavn head start: a track that already worked keeps its exact
-     route; other routes validate behind it, never steal the control */
-  const later=fn=>new Promise((res,rej)=>setTimeout(()=>fn().then(res,rej),600));
+  /* V219: every route races from t=0 — the old 600ms Saavn head
+     start taxed every non-Saavn song. Exact-ytId routes winning
+     early is fine; Saavn still wins whenever it is fastest. */
   const wave1=[saavnRoute(song),
-    ...piped.slice(0,4).map(b=>later(()=>pipedRoute(b,ytId))),
-    ...inv.slice(0,3).map(b=>later(()=>invidiousRoute(b,ytId,140))),
-    later(()=>veromeRoute(ytId))];
+    ...piped.slice(0,5).map(b=>pipedRoute(b,ytId)),
+    ...inv.slice(0,3).map(b=>invidiousRoute(b,ytId,140)),
+    veromeRoute(ytId)];
   const wave2=()=>Promise.any([
-    ...piped.slice(4).map(b=>pipedRoute(b,ytId)),
+    ...piped.slice(5).map(b=>pipedRoute(b,ytId)),
     ...inv.map(b=>invidiousRoute(b,ytId,251)),
     ...healthy(COBALT).map(b=>cobaltRoute(b,ytId))]);
-  const deadline=new Promise((_,rej)=>setTimeout(()=>rej(new Error("slow")),8000));
-  const p=Promise.race([Promise.any(wave1),deadline])
-    .catch(()=>wave2())
+  /* wave2 joins at 2.5s instead of after an 8s deadline: a hung
+     wave1 no longer means 8 seconds of loading. Wave1 keeps
+     racing; whichever validates first starts the song. */
+  const slow=new Promise((_,rej)=>setTimeout(()=>rej(new Error("slow")),2500));
+  const p=Promise.any([Promise.any(wave1),
+      Promise.race([slow]).catch(()=>wave2())])
     .catch(()=>({url:INVIDIOUS[0]+"/latest_version?id="+
       encodeURIComponent(ytId)+"&itag=140&local=true",
-      cors:false,name:"invidious-plain"}));
-  /* plain fallback is unvalidated on purpose: a stream the fetch layer
-     cannot read (CORS/403 to probes) may still play in a plain element
-     on the phone. If it truly fails, the error path recovers/skips —
-     never an iframe, never a silent loop. */
+      cors:false,name:"invidious-plain"}))
+    .then(route=>{
+      try{if(route&&route.url&&route.name!=="invidious-plain"){
+        let exp=Date.now()+2*3600*1000;
+        const m=/[?&]expire=(\d{10})/.exec(route.url);
+        if(m)exp=Math.min(exp,(+m[1]-300)*1000);
+        if(exp>Date.now()+60000){
+          const saved=store.get(NS+"routes",{})||{};
+          saved[ytId]={url:route.url,cors:!!route.cors,name:route.name,exp};
+          const keys=Object.keys(saved);
+          if(keys.length>200)keys.slice(0,keys.length-200)
+            .forEach(k=>delete saved[k]);
+          store.set(NS+"routes",saved);}}}catch(e){}
+      return route;});
   streamCache.set(ytId,{p,exp:Date.now()+3*3600*1000});
   return p;}
+function prefetchSong(song){
+  /* resolve-only prefetch: small JSON/range probes, no audio
+     download, so it never starves the playing song. */
+  if(!song||!song.ytId)return;
+  try{resolveStream(song.ytId,song);}catch(e){}}
 let bass=Math.min(100,Math.max(0,+store.get(NS+"bass",0)||0));
 let actx=null,bassTrim=null,bassFilter=null,bassPeak=null,bassMaster=null;
 function applyBass(){
@@ -14692,7 +14717,19 @@ function startRoute(route,s,tok){
   if(el.src!==route.url)el.src=route.url;
   loadedSongId=s.id;diag("start-"+routeName);
   if(pendingSeek>0){try{el.currentTime=pendingSeek;}catch(e){}}
-  if(el===bassEl){applyBass();startMirror(route,s);}
+  if(el===bassEl){applyBass();
+    /* V219: mirror is a second full stream; starting it at t=0
+       halved first-buffer bandwidth. Warm it once ahead; a hide
+       before that uses the plain handoff path as before. */
+    const tok2=tok;let mn=0;
+    const miv=setInterval(()=>{
+      let ahead=0;try{const b=el.buffered;
+        if(b&&b.length)ahead=b.end(b.length-1)-(el.currentTime||0);}catch(e){}
+      if(tok2!==playToken||loadedSongId!==s.id||mirrorId===s.id){
+        clearInterval(miv);return;}
+      if(ahead>=15||++mn>=20){clearInterval(miv);
+        if(el===bassEl&&wantPlay&&!document.hidden)startMirror(route,s);}
+    },1000);}
   else{bassEl.pause();mirrorId="";plainEl.volume=.92;}
   warmBlob(route,s);
   return el.play();}
@@ -14725,11 +14762,21 @@ function warmBlob(route,s){
   if(blobCache&&blobCache.id===s.id)return;
   if(blobAbort)try{blobAbort.abort();}catch(e){}
   const ctl=new AbortController();blobAbort=ctl;
+  /* V219: whole-song download must not compete with first-buffer.
+     Wait until playback is ahead, then fetch at low priority. */
+  const waitBuf=()=>new Promise(res=>{
+    let n=0;const iv=setInterval(()=>{
+      let ahead=0;try{const b=el.buffered;
+        if(b&&b.length)ahead=b.end(b.length-1)-(el.currentTime||0);}catch(e){}
+      if(ctl.signal.aborted||ahead>=20||++n>=30){clearInterval(iv);res();}
+    },1000);});
   setTimeout(async()=>{
     try{
-      const r=await fetch(route.url,{signal:ctl.signal,priority:"high"});
+      await waitBuf();
+      if(ctl.signal.aborted)return;
+      const r=await fetch(route.url,{signal:ctl.signal,priority:"low"});
       if(!r.ok)return;
-      const len=+(r.headers.get("content-length")||0);
+      const lenH=r.headers.get("content-length");
       if(len>25*1024*1024)return;
       const b=await r.blob();
       if(ctl.signal.aborted||!b.size||b.size>25*1024*1024)return;
@@ -15096,6 +15143,7 @@ function rowHTML(s,i,rank,album,sel){
 }
 function bindRows(list,root,opts){
   root.querySelectorAll("[data-mg-play]").forEach(el=>{
+    el.onpointerdown=()=>prefetchSong(list[+el.dataset.mgPlay]);
     el.onclick=e=>{if(e.target.closest("[data-mg-menu],[data-mg-like]"))return;playList(list,+el.dataset.mgPlay,opts);};
   });
   root.querySelectorAll("[data-mg-like]").forEach(el=>{
@@ -15511,8 +15559,16 @@ function playCurrent(){
   audio.dataset.fell="";streamRetriedFor="";
   if(!s.ytId)audio.src=s.url160||s.url; /* legacy saved songs */
   wantPlay=true;ensureBass();
-  prefetchDone=false; /* next prefetch waits for last 45s: racing 9 stream
-     requests at song start starved playback bandwidth into crackle */
+  prefetchDone=false;
+  /* V219: resolve next track 4s in (probes only, no audio bytes)
+     so Next/auto-advance starts instantly like Spotify. */
+  setTimeout(()=>{if(seq!==playSeq||!wantPlay)return;
+    const nx=oi<order.length-1?queue[order[oi+1]]
+      :(repeat===1&&queue.length?queue[order[0]]:null);
+    if(nx)prefetchSong(nx);
+    const nx2=oi<order.length-2?queue[order[oi+2]]:null;
+    if(nx2)setTimeout(()=>{if(seq===playSeq)prefetchSong(nx2);},6000);
+  },4000);
   const pr=audio.play();
   if(pr&&pr.catch)pr.catch(()=>{if(seq!==playSeq)return;
     if(!s.ytId&&audio.src!==s.url96&&s.url96){audio.src=s.url96;audio.play().catch(()=>{});}
@@ -16369,6 +16425,12 @@ window.initMMG=function(){
   }catch(e){}}
   window.addEventListener("pageshow",tryResume);
   window.addEventListener("focus",tryResume);
+  /* V219: warm DNS/TLS to stream hosts before first tap */
+  try{[...PIPED.slice(0,4),...INVIDIOUS.slice(0,2),
+    "https://jiosaavn-api-privatecvc2.vercel.app","https://saavn.dev"]
+    .forEach(h=>{const l=document.createElement("link");
+      l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";
+      document.head.appendChild(l);});}catch(e){}
   cloudLoad();
   cloudThemeLoad("marsai_theme_music",["purple","green","neon","iosglass"],()=>mgThemeTs,(id,ts)=>{mgTheme=id;mgThemeTs=ts;applyMgTheme();if(view==="home")renderHome();});
   audio.addEventListener("timeupdate",()=>{paintProgress();saveResume();syncMirror();
