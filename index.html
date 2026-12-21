@@ -2447,7 +2447,7 @@ body:not(.no-motion) .mg-sheet .mg-round.big:active,body:not(.no-motion) .gr-pla
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V212</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V213</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -2645,7 +2645,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=212;
+(function(){try{var cur=213;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -16024,8 +16024,17 @@ function lyrEstimate(plain,dur){
   return lines.map((l,i)=>{const t=start+span*acc/tot;acc+=w[i];
     return{t:Math.round(t*10)/10,text:l.text};});
 }
+function lyrActualDur(s){
+  /* The stream actually playing is the clock lyrics must match.
+     s.dur is catalog metadata: a Saavn/other-edition stream can run
+     seconds longer or shorter, and scoring candidates against the
+     metadata picks a different edition whose lines drift. */
+  if(loadedSongId===String(s.id)&&isFinite(audio.duration)&&audio.duration>20)
+    return audio.duration;
+  return 0;}
 async function fetchLyricsData(s){
-  const clean=lyrClean(s.title)||s.title,arts=lyrArtists(s),dur=s.dur||audio.duration||0;
+  const clean=lyrClean(s.title)||s.title,arts=lyrArtists(s),
+    dur=lyrActualDur(s)||s.dur||0;
   const wantT=normT(clean),wantA=normT(arts[0]||"");
   const cands=[];
   const add=x=>{if(x&&(x.syncedLyrics||x.plainLyrics))cands.push(x);};
@@ -16048,7 +16057,10 @@ async function fetchLyricsData(s){
   await Promise.allSettled(jobs);
   const score=x=>{
     let sc=x.syncedLyrics?0:250;
-    if(dur&&x.duration)sc+=Math.min(180,Math.abs(x.duration-dur));
+    if(dur&&x.duration){const dd=Math.abs(x.duration-dur);
+      /* exact-duration edition wins hard; every extra second of
+         edition mismatch is potential intro/outro drift */
+      sc+=dd<=1.5?-40:Math.min(160,(dd-1.5)*4);}
     const t=normT(x.trackName||"");
     if(wantT&&t&&t!==wantT&&!t.startsWith(wantT)&&!wantT.startsWith(t))sc+=400;
     const a=normT(x.artistName||"");
@@ -16058,13 +16070,22 @@ async function fetchLyricsData(s){
   cands.sort((a,b)=>score(a)-score(b));
   const hit=cands[0];
   if(hit&&score(hit)<650){
-    const data={lines:hit.syncedLyrics?parseLRC(hit.syncedLyrics):null,plain:hit.plainLyrics||""};
-    if(data.lines&&dur&&hit.duration&&Math.abs(hit.duration-dur)>1.5&&Math.abs(hit.duration-dur)<45){
-      const k=dur/hit.duration;data.lines.forEach(l=>l.t=Math.round(l.t*k*100)/100);}
+    const data={lines:hit.syncedLyrics?parseLRC(hit.syncedLyrics):null,
+      plain:hit.plainLyrics||"",dur:hit.duration||0,forDur:dur};
+    /* V213: NO proportional scaling. A duration gap is almost always
+       intro/outro/trailing silence, not a tempo change; stretching
+       every timestamp by dur/hit.duration made lines start right and
+       drift faster or slower toward the end. Only a genuinely
+       tempo-altered variant (slowed/sped/nightcore) scales. */
+    if(data.lines&&dur&&hit.duration&&Math.abs(hit.duration-dur)>1.5
+       &&/slowed|sped ?up|nightcore/i.test(s.title||"")){
+      const k=dur/hit.duration;
+      if(k>0.7&&k<1.45)data.lines.forEach(l=>l.t=Math.round(l.t*k*100)/100);}
     if(data.lines&&data.lines.length)return lyrRoman(data);
     if(data.plain){
       const est=lyrEstimate(data.plain,dur);
-      if(est)return lyrRoman({lines:est,plain:data.plain,est:true});
+      if(est)return lyrRoman({lines:est,plain:data.plain,est:true,
+        dur:data.dur,forDur:dur});
       return lyrRoman(data);
     }
   }
@@ -16075,7 +16096,8 @@ async function fetchLyricsData(s){
       const d=await r.json();
       if(d&&d.lyrics){
         const est=lyrEstimate(d.lyrics,dur);
-        return lyrRoman(est?{lines:est,plain:d.lyrics,est:true}:{lines:null,plain:d.lyrics});
+        return lyrRoman(est?{lines:est,plain:d.lyrics,est:true,forDur:dur}
+          :{lines:null,plain:d.lyrics,forDur:dur});
       }
     }catch(e){}
   }
@@ -16084,13 +16106,18 @@ async function fetchLyricsData(s){
 const lyrCache=new Map();let lyrTimer=null,lyrIdx=-1,lyrManualUntil=0,lyrSongId=null;
 function lyrOff(id){try{return +(JSON.parse(localStorage.getItem("marsai_lyr_off")||"{}")[id]||0);}catch(e){return 0;}}
 function lyrSetOff(id,v){try{const m=JSON.parse(localStorage.getItem("marsai_lyr_off")||"{}");
-  v=Math.max(-10,Math.min(10,Math.round(v*10)/10));if(v)m[id]=v;else delete m[id];
+  v=Math.max(-10,Math.min(10,Math.round(v*20)/20));if(v)m[id]=v;else delete m[id];
   localStorage.setItem("marsai_lyr_off",JSON.stringify(m));return v;}catch(e){return v;}}
-function lyrOffHTML(id){const o=lyrOff(id);return '<span class="mg-lyr-off"><button data-lo="-0.5" aria-label="Lyrics later">−</button><b>'+(o>0?"+":"")+o.toFixed(1)+'s</b><button data-lo="0.5" aria-label="Lyrics earlier">+</button></span>';}
+function lyrOffFmt(o){return (o>0?"+":"")+(Math.round(o*100)/100).toFixed(2).replace(/0$/,"")+"s";}
+function lyrOffHTML(id){const o=lyrOff(id);return '<span class="mg-lyr-off"><button data-lo="-0.25" aria-label="Lyrics later">−</button><b title="Double-tap to reset">'+lyrOffFmt(o)+'</b><button data-lo="0.25" aria-label="Lyrics earlier">+</button></span>';}
 function wireLyrOff(scope,id){scope.querySelectorAll("[data-lo]").forEach(b=>b.onclick=e=>{e.stopPropagation();
   const v=lyrSetOff(id,lyrOff(id)+(+b.dataset.lo));
-  document.querySelectorAll(".mg-lyr-off b").forEach(x=>x.textContent=(v>0?"+":"")+v.toFixed(1)+"s");
-  lyrIdx=-1;lyrSync(true);});}
+  document.querySelectorAll(".mg-lyr-off b").forEach(x=>x.textContent=lyrOffFmt(v));
+  lyrIdx=-1;lyrSync(true);});
+  scope.querySelectorAll(".mg-lyr-off b").forEach(x=>x.ondblclick=e=>{
+    e.stopPropagation();lyrSetOff(id,0);
+    document.querySelectorAll(".mg-lyr-off b").forEach(y=>y.textContent=lyrOffFmt(0));
+    lyrIdx=-1;lyrSync(true);});}
 function parseLRC(txt){
   const out=[];let off=0;
   const om=String(txt||"").match(/\[offset:\s*([+-]?\d+)\]/i);
@@ -16127,10 +16154,20 @@ function lyrScrollTo(scope,idx,force){
   const top=el.offsetTop-sc.clientHeight/2+el.clientHeight/2;
   sc.scrollTo({top:Math.max(0,top),behavior:force?"auto":"smooth"});
 }
+function lyrLead(){
+  /* Heard position lags el.currentTime by the output latency when
+     the bass WebAudio graph is in the path; the plain element has
+     no graph. A fixed +0.3s lead made plain-route lyrics run early
+     and bass-route lyrics land differently per device. */
+  let lat=0;
+  try{if(el===bassEl&&actx)lat=Math.min(.35,actx.outputLatency||actx.baseLatency||0);}catch(e){}
+  return 0.05-lat;}
 function lyrSync(force){
   const data=lyrCache.get(lyrSongId);if(!data||!data.lines||!data.lines.length)return;
-  const t=(audio.currentTime||0)+lyrOff(lyrSongId);let idx=-1;
-  for(let i=0;i<data.lines.length;i++){if(data.lines[i].t<=t+.3)idx=i;else break;}
+  const t=(audio.currentTime||0)+lyrOff(lyrSongId)+lyrLead();
+  let lo=0,hi=data.lines.length-1,idx=-1;
+  while(lo<=hi){const mid=(lo+hi)>>1;
+    if(data.lines[mid].t<=t){idx=mid;lo=mid+1;}else hi=mid-1;}
   const scopes=[$("mgLyricsBox"),$("mgLyrFull")].filter(Boolean);
   if(idx!==lyrIdx||force){
     lyrIdx=idx;
@@ -16147,12 +16184,24 @@ function lyrSync(force){
   if(fp)fp.style.width=(d?Math.min(100,rt/d*100):0)+"%";
   if(fc)fc.textContent=fmt(rt);if(fd&&d)fd.textContent=fmt(d);
   if(fb)fb.innerHTML=audio.paused?svg.play:svg.pause;
+  lyrSchedule();
 }
-function lyrStartTimer(){
-  if(lyrTimer)clearInterval(lyrTimer);
-  lyrTimer=setInterval(()=>{if(!$("mgLyricsBox")&&!$("mgLyrFull").classList.contains("on")){
-      clearInterval(lyrTimer);lyrTimer=null;return;}lyrSync(false);},120);
-}
+function lyrSchedule(){
+  /* Wake exactly at the next line boundary instead of polling every
+     120ms, so highlight timing does not quantize to the timer. */
+  if(lyrTimer)clearTimeout(lyrTimer);
+  lyrTimer=setTimeout(()=>{
+    if(!$("mgLyricsBox")&&!$("mgLyrFull").classList.contains("on")){
+      lyrTimer=null;return;}
+    lyrSync(false);},lyrNextDelay());}
+function lyrNextDelay(){
+  const data=lyrCache.get(lyrSongId);
+  if(audio.paused||!data||!data.lines)return 500;
+  const next=data.lines[lyrIdx+1];
+  if(!next)return 500;
+  const dt=(next.t-lyrOff(lyrSongId)-lyrLead()-(audio.currentTime||0))*1000;
+  return Math.max(30,Math.min(250,dt));}
+function lyrStartTimer(){lyrSchedule();}
 function openLyrFull(s){
   const data=lyrCache.get(String(s.id));if(!data)return;
   const f=$("mgLyrFull"),hue=lyrHue(s);
@@ -16206,10 +16255,18 @@ function renderLyrics(box,s,data){
   $("mgLyrShare2").onclick=()=>shareLyric(s);
   lyrIdx=-1;lyrSync(true);if(synced)lyrStartTimer();
 }
+let lyrRefetchKey="";
 async function showLyrics(s,quiet){
   const box=$("mgLyricsBox");if(!box)return;
   lyrSongId=String(s.id);
-  const cached=lyrCache.get(lyrSongId);
+  let cached=lyrCache.get(lyrSongId);
+  const actual=lyrActualDur(s);
+  if(cached&&actual&&cached.forDur&&Math.abs(actual-cached.forDur)>3
+     &&!(cached.dur&&Math.abs(cached.dur-actual)<=2)){
+    /* fetched against metadata duration, real stream is another
+       edition: drop and refetch scored against the actual clock */
+    const key=String(s.id)+":"+Math.round(actual);
+    if(lyrRefetchKey!==key){lyrRefetchKey=key;lyrCache.delete(lyrSongId);cached=null;}}
   if(cached){renderLyrics(box,s,cached);
     if(!quiet)box.scrollIntoView({behavior:"smooth"});return;}
   if(!quiet){box.innerHTML='<div class="mg-sec"><h3>Lyrics</h3></div><p class="mg-empty">Loading lyrics…</p>';
@@ -16226,6 +16283,9 @@ async function showLyrics(s,quiet){
   }
 }
 
+audio.addEventListener("loadedmetadata",()=>{
+  const s=cur();
+  if(s&&lyrSongId===String(s.id)&&$("mgLyricsBox"))showLyrics(s,true);});
 function downloadSong(s){
   toast("Sending MP3 to bot chat…");
   cmdOpen("/song mp3-320 "+s.title+" "+s.artist.split(",")[0]);
