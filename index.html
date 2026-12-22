@@ -3256,7 +3256,7 @@ const T=[
 ["unicorn","Unicorn Dash","🦄","#ec4899,#7c3aed","Games","games","generic","Leap floating islands, grab coin arcs, double-jump with wings — Infinity + Challenges!",["/games"]],
 ["brawl","Street Brawl","🥊","#ef4444,#7f1d1d","Games","games","generic","16-bit belt-scrolling beat-'em-up — punch combos, jump kicks, waves of punks and a boss fight!",["/games"]],
 ["marskombat","Mars Kombat","🥊","#0ea5e9,#082f49","Games","games","generic","Street duel vs CPU — pick Bat Bhai, Kursi King or Rickshaw Raja. Joystick, attack, kick, shield, dash & MEGA SLAM. Best of 3!",["/games"]],
-["baperrasta","Baper Rasta","🛺","#16a34a,#14532d","Games","games","generic","বাপের রাস্তা — Dhaka battery auto chaos! Crash traffic & shops to raise National Loss, dodge buses/trucks, outrun the crowd, charge on yellow pads, pay tea money. 5 areas!",["/games"]],
+["baperrasta","Baper Rasta 3D","🛺","#16a34a,#14532d","Games","games","generic","বাপের রাস্তা 3D — Dhaka battery auto chaos in pseudo-3D! Crash traffic & shops to raise National Loss, dodge buses/trucks, outrun the crowd, charge on yellow pads, pay tea money. 5 areas!",["/games"]],
 ["geodash","Geo Dash","🟨","#facc15,#db2777","Games","games","generic","Rhythm cube runner — jump spikes, ride pads and orbs, reach 100% to the beat!",["/games"]],
 ["hillclimb","Hill Climb Mars","🚙","#22c55e,#0369a1","Games","games","generic","Physics hill driver — gas, brake, flips, coins and fuel cans over endless hills!",["/games"]],
 ["shark","Hungry Shark","🦈","#0ea5e9,#082f49","Games","games","generic","Eat fish, grow to MEGA SHARK, dodge jellyfish, mines and the big predator!",["/games"]],
@@ -3314,7 +3314,7 @@ const SEARCH_ALIAS={
   management:"group admin ban mute গ্রুপ",
   snake:"game খেলা গেম",ludo:"game খেলা গেম লুডু",game2048:"game খেলা গেম",
   roadrush:"game car race খেলা গেম",brick:"game খেলা গেম",flappy:"game খেলা গেম",
-  memory:"game খেলা গেম",unicorn:"game খেলা গেম",brawl:"game fight খেলা গেম",marskombat:"game fight duel kombat bangu bat chair kursi খেলা গেম মারামারি",baperrasta:"game rickshaw auto dhaka traffic crash national loss crowd bus truck বাপের রাস্তা অটো রিকশা জাতীয় ক্ষতি খেলা গেম",
+  memory:"game খেলা গেম",unicorn:"game খেলা গেম",brawl:"game fight খেলা গেম",marskombat:"game fight duel kombat bangu bat chair kursi খেলা গেম মারামারি",baperrasta:"game 3d rickshaw auto dhaka traffic crash national loss crowd bus truck বাপের রাস্তা অটো রিকশা জাতীয় ক্ষতি খেলা গেম",
   geodash:"game খেলা গেম",hillclimb:"game car খেলা গেম",shark:"game খেলা গেম",
   guitarmars:"game music খেলা গেম গান",fallingmars:"game খেলা গেম",
   monkeybox:"game boxing খেলা গেম",doodle:"game খেলা গেম",
@@ -8613,7 +8613,7 @@ const GAME_META={
   doodle:{title:"🪖 Doodle Army Mars",sub:"Notebook shooter · hold FIRE · grenades break shields! ✏️"},
   blockcraft:{title:"⛏️ BlockCraft 2D",sub:"Mine · build · survive the night · find diamonds! 💎"},
   marskombat:{title:"🥊 Mars Kombat",sub:"Street duel · Best of 3 · Bat vs Chair vs Wrench!"},
-  baperrasta:{title:"🛺 বাপের রাস্তা",sub:"Battery auto chaos · জাতীয় ক্ষতি বাড়াও · জনতা থেকে পালাও!"},
+  baperrasta:{title:"🛺 Baper Rasta 3D · বাপের রাস্তা",sub:"Battery auto chaos · জাতীয় ক্ষতি বাড়াও · জনতা থেকে পালাও!"},
   roadtrip:{title:"🏎️ Road Trip Mars",sub:"Sunset highway · overtake · nitro · checkpoints! 🌇"}
 };
 function gameShell(id,inner){
@@ -16140,7 +16140,7 @@ function initBaperRasta(){
     ctx.textAlign="center";
     ctx.fillStyle="#facc15";ctx.font="950 74px system-ui";
     ctx.strokeStyle="#14532d";ctx.lineWidth=10;
-    ctx.strokeText("বাপের রাস্তা",W/2,178);ctx.fillText("বাপের রাস্তা",W/2,178);
+    ctx.strokeText("বাপের রাস্তা 3D",W/2,178);ctx.fillText("বাপের রাস্তা 3D",W/2,178);
     ctx.fillStyle="#fff";ctx.font="900 27px system-ui";
     ctx.fillText("ঢাকার রাস্তায় ব্যাটারি অটো!",W/2,222);
     ctx.font="700 19px system-ui";ctx.fillStyle="#e2e8f0";
@@ -19162,7 +19162,7 @@ function deepLinkId(){
     flappy:"flappy",memory:"memory","unicorn-dash":"unicorn","street-brawl":"brawl",
     "geo-dash":"geodash","hill-climb":"hillclimb","hungry-shark":"shark",
     "guitar-mars":"guitarmars","falling-mars":"fallingmars","monkey-boxing":"monkeybox",
-    "doodle-army":"doodle","blockcraft":"blockcraft","road-trip":"roadtrip","mars-kombat":"marskombat","kombat":"marskombat","baper-rasta":"baperrasta","baperrasta":"baperrasta"}[g]
+    "doodle-army":"doodle","blockcraft":"blockcraft","road-trip":"roadtrip","mars-kombat":"marskombat","kombat":"marskombat","baper-rasta":"baperrasta","baper-rasta-3d":"baperrasta","baperrasta":"baperrasta"}[g]
     ||(g&&byId(g)?g:null);
 }
 (function(){
