@@ -2509,6 +2509,49 @@ html[data-short="1"] body[data-mg-theme] .mg-sheet .mg-art,html[data-short="1"] 
 .np-bass input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:rgb(var(--np-acc));border:2px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .np-bass input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:rgb(var(--np-acc));border:2px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .np-bass b{min-width:44px;text-align:right;font-size:14px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+
+/* ===== V3.40 iOS Glass colour grading: light surfaces get dark ink everywhere.
+   Fixes gold-on-light title, white-on-white Recents titles (ID rule beat the
+   theme ink), black mini player (V2.60 dark pill beat iOS light), dark seek/
+   times on the dark art sheet, and white text in the light menu sheets. ===== */
+body[data-mg-theme="iosglass"] .mg-title span{background-image:linear-gradient(100deg,#0b1220 0%,#0057b8 45%,#7c2d9e 100%);filter:drop-shadow(0 2px 8px rgba(0,87,184,.28))}
+body[data-mg-theme="iosglass"] .mg-ver{background-image:linear-gradient(100deg,#0b1220,#0057b8 60%,#7c2d9e);filter:none}
+body[data-mg-theme="iosglass"] .mg-titlewrap small{color:#2f3d55!important}
+body[data-mg-theme="iosglass"] #page-music .mg-row .tt b{color:#0b1220!important}
+body[data-mg-theme="iosglass"] #page-music .mg-row .tt span{color:#2f3d55!important}
+body[data-mg-theme="iosglass"] #page-music .mg-row.playing .tt b{color:#0057b8!important}
+body[data-mg-theme="iosglass"] #page-music .mg-row .dots{color:#2f3d55!important}
+body[data-mg-theme="iosglass"] #page-music .ot-sec h3,body[data-mg-theme="iosglass"] #page-music .ot-menurow{color:#0b1220!important}
+body[data-mg-theme="iosglass"] .sp-nav button{color:#2f3d55!important}
+body[data-mg-theme="iosglass"] .sp-nav button.on{color:#0b1220!important}
+/* mini player: light frosted pill in iOS only (was black from V2.60 core) */
+body[data-mg-theme="iosglass"][data-page="music"] #mgMini.on{background:rgba(255,255,255,.82)!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:inset 0 1px 0 #fff,0 18px 44px rgba(30,64,175,.28)!important;color:#0b1220!important;backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5)}
+body[data-mg-theme="iosglass"] #mgMini b{color:#0b1220!important}
+body[data-mg-theme="iosglass"] #mgMini span{color:#2f3d55!important}
+body[data-mg-theme="iosglass"] #mgMini button{color:#0b1220!important}
+body[data-mg-theme="iosglass"] #mgMini .bar{background:rgba(11,18,32,.16)!important}
+body[data-mg-theme="iosglass"] #mgMini .bar i{background:#0057b8!important}
+/* Now Playing sheet stays art-dark in every theme: seek/times back to light */
+body[data-mg-theme="iosglass"] .mg-sheet .mg-seek::before{background:rgba(255,255,255,.35)}
+body[data-mg-theme="iosglass"] .mg-sheet .mg-seek-fill,body[data-mg-theme="iosglass"] .mg-sheet .mg-seek-knob{background:rgb(var(--np-acc))}
+body[data-mg-theme="iosglass"] .mg-sheet .mg-times{color:rgba(255,255,255,.92)!important}
+/* light menu sheets (queue / audio output / options): dark ink on frosted panel */
+body[data-mg-theme="iosglass"] .mg-menu:before{background:rgba(11,18,32,.3)}
+body[data-mg-theme="iosglass"] .mg-menu .out-title{color:#0b1220!important}
+body[data-mg-theme="iosglass"] .mg-menu .out-row{background:rgba(11,18,32,.06)!important;color:#0b1220!important}
+body[data-mg-theme="iosglass"] .mg-menu .out-row .ic{background:rgba(11,18,32,.09)!important;color:#0b1220!important}
+body[data-mg-theme="iosglass"] .mg-menu .out-row span{color:#2f3d55!important}
+body[data-mg-theme="iosglass"] .mg-menu .out-row .end{color:#2f3d55!important}
+body[data-mg-theme="iosglass"] .mg-menu .out-vol,body[data-mg-theme="iosglass"] .mg-menu .out-bass{background:rgba(11,18,32,.06)!important;color:#0b1220!important}
+body[data-mg-theme="iosglass"] .mg-menu .out-vol input{background:linear-gradient(90deg,#0057b8 var(--fill,80%),rgba(11,18,32,.22) var(--fill,80%))}
+body[data-mg-theme="iosglass"] .mg-menu .out-bass input{accent-color:#0057b8}
+body[data-mg-theme="iosglass"] .mg-menu .q-now{background:rgba(11,18,32,.06)!important;color:#0b1220!important}
+body[data-mg-theme="iosglass"] .mg-menu .q-now span{color:#2f3d55!important}
+body[data-mg-theme="iosglass"] .mg-menu .q-eq i{background:#0057b8}
+body[data-mg-theme="iosglass"] .mg-menu .mg-row{background:transparent!important;color:#0b1220!important}
+body[data-mg-theme="iosglass"] .mg-menu .mg-row .tt b{color:#0b1220!important}
+body[data-mg-theme="iosglass"] .mg-menu .mg-row .tt span{color:#2f3d55!important}
+body[data-mg-theme="iosglass"] .mg-menu .mg-row.playing .tt b{color:#0057b8!important}
 </style>
 <link rel="preconnect" href="https://archive.org" crossorigin><link rel="dns-prefetch" href="https://archive.org"></head>
 <body>
@@ -2521,7 +2564,7 @@ html[data-short="1"] body[data-mg-theme] .mg-sheet .mg-art,html[data-short="1"] 
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V3.30</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V3.40</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -2550,7 +2593,7 @@ html[data-short="1"] body[data-mg-theme] .mg-sheet .mg-art,html[data-short="1"] 
     <p id="searchMeta" class="search-meta" role="status" aria-live="polite"></p>
     <div id="searchHist" class="hist-chips" aria-label="Recent searches"></div>
   </div>
-  <button class="profile-entry" id="utilProfile" onclick="showPage('profile')"><span class="ava" id="utilAva">M</span><span><b>Profile</b><small>Account, saved tools and Settings</small></span><span class="chev">›</span></button>
+  <button class="profile-entry" id="utilProfile" onclick="showPage('profile')"><span class="ava" id="utilAva">M</span><span style="min-width:0"><b id="utilName">Profile</b><small id="utilUser">Account, saved tools and Settings</small></span><span class="chev">›</span></button>
   <div class="chips" id="chips" role="group" aria-label="Tool categories"></div>
   <div style="padding:0 20px"><button class="chip" type="button" onclick="showPage('saved')">🔖 Saved tools</button></div>
   <div id="homeBody"></div>
@@ -2719,7 +2762,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=330;
+(function(){try{var cur=340;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -14673,7 +14716,8 @@ try{window.__ME=ME;}catch(e){}
       return;}
     if(u.id===ME.id&&(u.photo_url||u.username)){ME.photo_url=u.photo_url||ME.photo_url;withPhoto(ME);saveUser(ME);
       const ava=$("mgAva");
-      if(ava)ava.innerHTML='<img src="'+esc(ME.photo_url)+'" alt="">';}
+      if(ava)ava.innerHTML='<img src="'+esc(ME.photo_url)+'" alt="">';
+      try{if(window.initProfile)window.initProfile();}catch(e){}}
   });}catch(e){}})();
 (function migrate(){try{if(store.get(NS+"migrated",false))return;
   ["liked","recent","playlists"].forEach(k=>{
@@ -17644,12 +17688,14 @@ window.initBooks=function(){bindBkTouch();bkPrefetchCats();
 };
 window.initProfile=function(){
  const u=window.__ME||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user);
- const name=u?((u.first_name||"")+" "+(u.last_name||"")).trim():"MarsAi user";
- if($("profileName"))$("profileName").textContent=name||"MarsAi user";
+ const name=(u?((u.first_name||"")+" "+(u.last_name||"")).trim():"")||(u&&u.username)||"MarsAi user";
+ if($("profileName"))$("profileName").textContent=name;
  if($("profileUser"))$("profileUser").textContent=u&&u.username?"@"+u.username+" · Settings":"Settings and preferences";
- const ava=$("profileAva"),uava=$("utilAva");
- [ava,uava].forEach(el=>{if(!el)return;if(u&&u.photo_url){el.innerHTML='<img src="'+escB(u.photo_url)+'" alt="">';const im=el.querySelector("img");if(im)im.onerror=()=>{el.textContent=(name||"M")[0].toUpperCase()};}else el.textContent=(name||"M")[0].toUpperCase()});
+ if($("utilName"))$("utilName").textContent=u?name:"Profile";
+ if($("utilUser"))$("utilUser").textContent=u&&u.username?"@"+u.username+" · Account, saved tools and Settings":"Account, saved tools and Settings";
+ [$("profileAva"),$("utilAva"),$("bkAva")].forEach(el=>{if(!el)return;if(u&&u.photo_url){el.innerHTML='<img src="'+escB(u.photo_url)+'" alt="">';const im=el.querySelector("img");if(im)im.onerror=()=>{el.textContent=(name||"M")[0].toUpperCase()};}else el.textContent=(name||"M")[0].toUpperCase()});
 };
+try{window.initProfile();}catch(e){}
 window.__books={LANGS,genreList,catLabel,state:()=>({lang,genre,bhootYear,bhootAll:bhootAll.length,bhootShown,books:books.length,recent:recentBooks.length,favs:favs.length,listened:listened.length,later:later.length,history:historyList().length,progress:Object.keys(progress).length,current:current&&current.id,chapters:chapters.length,chapterIdx,note,seeAll,playerMode,loading,hasMore,lastPage,sleepEndsAt,sleepChapterEnd,wantPlay,counts:Object.assign({},counts),full:fullList.length,bookIds:books.map(b=>b.id),recentIds:recentBooks.map(b=>b.id)}),renderBooks,loadBooks,loadMoreBooks,sortedGenres,genreChips,bhootYears,fetchBhootAll,openBook,setSleep,escQuery,genreQ,broadQ,baseQ,bookCard,bkAllowed,toggleListened,isListened,toggleLater,isLater,historyList,renderBkProfile,bkTheme:()=>bkTheme,setBkTheme,BK_THEMES,later:()=>later,history:()=>bkHistory,audio};
 })();
 
