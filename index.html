@@ -2626,7 +2626,7 @@ body[data-mg-theme="iosglass"] .mg-menu .mg-row.playing .tt b{color:#0057b8!impo
     box-shadow:0 5px 0 rgba(0,0,0,.6);touch-action:none;user-select:none;-webkit-user-select:none}
   .mk-move button:active,.mk-move button.on{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.6);filter:brightness(1.4)}
 
-  /* ===== V4.70 Baper Rasta — Dhaka auto-rickshaw chaos ===== */
+  /* ===== V4.80 Baper Rasta — Dhaka auto-rickshaw chaos ===== */
   .br-stage{position:relative;width:calc(100% + 28px);margin:2px -14px 0;border-radius:22px;overflow:hidden;
     background:#f7c873;border:2px solid rgba(20,83,45,.65);
     box-shadow:0 22px 50px rgba(2,20,40,.5),0 0 0 4px rgba(250,204,21,.14);touch-action:none}
@@ -2924,7 +2924,7 @@ body.no-motion .st-wrap .st-go.tapped,body.no-motion .st-wrap .st-go.tapped:afte
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V4.70</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V4.80</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -3122,7 +3122,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=470;
+(function(){try{var cur=480;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -3256,7 +3256,7 @@ const T=[
 ["unicorn","Unicorn Dash","🦄","#ec4899,#7c3aed","Games","games","generic","Leap floating islands, grab coin arcs, double-jump with wings — Infinity + Challenges!",["/games"]],
 ["brawl","Street Brawl","🥊","#ef4444,#7f1d1d","Games","games","generic","16-bit belt-scrolling beat-'em-up — punch combos, jump kicks, waves of punks and a boss fight!",["/games"]],
 ["marskombat","Mars Kombat","🥊","#0ea5e9,#082f49","Games","games","generic","Street duel vs CPU — pick Bat Bhai, Kursi King or Rickshaw Raja. Joystick, attack, kick, shield, dash & MEGA SLAM. Best of 3!",["/games"]],
-["baperrasta","Baper Rasta 3D","🛺","#16a34a,#14532d","Games","games","generic","বাপের রাস্তা 3D — Dhaka battery auto chaos in pseudo-3D! Crash traffic & shops to raise National Loss, dodge buses/trucks, outrun the crowd, charge on yellow pads, pay tea money. 5 areas!",["/games"]],
+["baperrasta","Baper Rasta 3D","🛺","#16a34a,#14532d","Games","games","generic","বাপের রাস্তা 3D — Dhaka battery auto chaos in TRUE 3D! Crash traffic & shops to raise National Loss, dodge buses/trucks, outrun the crowd, charge on yellow pads, pay tea money. 5 areas!",["/games"]],
 ["geodash","Geo Dash","🟨","#facc15,#db2777","Games","games","generic","Rhythm cube runner — jump spikes, ride pads and orbs, reach 100% to the beat!",["/games"]],
 ["hillclimb","Hill Climb Mars","🚙","#22c55e,#0369a1","Games","games","generic","Physics hill driver — gas, brake, flips, coins and fuel cans over endless hills!",["/games"]],
 ["shark","Hungry Shark","🦈","#0ea5e9,#082f49","Games","games","generic","Eat fish, grow to MEGA SHARK, dodge jellyfish, mines and the big predator!",["/games"]],
@@ -15558,7 +15558,9 @@ BUILDERS.marskombat=t=>gameShell("marskombat",`
   </div>
   <p style="margin-top:12px;text-align:center">Joystick move · push up = jump · fill pink meter for MEGA SLAM 💥<br>Keyboard A/D/W/S + J attack · K kick · L dash · Space special</p>`);
 
-/* ===== V4.70 Baper Rasta — original Dhaka auto-rickshaw chaos =====
+/* ===== V4.80 Baper Rasta 3D — TRUE 3D Dhaka auto-rickshaw chaos =====
+   Real 3D geometry: perspective camera, shaded 3D boxes/prisms for road,
+   buildings, metro pillars, vehicles, crowd and the player's auto-rickshaw.
    Mechanics: crash traffic/shops to raise National Loss (combo + wrong-side
    bonus, repeat hits pay nothing), bus/truck = instant end, angry crowd
    grabs (3 grabs or stopping while grabbed = caught), battery + yellow
@@ -15570,18 +15572,22 @@ function initBaperRasta(){
   const $=id=>document.getElementById(id);
   const statusEl=$("brStatus"),lossEl=$("brLoss"),pocketEl=$("brPocket"),bestEl=$("brBest");
   const AREAS=[
-    {name:"Shahbag",sign:"শাহবাগ",sky:["#fde68a","#f59e0b"],bld:"#b45309",accent:"#dc2626"},
-    {name:"Gulistan",sign:"গুলিস্তান",sky:["#bae6fd","#38bdf8"],bld:"#0369a1",accent:"#f59e0b"},
-    {name:"Mirpur 10",sign:"মিরপুর ১০",sky:["#fbcfe8","#f472b6"],bld:"#9d174d",accent:"#2563eb"},
-    {name:"Uttara",sign:"উত্তরা",sky:["#bbf7d0","#34d399"],bld:"#065f46",accent:"#ea580c"},
-    {name:"Jatrabari",sign:"যাত্রাবাড়ী",sky:["#fed7aa","#fb923c"],bld:"#9a3412",accent:"#16a34a"}];
+    {name:"Shahbag",sign:"শাহবাগ",skyT:"#7dd3fc",skyB:"#fef3c7",sun:"#fde047",bld:["#f59e0b","#d97706","#fbbf24","#b45309"],accent:"#dc2626",signs:["শাহবাগ","ঢাকা বিশ্ববিদ্যালয়","চা স্টল","ফার্মেসি"]},
+    {name:"Gulistan",sign:"গুলিস্তান",skyT:"#38bdf8",skyB:"#e0f2fe",sun:"#fef08a",bld:["#0ea5e9","#0369a1","#38bdf8","#075985"],accent:"#f59e0b",signs:["গুলিস্তান","বঙ্গবাজার","হোটেল","মোবাইল মার্কেট"]},
+    {name:"Mirpur 10",sign:"মিরপুর ১০",skyT:"#f9a8d4",skyB:"#fdf2f8",sun:"#fda4af",bld:["#ec4899","#9d174d","#f472b6","#be185d"],accent:"#2563eb",signs:["মিরপুর ১০","মেট্রো স্টেশন","কাঁচাবাজার","রেস্টুরেন্ট"]},
+    {name:"Uttara",sign:"উত্তরা",skyT:"#6ee7b7",skyB:"#ecfdf5",sun:"#fde68a",bld:["#10b981","#065f46","#34d399","#047857"],accent:"#ea580c",signs:["উত্তরা","সেক্টর ৭","কফি হাউস","সুপার শপ"]},
+    {name:"Jatrabari",sign:"যাত্রাবাড়ী",skyT:"#fdba74",skyB:"#fff7ed",sun:"#fb923c",bld:["#f97316","#9a3412","#fb923c","#c2410c"],accent:"#16a34a",signs:["যাত্রাবাড়ী","ফ্লাইওভার","ট্রাক স্ট্যান্ড","চায়ের দোকান"]}];
   const PAINTS=["#16a34a","#eab308","#dc2626","#2563eb","#9333ea","#ea580c"];
   const TYPES={
-    bike:{w:.20,val:800,spd:26,label:"বাইক"},rickshaw:{w:.30,val:1200,spd:12,label:"রিকশা"},
-    cng:{w:.34,val:2500,spd:20,label:"সিএনজি"},car:{w:.42,val:6000,spd:24,label:"প্রাইভেট কার"},
-    fruit:{w:.40,val:3500,spd:14,label:"ফলের ভ্যান"},stall:{w:.34,val:1500,spd:0,label:"হকারের দোকান"},
-    shop:{w:.44,val:9000,spd:0,label:"দোকান"},bus:{w:.58,val:0,spd:30,label:"বাস"},
-    truck:{w:.56,val:0,spd:26,label:"ট্রাক"}};
+    bike:{w:1.1,h:1.5,l:2.6,val:800,spd:14,label:"বাইক",col:"#334155"},
+    rickshaw:{w:1.7,h:1.9,l:3.2,val:1200,spd:6,label:"রিকশা",col:"#b45309"},
+    cng:{w:1.9,h:2.0,l:3.6,val:2500,spd:11,label:"সিএনজি",col:"#16a34a"},
+    car:{w:2.4,h:1.7,l:5.2,val:6000,spd:13,label:"প্রাইভেট কার",col:"#2563eb"},
+    fruit:{w:2.2,h:2.0,l:3.8,val:3500,spd:7,label:"ফলের ভ্যান",col:"#ea580c"},
+    stall:{w:2.4,h:2.6,l:2.6,val:1500,spd:0,label:"হকারের দোকান",col:"#dc2626"},
+    shop:{w:3.2,h:3.4,l:3.0,val:9000,spd:0,label:"দোকান",col:"#7c3aed"},
+    bus:{w:3.4,h:3.8,l:11,val:0,spd:16,label:"বাস",col:"#dc2626"},
+    truck:{w:3.3,h:3.9,l:10,val:0,spd:14,label:"ট্রাক",col:"#475569"}};
   const PASSENGERS=[
     {name:"আন্টি",fare:25,time:45,note:"crash-এ ভাড়া কমে"},
     {name:"অফিসের ভাই",fare:40,time:30,note:"তাড়া আছে!"},
@@ -15594,12 +15600,13 @@ function initBaperRasta(){
   if(!garage||typeof garage!=="object")garage={battery:0,horn:0,paint:0};
   let muted=store.get("br_mute",false);
   let state="menu",raf=0,last=0,tGlob=0,shake=0,flash=0,darkFlicker=0;
-  let P=null,ents=[],parts=[],floats=[],crowd=[];
+  let P=null,ents=[],parts=[],floats=[],crowd=[],pads=[],bays=[],holes=[];
   const keys={left:false,right:false,gas:false,brake:false,boost:false};
-  let dragX=null,bombCd=0;
+  let dragX=null,bombCd=0,camX=0;
   const rnd=(a,b)=>a+Math.random()*(b-a);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   const fmt=n=>"৳"+Math.round(n).toLocaleString("en-IN");
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function status(m){if(statusEl)statusEl.textContent=m;}
   function paintMeta(){
     if(lossEl)lossEl.textContent=fmt(P?P.loss:0);
@@ -15624,676 +15631,766 @@ function initBaperRasta(){
   function hornSound(big){tone(big?180:420,.28,"square",.07,big?120:380);setTimeout(()=>tone(big?150:460,.22,"square",.06),90);}
   function crashSound(){tone(140,.25,"sawtooth",.09,45);tone(700,.12,"square",.04,180);}
   function coinSound(){tone(880,.09,"sine",.06);setTimeout(()=>tone(1320,.14,"sine",.06),80);}
+
+  /* ---------- true 3D core ---------- */
+  const FOV=620,CAMH=7.2,HOR=238;
+  function shade(hex,f){
+    const n=parseInt(hex.slice(1),16);
+    let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+    r=clamp(Math.round(r*f),0,255);g=clamp(Math.round(g*f),0,255);b=clamp(Math.round(b*f),0,255);
+    return "rgb("+r+","+g+","+b+")";
+  }
+  // world: x lateral (-9..9 road), y up, z ahead of player (metres)
+  function proj(x,y,z){
+    const zz=Math.max(2,z+7);
+    const s=FOV/zz;
+    return {x:W/2+(x-camX)*s, y:HOR+(CAMH-y)*s*0.62, s:s, z:zz};
+  }
+  function poly(pts,fill,stroke){
+    if(pts.length<3)return;
+    ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+    for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+    ctx.closePath();
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+  }
+  // axis-aligned 3D box centred x, base y0, front z (near face), depth l
+  function box(x,y0,z,w,h,l,col,opts){
+    opts=opts||{};
+    const x0=x-w/2,x1=x+w/2,y1=y0+h,z1=z+l;
+    const A=proj(x0,y0,z),B=proj(x1,y0,z),C=proj(x1,y1,z),D=proj(x0,y1,z);
+    const A2=proj(x0,y0,z1),B2=proj(x1,y0,z1),C2=proj(x1,y1,z1),D2=proj(x0,y1,z1);
+    // side face (visible side depends on camera)
+    if(x>=camX)poly([A,D,D2,A2],shade(col,0.62));
+    else poly([B,C,C2,B2],shade(col,0.62));
+    // top
+    poly([D,C,C2,D2],shade(col,1.18));
+    // rear face (what player sees)
+    poly([A,B,C,D],opts.face||shade(col,0.92));
+    if(opts.roof)poly([D,C,C2,D2],opts.roof);
+    return {A,B,C,D,A2,B2,C2,D2};
+  }
+  function quad3(x0,x1,y,z0,z1,col){
+    poly([proj(x0,y,z0),proj(x1,y,z0),proj(x1,y,z1),proj(x0,y,z1)],col);
+  }
+  function text3(txt,x,y,z,size,col,align){
+    const p=proj(x,y,z);if(p.z>170)return;
+    const fs=clamp(size*p.s*0.11,0,64);if(fs<5)return;
+    ctx.font="800 "+fs+"px system-ui,sans-serif";
+    ctx.textAlign=align||"center";ctx.textBaseline="middle";
+    ctx.fillStyle=col;ctx.fillText(txt,p.x,p.y);
+  }
+  function circle3(x,y,z,r,col){
+    const p=proj(x,y,z);ctx.beginPath();
+    ctx.ellipse(p.x,p.y,Math.max(1,r*p.s),Math.max(1,r*p.s*0.55),0,0,Math.PI*2);
+    ctx.fillStyle=col;ctx.fill();
+  }
+
+  function roadCurve(z){return Math.sin((P?P.dist:0)*0.004+z*0.004)*2.2;}
+
+  function spawnEnt(z){
+    const roll=Math.random();let type;
+    if(roll<.09)type=Math.random()<.55?"bus":"truck";
+    else if(roll<.24)type="car";
+    else if(roll<.40)type="cng";
+    else if(roll<.55)type="bike";
+    else if(roll<.68)type="rickshaw";
+    else if(roll<.80)type="fruit";
+    else if(roll<.92)type="stall";
+    else type="shop";
+    const T=TYPES[type];
+    const side=(type==="stall"||type==="shop")?(Math.random()<.5?-1:1):0;
+    const x=side?side*rnd(7.6,8.6):rnd(-6.4,6.4);
+    ents.push({type,x,z,hit:false,spin:0,vx:0,seed:Math.random()*10,
+      col:type==="car"?pick(["#2563eb","#dc2626","#e2e8f0","#0f172a","#f59e0b"]):T.col,
+      oncoming:!side&&Math.random()<.35});
+  }
+  function spawnPad(z){pads.push({x:rnd(-6,6),z,used:false});}
+  function spawnBay(z){bays.push({x:Math.random()<.5?-7.8:7.8,z,used:false});}
+  function spawnHole(z){holes.push({x:rnd(-6,6),z});}
+
   function newRun(){
-    P={x:.35,speed:0,battery:100+garage.battery*25,battMax:100+garage.battery*25,
+    P={x:0,speed:0,battery:100+garage.battery*25,battMax:100+garage.battery*25,
       loss:0,combo:0,comboT:0,crashes:0,dist:0,time:0,tilt:0,teaUses:0,
-      passenger:null,passWait:rnd(6,12),destZ:0,shakeT:0,overReason:"",headline:""};
-    ents=[];parts=[];floats=[];crowd=[];bombCd=0;
-    for(let i=0;i<10;i++)spawnEnt(rnd(25,150));
-    spawnPad(rnd(70,110));spawnBay(rnd(120,170));
+      passenger:null,passWait:rnd(6,12),destZ:0,overReason:"",headline:"",charge:0};
+    ents=[];parts=[];floats=[];crowd=[];pads=[];bays=[];holes=[];bombCd=0;
+    for(let i=0;i<14;i++)spawnEnt(rnd(30,190));
+    spawnPad(rnd(80,120));spawnBay(rnd(140,190));spawnHole(rnd(90,150));
     state="run";status("রাস্তায় নামো! গাড়ি-দোকানে ধাক্কা = জাতীয় ক্ষতি ↑ · বাস/ট্রাক থেকে দূরে!");
     paintMeta();
   }
-  function spawnEnt(z){
-    const roll=Math.random();
-    let type;
-    if(roll<.10)type=Math.random()<.55?"bus":"truck";
-    else if(roll<.24)type="car";else if(roll<.38)type="cng";
-    else if(roll<.52)type="bike";else if(roll<.66)type="rickshaw";
-    else if(roll<.76)type="fruit";else if(roll<.88)type="stall";else type="shop";
-    const oncoming=(type==="bus"||type==="truck")?Math.random()<.7:Math.random()<.18;
-    let lane;
-    if(type==="stall"||type==="shop")lane=Math.random()<.5?-1.18:1.18;
-    else if(oncoming)lane=pick([-.78,-.42]);
-    else lane=pick([.02,.42,.8]);
-    ents.push({type,z:z!==undefined?z:rnd(95,150),x:lane,oncoming,
-      spd:TYPES[type].spd*rnd(.8,1.15),hit:false,spin:0,passed:false,
-      color:pick(["#dc2626","#2563eb","#f59e0b","#16a34a","#e5e7eb","#7c3aed","#0891b2","#db2777"])});
+  function burst(x,y,z,col,n){
+    for(let i=0;i<(n||14);i++)parts.push({x,y,z,vx:rnd(-4,4),vy:rnd(2,8),vz:rnd(-3,3),
+      life:rnd(.4,.9),col:col||pick(["#facc15","#f97316","#e2e8f0","#94a3b8"])});
   }
-  function spawnPad(z){ents.push({type:"pad",z:z||rnd(110,160),x:1.05,hit:false,spd:0});}
-  function spawnBay(z){ents.push({type:"bay",z:z||rnd(130,190),x:1.05,hit:false,spd:0});}
-  function spawnPassenger(){
-    const p=pick(PASSENGERS);
-    ents.push({type:"passenger",z:rnd(80,110),x:1.12,hit:false,spd:0,who:p});
+  function floatTxt(txt,x,y,z,col){floats.push({txt,x,y,z,life:1.4,col:col||"#facc15"});}
+  function gameOver(reason,headline){
+    state="over";P.overReason=reason;P.headline=headline;
+    if(P.loss>best){best=Math.floor(P.loss);store.set("br_best",best);}
+    paintMeta();status(reason);
+    tone(220,.5,"sawtooth",.08,60);
   }
-  function spawnManhole(){ents.push({type:"manhole",z:rnd(90,130),x:pick([-.42,.02,.42,.8]),hit:false,spd:0});}
-  function burst(x,y,n,color){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-160,160),vy:rnd(-220,-20),life:rnd(.4,.9),color,size:rnd(2,6)});}
-  function floatText(x,y,text,color){floats.push({x,y,text,color:color||"#fff",life:1.4});}
-  function project(z,x){
-    const p=16/(16+Math.max(0,z));
-    const y=H-24-(H-178)*(1-p);
-    const half=36+352*p;
-    return {x:W/2+x*half,y,p,half};
-  }
-  function endRun(reason){
-    if(state!=="run")return;
-    state="over";P.overReason=reason;shake=14;flash=.5;crashSound();haptic();
-    if(P.loss>best){best=P.loss;store.set("br_best",best);}
-    const heads=[
-      "অটোর ধাক্কায় জাতীয় ক্ষতি "+fmt(P.loss)+"!",
-      AREAS[area].sign+" এলাকায় ব্যাটারি অটোর তাণ্ডব",
-      "কমিটি গঠন: তিন সদস্য, রিপোর্ট অনিশ্চিত",
-      "জনতা ধরল অটো, চালক হাওয়া!"];
-    P.headline=pick(heads);
-    status(reason+" জাতীয় ক্ষতি "+fmt(P.loss)+" · আবার চালাতে START চাপো।");
-    paintMeta();
-  }
-  function doCrash(e){
-    const t=TYPES[e.type];
-    e.hit=true;e.spin=rnd(2,5)*(Math.random()<.5?-1:1);
-    P.crashes++;
-    const wrong=P.x<-.05;
-    P.combo=Math.min(8,P.combo+1);P.comboT=4;
-    const mult=1+(P.combo-1)*.5;
-    const gain=Math.round(t.val*mult*(wrong?1.5:1)*(.7+P.speed/90));
-    P.loss+=gain;
-    if(P.passenger){
-      if(P.passenger.who.name==="আন্টি")P.passenger.fareNow=Math.max(0,P.passenger.fareNow-5);
-      if(P.passenger.who.name==="কমিটির লোক")P.passenger.fareNow=0;
-    }
-    const pr=project(Math.max(0,e.z),e.x);
-    burst(pr.x,pr.y-30,22,"#fbbf24");burst(pr.x,pr.y-20,12,"#e5e7eb");
-    floatText(pr.x,pr.y-90,"+"+fmt(gain)+(wrong?" উল্টো পথ ×1.5":"")+(P.combo>1?" COMBO ×"+mult.toFixed(1):""),"#fde047");
-    shake=Math.max(shake,7);crashSound();haptic();
-    P.speed*=.55;
-    const n=1+Math.floor(Math.random()*3);
-    for(let i=0;i<n;i++)crowd.push({side:Math.random()<.5?-1:1,phase:rnd(0,6.28),grab:false,grabT:rnd(.6,1.6),dist:rnd(6,16)});
-    status(t.label+" ভাঙল! +"+fmt(gain)+" জাতীয় ক্ষতি · জনতা পেছনে — স্পিড তোলো!");
-    paintMeta();
-  }
-  function horn(big){
-    if(state!=="run")return;
-    hornSound(big);haptic();
-    const range=big?55:34+garage.horn*8;
-    let moved=0;
-    ents.forEach(e=>{
-      if(e.hit||e.type==="bus"||e.type==="truck"||!TYPES[e.type])return;
-      if(e.z>2&&e.z<range&&Math.abs(e.x-P.x)<.55&&TYPES[e.type].spd>0){
-        e.x+= (e.x>=P.x?1:-1)*rnd(.3,.5);e.x=Math.max(-.95,Math.min(.95,e.x));moved++;}
-    });
-    if(moved)status(big?"সাউন্ড বোম্ব! সবাই সরে গেল 📢":"পিপ পিপ! সামনের গাড়ি সরে গেল 📯");
-  }
+
   function update(dt){
     tGlob+=dt;
-    if(shake>0)shake=Math.max(0,shake-dt*26);
-    if(flash>0)flash=Math.max(0,flash-dt*1.4);
-    parts=parts.filter(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;return p.life>0;});
-    floats=floats.filter(f=>{f.life-=dt;f.y-=34*dt;return f.life>0;});
-    if(state!=="run"||!P){
-      ents.forEach(e=>{e.z-=dt*7;if(e.z<-8){e.z=rnd(110,150);}});
+    if(state!=="run"){
+      // menu idle roll
+      if(P){P.dist+=dt*7;P.tilt=Math.sin(tGlob*1.4)*0.04;}
+      ents.forEach(e=>{e.z-=dt*7;if(e.z<-8){e.z+=200;}});
+      updateFx(dt);return;
+    }
+    P.time+=dt;bombCd=Math.max(0,bombCd-dt);
+    const battDead=P.battery<=0;
+    const maxSpd=(keys.boost?46:34)*(battDead?0.32:1);
+    if(keys.gas)P.speed=Math.min(maxSpd,P.speed+dt*(keys.boost?30:20));
+    else if(keys.brake)P.speed=Math.max(0,P.speed-dt*34);
+    else P.speed=Math.max(0,P.speed-dt*4.5);
+    if(battDead)P.speed=Math.min(P.speed,11);
+    const steer=(keys.left?-1:0)+(keys.right?1:0);
+    P.x=clamp(P.x+steer*dt*(7+P.speed*0.16),-8.6,8.6);
+    if(dragX!==null)P.x=clamp(P.x+(dragX-P.x)*Math.min(1,dt*7),-8.6,8.6);
+    P.tilt+= ((steer*-0.16)-P.tilt)*Math.min(1,dt*8);
+    const dz=P.speed*dt;
+    P.dist+=dz;
+    camX+=(P.x*0.55-camX)*Math.min(1,dt*4);
+    // battery
+    if(P.speed>1)P.battery=Math.max(0,P.battery-dt*(1.5+P.speed*0.045));
+    // combo timer
+    if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0;}
+    // entities move toward player
+    for(const e of ents){
+      const T=TYPES[e.type];
+      const rel=e.oncoming?P.speed+T.spd:P.speed-T.spd;
+      e.z-=rel*dt;
+      if(e.spin>0){e.spin-=dt;e.x+=e.vx*dt;}
+      if(e.z<-14){Object.assign(e,{z:e.z+rnd(190,240),hit:false,spin:0});
+        const side=(e.type==="stall"||e.type==="shop");
+        e.x=side?(Math.random()<.5?-1:1)*rnd(7.6,8.6):rnd(-6.4,6.4);
+        e.oncoming=!side&&Math.random()<.35;}
+      // collision
+      if(!e.hit&&Math.abs(e.z-2.2)<(T.l/2+1.6)&&Math.abs(e.x-P.x)<(T.w/2+0.95)){
+        e.hit=true;
+        if(e.type==="bus"||e.type==="truck"){
+          burst(P.x,2,3,"#ef4444",30);shake=16;crashSound();
+          gameOver(T.label+"-এর সাথে মুখোমুখি! গণধোলাইয়ের আগেই হাসপাতাল 🏥",
+            "ব্যাটারি অটোর সাথে "+T.label+"-এর সংঘর্ষে জাতীয় ক্ষতি "+fmt(P.loss));
+          return;
+        }
+        P.combo++;P.comboT=4;P.crashes++;
+        const wrong=P.x<-1.5?1.5:1;
+        const gain=Math.round(T.val*(1+(P.combo-1)*0.25)*wrong);
+        P.loss+=gain;P.speed*=0.72;shake=Math.max(shake,7);flash=0.25;
+        e.spin=1.2;e.vx=(e.x<P.x?-1:1)*rnd(3,6);
+        burst(e.x,1.6,3,null,18);crashSound();
+        floatTxt("+"+fmt(gain)+(wrong>1?" উল্টো পথ ×1.5":"")+(P.combo>1?"  COMBO ×"+P.combo:""),
+          e.x,4.4,6,"#facc15");
+        status(T.label+" ধাক্কা! জাতীয় ক্ষতি +"+fmt(gain)+(P.combo>1?" · COMBO ×"+P.combo:""));
+        if(P.passenger){
+          if(P.passenger.name==="কমিটির লোক"){status("কমিটির লোকের ভাড়া শেষ! 😤");P.passenger=null;}
+          else if(P.passenger.name==="আন্টি")P.passenger.fare=Math.max(5,P.passenger.fare-5);
+        }
+        // crowd spawns angry
+        const n=1+Math.floor(Math.random()*2);
+        for(let i=0;i<n;i++)crowd.push({x:e.x+rnd(-2,2),z:rnd(8,16),grab:0,seed:Math.random()*10});
+        paintMeta();
+      }
+      // near miss
+      if(!e.hit&&!e.missed&&e.z<2&&e.z>-2&&Math.abs(e.x-P.x)<(T.w/2+2.1)&&(e.type==="bus"||e.type==="truck")){
+        e.missed=true;P.loss+=500;floatTxt("NEAR MISS +৳500",P.x,4.6,7,"#38bdf8");coinSound();paintMeta();
+      }
+    }
+    // pads / bays / holes
+    for(const p of pads){
+      p.z-=dz;
+      if(p.z<-14){p.z+=rnd(180,240);p.x=rnd(-6,6);p.used=false;}
+      if(!p.used&&Math.abs(p.z-2)<4&&Math.abs(p.x-P.x)<2.4){
+        if(P.speed<4){P.battery=Math.min(P.battMax,P.battery+dt*26);darkFlicker=0.4;
+          if(P.battery>=P.battMax-1){p.used=true;status("ফুল চার্জ! ⚡ পাড়ার লাইট জ্বলে উঠলো");coinSound();}}
+        else if(!p.warned){p.warned=true;status("চার্জিং প্যাড! থেমে চার্জ নাও ⚡");}
+      } else p.warned=false;
+    }
+    for(const b of bays){
+      b.z-=dz;
+      if(b.z<-14){b.z+=rnd(200,260);b.x=Math.random()<.5?-7.8:7.8;b.used=false;}
+      if(!b.used&&Math.abs(b.z-2)<5&&Math.abs(b.x-P.x)<3){
+        if(P.speed<9){
+          b.used=true;P.teaUses++;
+          const pct=Math.min(60,20+(P.teaUses-1)*10);
+          const pay=Math.max(500,Math.round(P.loss*pct/100));
+          pocket=Math.max(0,pocket-0);P.loss=Math.max(0,P.loss-pay);
+          crowd=[];status("মামার গোলাপি বে ☕ চা-পানি "+fmt(pay)+" — জনতা ঠান্ডা!");coinSound();paintMeta();
+        } else if(!b.warned){b.warned=true;status("গোলাপি বে! ধীরে ঢুকলে চা-পানি ☕");}
+      } else b.warned=false;
+    }
+    for(const h of holes){
+      h.z-=dz;
+      if(h.z<-14){h.z+=rnd(170,240);h.x=rnd(-6,6);}
+      if(Math.abs(h.z-2)<2.2&&Math.abs(h.x-P.x)<1.3&&P.speed>6){
+        burst(P.x,1.5,3,"#78716c",24);shake=14;crashSound();
+        gameOver("খোলা ম্যানহোলে চাকা! 🕳️ অটো উল্টে গেল","ম্যানহোলে পড়ে জাতীয় ক্ষতি "+fmt(P.loss)+" — তদন্ত কমিটি গঠন");
+        return;
+      }
+    }
+    // crowd chase
+    let grabs=0;
+    for(const c of crowd){
+      const targetZ=4.5,targetX=P.x+(c.seed%2?1.6:-1.6);
+      const spd=P.speed<8?16:12.5;
+      c.z+=(targetZ-c.z)*Math.min(1,dt*1.6);
+      c.x+=(targetX-c.x)*Math.min(1,dt*2.2);
+      if(keys.boost&&P.speed>20){c.z+=dt*22;c.x+=(c.x<P.x?-1:1)*dt*7;}
+      if(Math.abs(c.z-4.5)<1.6&&Math.abs(c.x-P.x)<2.6)grabs++;
+    }
+    crowd=crowd.filter(c=>c.z<60);
+    if(grabs>=3||(grabs>=1&&P.speed<1.5&&P.time>3)){
+      gameOver("জনতা ধরে ফেলেছে! গণধোলাই 👊","জনতার হাতে ধরা — জাতীয় ক্ষতি "+fmt(P.loss));
       return;
     }
-    P.time+=dt;
-    if(bombCd>0)bombCd-=dt;
-    const battDead=P.battery<=0;
-    const maxSpd=battDead?22:(keys.boost?78:58);
-    if(keys.gas||keys.boost)P.speed+= (keys.boost?34:24)*dt;
-    else P.speed-=10*dt;
-    if(keys.brake)P.speed-=46*dt;
-    P.speed=Math.max(0,Math.min(maxSpd,P.speed));
-    const steer=(keys.left?-1:0)+(keys.right?1:0);
-    if(steer){P.x+=steer*dt*(0.55+P.speed/70);P.tilt+= (steer*.16-P.tilt)*dt*8;}
-    else P.tilt+=(0-P.tilt)*dt*6;
-    if(dragX!==null){const target=Math.max(-1.12,Math.min(1.12,dragX));
-      P.tilt=Math.max(-.2,Math.min(.2,(target-P.x)*.5));P.x+=(target-P.x)*Math.min(1,dt*7);}
-    P.x=Math.max(-1.18,Math.min(1.18,P.x));
-    if(P.speed>2)P.battery=Math.max(0,P.battery-dt*(.55+P.speed/38+(keys.boost?1.5:0)));
-    P.dist+=P.speed*dt*.28;
-    if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0;}
-    // spawns
-    if(Math.random()<dt*.55)spawnEnt();
-    if(P.time>20&&Math.random()<dt*.05)spawnManhole();
-    if(!ents.some(e=>e.type==="pad")&&Math.random()<dt*.2)spawnPad();
-    if(!ents.some(e=>e.type==="bay")&&Math.random()<dt*.15)spawnBay();
-    if(!P.passenger&&!ents.some(e=>e.type==="passenger")){
-      P.passWait-=dt;if(P.passWait<=0)spawnPassenger();
-    }
-    if(P.passenger){
-      P.passenger.timeLeft-=dt;
-      if(P.passenger.timeLeft<=0){
-        status(P.passenger.who.name+" মাঝপথে নেমে গেল — ভাড়া নাই 🥲");
-        P.passenger=null;P.passWait=rnd(8,14);
+    if(grabs>0)status("জনতা ধরেছে ("+grabs+"/3)! BOOST দিয়ে ঝাড়ো 🔥");
+    // passenger
+    if(!P.passenger){
+      P.passWait-=dt;
+      if(P.passWait<=0){
+        const ps=pick(PASSENGERS);
+        P.passenger={name:ps.name,fare:ps.fare,time:ps.time,note:ps.note};
+        P.destZ=P.dist+rnd(500,800);
+        status("যাত্রী উঠলো: "+ps.name+" · ভাড়া "+fmt(ps.fare)+" · "+ps.note);
+        coinSound();
+      }
+    }else{
+      P.passenger.time-=dt;
+      if(P.dist>=P.destZ){
+        pocket+=P.passenger.fare;store.set("br_pocket",pocket);
+        status("পৌঁছে গেছো! "+P.passenger.name+" ভাড়া দিলো "+fmt(P.passenger.fare)+" 💸");
+        floatTxt("+"+fmt(P.passenger.fare)+" পকেটে",P.x,5,7,"#4ade80");
+        coinSound();P.passenger=null;P.passWait=rnd(8,16);paintMeta();
+      }else if(P.passenger.time<=0){
+        status(P.passenger.name+" রেগে নেমে গেলো, ভাড়া নাই 😡");
+        P.passenger=null;P.passWait=rnd(8,16);
       }
     }
-    // entities
-    const keep=[];
-    for(const e of ents){
-      const rel=e.oncoming?(P.speed+e.spd):(P.speed-e.spd);
-      e.z-=rel*dt*.28;
-      if(e.spin)e.spin*=Math.pow(.25,dt);
-      if(e.z<-10){
-        if(e.type==="passenger"&&!P.passenger){P.passWait=rnd(6,12);}
-        continue;
-      }
-      if(e.z>190)continue;
-      const dx=Math.abs(e.x-P.x);
-      // near miss bus/truck
-      if((e.type==="bus"||e.type==="truck")&&!e.passed&&e.z<0){
-        e.passed=true;
-        if(dx>.34&&dx<.62&&P.speed>34){
-          P.loss+=500;floatText(W/2+P.x*180,H-210,"NEAR MISS +৳500","#67e8f9");
-          status("বাসের গা ঘেঁষে! Near miss +৳500 😱");paintMeta();
-        }
-      }
-      if(e.z>-2.2&&e.z<3){
-        if(e.type==="bus"||e.type==="truck"){
-          if(dx<TYPES[e.type].w){endRun(e.type==="bus"?"বাসে ধাক্কা! এক ছোঁয়াতেই শেষ 🚌":"ট্রাকে ধাক্কা! এক ছোঁয়াতেই শেষ 🚛");return;}
-        }else if(e.type==="manhole"){
-          if(dx<.22&&P.speed>8){endRun("খোলা ম্যানহোলে চাকা! গর্তে অটো শেষ 🕳️");return;}
-        }else if(e.type==="pad"){
-          if(P.x>.6&&P.speed<6){
-            P.battery=Math.min(P.battMax,P.battery+dt*26);darkFlicker=.25;
-            if(Math.random()<dt*6)status("চার্জ হচ্ছে ⚡ পাড়ার লাইট টিমটিম করছে…");
-          }
-        }else if(e.type==="bay"){
-          if(P.x>.6&&P.speed>1&&P.speed<20&&(crowd.length||P.combo>0)&&!e.hit){
-            e.hit=true;
-            const pct=Math.min(60,20+P.teaUses*10);
-            const cost=Math.max(500,Math.round(P.loss*pct/100));
-            if(P.loss>=500){
-              P.loss-=cost;P.teaUses++;crowd=[];P.combo=0;
-              status("চা-পানি "+fmt(cost)+" — মামা কেস ক্লোজ! Sunday Monday Close ☕");
-              coinSound();paintMeta();
-            }else status("মামা বলল: ক্ষতি কম, চা-পানি হবে না!");
-          }
-        }else if(e.type==="passenger"){
-          if(!e.hit&&P.x>.55&&P.speed<28&&!P.passenger){
-            e.hit=true;
-            P.passenger={who:e.who,fareNow:e.who.fare,timeLeft:e.who.time,dest:rnd(260,420)};
-            status(e.who.name+" উঠল! ভাড়া "+fmt(e.who.fare)+" · "+e.who.note);
-            coinSound();
-          }
-        }else if(TYPES[e.type]&&!e.hit){
-          if(dx<TYPES[e.type].w&&P.speed>4)doCrash(e);
-        }
-      }
-      keep.push(e);
+    if(P.battery<=0&&P.speed<2&&state==="run"){
+      status("ব্যাটারি শেষ! হলুদ প্যাড খুঁজো ⚡");
     }
-    ents=keep;
-    // passenger destination
-    if(P.passenger){
-      P.passenger.dest-=P.speed*dt*.28;
-      if(P.passenger.dest<=0){
-        let fare=P.passenger.fareNow;
-        if(P.passenger.who.name==="স্পিড-মানি সাহেব")
-          fare=Math.round(20+60*Math.max(0,P.passenger.timeLeft/P.passenger.who.time));
-        pocket+=fare;store.set("br_pocket",pocket);
-        status(P.passenger.who.name+" পৌঁছে গেল! পকেটে +"+fmt(fare)+" 💸");
-        floatText(W/2+P.x*180,H-230,"+"+fmt(fare)+" পকেটে","#4ade80");
-        coinSound();P.passenger=null;P.passWait=rnd(8,14);paintMeta();
-      }
-    }
-    // crowd
-    let grabs=0;
-    crowd=crowd.filter(c=>{
-      c.phase+=dt*11;
-      if(c.grab){
-        grabs++;
-        if(P.speed>50||(Math.abs(steer)&&P.speed>38)){
-          P.shakeT+=dt;
-          if(P.shakeT>.55){P.shakeT=0;status("ঝাঁকি দিয়ে একজনকে ফেলে দিলে! 💨");return false;}
-        }
-        return true;
-      }
-      c.dist-=dt*(P.speed<30?7:-4);
-      if(c.dist<1.2){
-        if(P.speed<34){c.grab=true;grabTReset(c);status("জনতা অটো ধরে ফেলেছে! "+(grabs+1)+" জন — বুস্ট দাও!");}
-        else return false;
-      }
-      return c.dist<26;
-    });
-    grabs=crowd.filter(c=>c.grab).length;
-    if(grabs>=3){endRun("তিনজন ধরে ফেলেছে — গণধোলাই! 👥");return;}
-    if(grabs>0&&P.speed<3){endRun("ধরা অবস্থায় থামলে — গণধোলাই! 👥");return;}
-    if(battDead&&P.speed<24&&Math.random()<dt*.5)
-      status("ব্যাটারি শেষ! হলুদ প্যাডে থেমে চার্জ দাও ⚡");
-    if(darkFlicker>0)darkFlicker-=dt;
+    updateFx(dt);
     paintMeta();
   }
-  function grabTReset(c){c.grabT=rnd(.6,1.6);}
-  function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
-    ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-  function drawSky(){
-    const a=AREAS[area];
-    const g=ctx.createLinearGradient(0,0,0,190);
-    g.addColorStop(0,a.sky[0]);g.addColorStop(1,a.sky[1]);
-    ctx.fillStyle=g;ctx.fillRect(0,0,W,190);
-    ctx.fillStyle="rgba(255,255,255,.9)";ctx.beginPath();ctx.arc(688,52,30,0,7);ctx.fill();
-    ctx.fillStyle="rgba(255,240,180,.45)";ctx.beginPath();ctx.arc(688,52,48,0,7);ctx.fill();
-    // skyline + metro pillars parallax
-    const off=(P?P.dist*2: tGlob*8)%90;
-    for(let i=-1;i<11;i++){
-      const bx=i*90-off,bh=54+((i*37)%56);
-      ctx.fillStyle=a.bld;ctx.globalAlpha=.5;
-      ctx.fillRect(bx,178-bh,64,bh);ctx.globalAlpha=1;
-      ctx.fillStyle="rgba(255,255,255,.55)";
-      for(let wy=0;wy<3;wy++)for(let wx=0;wx<3;wx++)
-        if((i+wy+wx)%2)ctx.fillRect(bx+8+wx*18,186-bh+wy*16,9,8);
-    }
-    ctx.fillStyle="rgba(30,41,59,.75)";ctx.fillRect(0,116,W,10);
-    for(let i=-1;i<7;i++){const px=i*150-((P?P.dist*6:tGlob*20)%150);
-      ctx.fillRect(px,126,16,58);}
-    // area sign
-    ctx.fillStyle="#14532d";rr(18,18,150,44,10);ctx.fill();
-    ctx.strokeStyle="#facc15";ctx.lineWidth=3;rr(18,18,150,44,10);ctx.stroke();
-    ctx.fillStyle="#fff";ctx.font="900 25px system-ui";ctx.textAlign="center";
-    ctx.fillText(a.sign,93,50);
+  function updateFx(dt){
+    for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=14*dt;p.z+=p.vz*dt;if(p.y<0.2)p.y=0.2;}
+    parts=parts.filter(p=>p.life>0);
+    for(const f of floats){f.life-=dt;f.y+=dt*1.6;}
+    floats=floats.filter(f=>f.life>0);
+    shake=Math.max(0,shake-dt*26);flash=Math.max(0,flash-dt);darkFlicker=Math.max(0,darkFlicker-dt);
   }
-  function drawRoad(){
-    const horizon=178;
-    ctx.fillStyle="#86a860";ctx.fillRect(0,horizon,W,H-horizon);
-    // sidewalks / shops strip
-    ctx.fillStyle="#c9b18c";
-    ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(58,H);ctx.lineTo(372,horizon);ctx.lineTo(330,horizon);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(W,H);ctx.lineTo(W-58,H);ctx.lineTo(428,horizon);ctx.lineTo(470,horizon);ctx.closePath();ctx.fill();
-    // road
-    ctx.fillStyle="#3f454d";
-    ctx.beginPath();ctx.moveTo(58,H);ctx.lineTo(W-58,H);ctx.lineTo(428,horizon);ctx.lineTo(372,horizon);ctx.closePath();ctx.fill();
-    // wrong-side tint (left half)
-    ctx.fillStyle="rgba(220,38,38,.16)";
-    ctx.beginPath();ctx.moveTo(58,H);ctx.lineTo(W/2,H);ctx.lineTo(400,horizon);ctx.lineTo(372,horizon);ctx.closePath();ctx.fill();
-    // lane dashes
-    const dashOff=(P?P.dist: tGlob*6)%12;
-    [-.6,-.2,.22,.62].forEach(lx=>{
-      for(let z=dashOff;z<130;z+=12){
-        const a=project(z,lx),b=project(z+5,lx);
-        ctx.strokeStyle=lx===-.2?"#facc15":"rgba(255,255,255,.8)";
-        ctx.lineWidth=Math.max(1,5*a.p);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-      }
-    });
-    // edge lines
-    [-1,1].forEach(s=>{
-      const a=project(0,s),b=project(130,s);
-      ctx.strokeStyle="#f8fafc";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-    });
-    if(P&&P.x<-.05){
-      ctx.fillStyle="rgba(220,38,38,.92)";rr(W/2-118,132,236,34,17);ctx.fill();
-      ctx.fillStyle="#fff";ctx.font="900 17px system-ui";ctx.textAlign="center";
-      ctx.fillText("উল্টো পথ! ক্ষতি ×1.5",W/2,155);
+
+  /* ---------- 3D scene drawing ---------- */
+  function drawBuilding(side,z,seed){
+    const A=AREAS[area];
+    const w=rndSeed(seed,7,11),h=rndSeed(seed+1,9,20),l=12;
+    const x=side*(13.5+w/2);
+    const col=A.bld[Math.floor(rndSeed(seed+2,0,A.bld.length))%A.bld.length];
+    const b=box(x,0,z,w,h,l,col);
+    // windows on road-facing side
+    const faceX=side<0?x+w/2:x-w/2;
+    const rows=Math.floor(h/2.6),cols=3;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      if(rndSeed(seed+r*7+c,0,1)<0.35)continue;
+      const wy=2+r*2.6,wz=z+1.6+c*3.4;
+      const p1=proj(faceX,wy,wz),p2=proj(faceX,wy+1.5,wz+1.7);
+      ctx.fillStyle=rndSeed(seed+r+c,0,1)<0.3?"rgba(253,224,71,.9)":"rgba(186,230,253,.75)";
+      ctx.fillRect(Math.min(p1.x,p2.x),Math.min(p1.y,p2.y),
+        Math.max(1,Math.abs(p2.x-p1.x)),Math.max(1,Math.abs(p2.y-p1.y)));
     }
+    // shop sign board
+    if(z<120){
+      const sx=side*12.6;
+      box(sx,3.4,z+2,0.5,1.7,7,A.accent);
+      text3(A.signs[Math.floor(rndSeed(seed+5,0,A.signs.length))%A.signs.length],
+        sx-side*0.4,4.25,z+5.5,15,"#ffffff");
+    }
+    return b;
   }
+  function rndSeed(s,a,b){const v=Math.sin(s*127.1+311.7)*43758.5453;return a+(v-Math.floor(v))*(b-a);}
+
   function drawVehicle(e){
-    const pr=project(e.z,e.x),s=pr.p;
-    const t=TYPES[e.type];if(!t)return;
-    const w=(e.type==="bus"||e.type==="truck"?150:e.type==="car"?104:e.type==="bike"?44:82)*s+8;
-    const h=w*(e.type==="bus"||e.type==="truck"?1.05:e.type==="bike"?1.15:.78);
-    const x=pr.x,y=pr.y;
-    ctx.save();ctx.translate(x,y);if(e.spin)ctx.rotate(Math.sin(tGlob*9)*e.spin*.06);
-    // shadow / red ring for bus-truck
-    ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(0,2,w*.55,w*.13,0,0,7);ctx.fill();
+    const T=TYPES[e.type],z=e.z;
+    if(z<-10||z>200)return;
+    const bob=e.type==="rickshaw"?Math.sin(tGlob*9+e.seed)*0.05:0;
+    // shadow
+    circle3(e.x,0.03,z+T.l/2,T.w*0.75,"rgba(0,0,0,.28)");
     if(e.type==="bus"||e.type==="truck"){
-      ctx.strokeStyle="rgba(239,68,68,"+(.65+.35*Math.sin(tGlob*6))+")";
-      ctx.lineWidth=Math.max(2,6*s);ctx.beginPath();ctx.ellipse(0,4,w*.72,w*.2,0,0,7);ctx.stroke();
+      // danger ring
+      const p=proj(e.x,0.05,z+T.l/2);
+      ctx.beginPath();ctx.ellipse(p.x,p.y,T.w*0.85*p.s,T.w*0.85*p.s*0.32,0,0,Math.PI*2);
+      ctx.strokeStyle="rgba(239,68,68,"+(0.55+0.4*Math.sin(tGlob*6))+")";
+      ctx.lineWidth=Math.max(2,p.s*0.09);ctx.stroke();
     }
-    const body=e.hit?"#6b7280":e.color;
     if(e.type==="bike"){
-      ctx.fillStyle="#111827";ctx.beginPath();ctx.arc(-w*.22,-h*.12,w*.2,0,7);ctx.arc(w*.24,-h*.12,w*.2,0,7);ctx.fill();
-      ctx.strokeStyle=body;ctx.lineWidth=Math.max(2,w*.12);ctx.beginPath();
-      ctx.moveTo(-w*.22,-h*.15);ctx.lineTo(0,-h*.48);ctx.lineTo(w*.24,-h*.15);ctx.stroke();
-      ctx.fillStyle="#f59e0b";ctx.beginPath();ctx.arc(0,-h*.78,w*.24,0,7);ctx.fill();
-      ctx.fillStyle="#1d4ed8";rr(-w*.26,-h*.66,w*.52,h*.34,6*s+2);ctx.fill();
-    }else if(e.type==="rickshaw"){
-      ctx.fillStyle="#111827";ctx.beginPath();ctx.arc(-w*.34,-h*.1,w*.15,0,7);ctx.arc(w*.34,-h*.1,w*.15,0,7);ctx.fill();
-      ctx.fillStyle=body;rr(-w*.46,-h*.52,w*.92,h*.44,10*s+3);ctx.fill();
-      ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(0,-h*.52,w*.44,Math.PI,0);ctx.fill();
-      ctx.fillStyle="#78350f";ctx.beginPath();ctx.arc(0,-h*.62,w*.16,0,7);ctx.fill();
-      ctx.fillStyle="#fff";ctx.font="900 "+Math.max(7,13*s)+"px system-ui";ctx.textAlign="center";
-      ctx.fillText("রিকশা",0,-h*.28);
-    }else if(e.type==="stall"||e.type==="shop"){
-      ctx.fillStyle=e.type==="shop"?"#fef3c7":"#fff7ed";rr(-w*.5,-h,w,h,4);ctx.fill();
-      ctx.fillStyle=e.color;ctx.beginPath();ctx.moveTo(-w*.58,-h);ctx.lineTo(w*.58,-h);
-      ctx.lineTo(w*.42,-h*1.22);ctx.lineTo(-w*.42,-h*1.22);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#111827";ctx.font="900 "+Math.max(7,15*s)+"px system-ui";ctx.textAlign="center";
-      ctx.fillText(e.type==="shop"?"দোকান":"চা-স্টল",0,-h*.72);
-      for(let i=0;i<4;i++){ctx.fillStyle=pick2(i);ctx.beginPath();
-        ctx.arc(-w*.32+i*w*.21,-h*.34,w*.09,0,7);ctx.fill();}
-      if(e.hit){ctx.strokeStyle="#111";ctx.lineWidth=3;ctx.beginPath();
-        ctx.moveTo(-w*.4,-h*.9);ctx.lineTo(w*.35,-h*.15);ctx.moveTo(w*.4,-h*.9);ctx.lineTo(-w*.35,-h*.15);ctx.stroke();}
-    }else{
-      // car / cng / fruit / bus / truck rear view
-      ctx.fillStyle="#111827";
-      ctx.beginPath();ctx.arc(-w*.38,-h*.08,w*.13,0,7);ctx.arc(w*.38,-h*.08,w*.13,0,7);ctx.fill();
-      ctx.fillStyle=body;rr(-w/2,-h,w,h*.92,12*s+3);ctx.fill();
-      ctx.fillStyle="rgba(255,255,255,.25)";rr(-w/2,-h,w,h*.18,10*s+3);ctx.fill();
-      ctx.fillStyle="#bae6fd";rr(-w*.38,-h*.88,w*.76,h*.34,8*s+2);ctx.fill();
-      ctx.fillStyle="rgba(15,23,42,.55)";rr(-w*.38,-h*.88,w*.76,h*.12,6);ctx.fill();
-      if(e.type==="bus"){
-        ctx.fillStyle="#fff";ctx.font="900 "+Math.max(8,19*s)+"px system-ui";ctx.textAlign="center";
-        ctx.fillText("বাস",0,-h*.34);
-        ctx.fillStyle="#facc15";ctx.fillRect(-w/2,-h*.46,w,h*.08);
-      }else if(e.type==="truck"){
-        ctx.fillStyle="#fff";ctx.font="900 "+Math.max(8,17*s)+"px system-ui";ctx.textAlign="center";
-        ctx.fillText("ট্রাক",0,-h*.34);
-        ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=2;
-        for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(-w/2+i*w/4,-h*.5);ctx.lineTo(-w/2+i*w/4,-h*.12);ctx.stroke();}
-      }else if(e.type==="cng"){
-        ctx.fillStyle="#052e16";ctx.font="900 "+Math.max(7,14*s)+"px system-ui";ctx.textAlign="center";
-        ctx.fillText("CNG",0,-h*.3);
-      }else if(e.type==="fruit"){
-        for(let i=0;i<5;i++){ctx.fillStyle=pick2(i);ctx.beginPath();
-          ctx.arc(-w*.34+i*w*.17,-h*.42,w*.1,0,7);ctx.fill();}
-        ctx.fillStyle="#92400e";ctx.fillRect(-w*.44,-h*.36,w*.88,h*.16);
-      }
-      // tail lights + plate
-      ctx.fillStyle=e.hit?"#7f1d1d":"#ef4444";
-      rr(-w*.46,-h*.24,w*.16,h*.1,3);ctx.fill();rr(w*.3,-h*.24,w*.16,h*.1,3);ctx.fill();
-      ctx.fillStyle="#f8fafc";rr(-w*.17,-h*.26,w*.34,h*.13,3);ctx.fill();
-      ctx.fillStyle="#111827";ctx.font="800 "+Math.max(6,10*s)+"px system-ui";ctx.textAlign="center";
-      ctx.fillText("ঢাকা-মেট্রো",0,-h*.16);
-      if(e.hit){ctx.strokeStyle="rgba(17,24,39,.8)";ctx.lineWidth=Math.max(2,4*s);
-        ctx.beginPath();ctx.moveTo(-w*.35,-h*.85);ctx.lineTo(w*.1,-h*.45);ctx.lineTo(-w*.05,-h*.15);ctx.stroke();}
+      box(e.x,0.55+bob,z,0.55,0.75,2.4,e.col);
+      box(e.x,1.25+bob,z+0.5,0.85,1.05,0.7,"#f97316"); // rider torso
+      circle3(e.x,2.15+bob,z+0.7,0.34,"#fbbf24"); // helmet
+      box(e.x-0.42,0.1,z+0.2,0.22,0.85,0.22,"#111827");
+      box(e.x+0.42,0.1,z+0.2,0.22,0.85,0.22,"#111827");
+      return;
     }
-    ctx.restore();
-  }
-  function pick2(i){return ["#f97316","#22c55e","#eab308","#dc2626","#a855f7"][i%5];}
-  function drawRoadside(e){
-    const pr=project(e.z,e.x),s=pr.p,x=pr.x,y=pr.y;
-    if(e.type==="pad"){
-      ctx.fillStyle="rgba(250,204,21,.85)";
-      ctx.beginPath();ctx.ellipse(x,y,74*s+8,20*s+3,0,0,7);ctx.fill();
-      ctx.strokeStyle="#a16207";ctx.lineWidth=Math.max(2,4*s);ctx.stroke();
-      // pole + illegal hook line
-      ctx.strokeStyle="#374151";ctx.lineWidth=Math.max(2,6*s);
-      ctx.beginPath();ctx.moveTo(x+52*s,y);ctx.lineTo(x+52*s,y-150*s);ctx.stroke();
-      ctx.strokeStyle="#111827";ctx.lineWidth=Math.max(1,3*s);
-      ctx.beginPath();ctx.moveTo(x+52*s,y-150*s);ctx.quadraticCurveTo(x+10*s,y-96*s,x,y-34*s);ctx.stroke();
-      ctx.fillStyle="#111827";ctx.font="900 "+Math.max(9,22*s)+"px system-ui";ctx.textAlign="center";
-      ctx.fillText("⚡",x,y-52*s);
-      ctx.fillStyle="#713f12";ctx.font="900 "+Math.max(7,13*s)+"px system-ui";
-      ctx.fillText("চার্জ",x,y+4);
-    }else if(e.type==="bay"){
-      ctx.fillStyle="rgba(244,114,182,.8)";
-      ctx.beginPath();ctx.ellipse(x,y,78*s+8,21*s+3,0,0,7);ctx.fill();
-      ctx.strokeStyle="#be185d";ctx.lineWidth=Math.max(2,4*s);ctx.stroke();
-      // mama figure
-      const mh=74*s+8;
-      ctx.fillStyle="#1e3a8a";rr(x-13*s-3,y-mh,26*s+6,mh*.62,6);ctx.fill();
-      ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(x,y-mh-10*s,13*s+3,0,7);ctx.fill();
-      ctx.fillStyle="#111827";ctx.fillRect(x-14*s-3,y-mh-24*s,28*s+6,7*s+2);
-      ctx.fillStyle="#831843";ctx.font="900 "+Math.max(7,13*s)+"px system-ui";ctx.textAlign="center";
-      ctx.fillText("মামা ☕",x,y+4);
-    }else if(e.type==="passenger"){
-      const bob=Math.abs(Math.sin(tGlob*5+e.z))*(6*s);
-      ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x,y,24*s+4,7*s+2,0,0,7);ctx.fill();
-      ctx.fillStyle="#7c3aed";rr(x-14*s-3,y-58*s-bob,28*s+6,46*s+6,8);ctx.fill();
-      ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(x,y-68*s-bob,14*s+3,0,7);ctx.fill();
-      ctx.fillStyle="#fff";rr(x-42*s-8,y-104*s-bob,84*s+16,24*s+6,9);ctx.fill();
-      ctx.fillStyle="#111827";ctx.font="900 "+Math.max(7,13*s)+"px system-ui";ctx.textAlign="center";
-      ctx.fillText(e.who.name,x,y-88*s-bob);
-    }else if(e.type==="manhole"){
-      ctx.fillStyle="#111827";ctx.beginPath();ctx.ellipse(x,y,44*s+5,13*s+2,0,0,7);ctx.fill();
-      ctx.strokeStyle="#374151";ctx.lineWidth=3;ctx.stroke();
-      // warning branch with red cloth
-      ctx.strokeStyle="#166534";ctx.lineWidth=Math.max(2,4*s);
-      ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+8*s,y-52*s);ctx.stroke();
-      ctx.fillStyle="#dc2626";ctx.beginPath();ctx.moveTo(x+8*s,y-52*s);
-      ctx.lineTo(x+34*s,y-44*s);ctx.lineTo(x+8*s,y-34*s);ctx.closePath();ctx.fill();
+    if(e.type==="rickshaw"){
+      box(e.x,0.45+bob,z,1.6,0.8,3.0,"#92400e");
+      box(e.x,1.25+bob,z+0.9,1.7,1.15,1.7,e.col,{roof:shade(e.col,1.25)});
+      box(e.x,1.0+bob,z+0.1,0.8,0.95,0.6,"#0ea5e9"); // puller
+      circle3(e.x,2.05+bob,z+0.35,0.3,"#fca5a5");
+      return;
     }
+    if(e.type==="stall"||e.type==="shop"){
+      box(e.x,0,z,T.w,T.h*0.62,T.l,e.col);
+      // awning prism
+      const a=proj(e.x-T.w/2-0.5,T.h*0.72,z-0.4),b=proj(e.x+T.w/2+0.5,T.h*0.72,z-0.4);
+      const c=proj(e.x+T.w/2+0.5,T.h*0.95,z+T.l*0.7),d=proj(e.x-T.w/2-0.5,T.h*0.95,z+T.l*0.7);
+      poly([a,b,c,d],shade(e.col,1.3));
+      // goods
+      for(let i=0;i<5;i++)circle3(e.x-1+i*0.5,T.h*0.68,z+0.4,0.3,pickSeed(e.seed+i));
+      text3(e.type==="shop"?"দোকান":"হকার",e.x,T.h*0.42,z-0.3,17,"#fff");
+      return;
+    }
+    // car / cng / fruit / bus / truck body
+    const bodyH=e.type==="bus"||e.type==="truck"?T.h:T.h*0.62;
+    box(e.x,0.42+bob,z,T.w,bodyH,T.l,e.col);
+    if(e.type==="car"||e.type==="cng"){
+      box(e.x,0.42+bodyH+bob,z+T.l*0.22,T.w*0.86,T.h*0.42,T.l*0.52,shade(e.col,0.85),
+        {face:"rgba(186,230,253,.92)"});
+    }
+    if(e.type==="fruit"){
+      for(let i=0;i<7;i++)circle3(e.x-0.9+(i%4)*0.6,1.85+bob,z+0.7+Math.floor(i/4)*1.1,0.42,
+        ["#f97316","#84cc16","#ef4444","#facc15"][i%4]);
+    }
+    if(e.type==="bus"){
+      // windows band + route board
+      const p1=proj(e.x-T.w/2+0.25,2.55,z-0.05),p2=proj(e.x+T.w/2-0.25,3.45,z-0.05);
+      ctx.fillStyle="rgba(186,230,253,.95)";
+      ctx.fillRect(p1.x,p2.y,p2.x-p1.x,p1.y-p2.y);
+      text3("ঢাকা মেট্রো",e.x,3.85,z-0.1,20,"#fff");
+      text3("বাস",e.x,1.5,z-0.1,26,"#fef08a");
+    }
+    if(e.type==="truck"){
+      text3("ট্রাক",e.x,2.6,z-0.1,30,"#e2e8f0");
+      box(e.x,0.42,z-0.35,T.w*0.92,0.5,0.3,"#facc15");
+    }
+    // tail lights + wheels
+    const tl=proj(e.x-T.w/2+0.3,0.95,z-0.05),tr=proj(e.x+T.w/2-0.3,0.95,z-0.05);
+    ctx.fillStyle="#ef4444";
+    const ls=Math.max(2,0.34*tl.s);
+    ctx.fillRect(tl.x-ls/2,tl.y-ls/2,ls,ls*0.7);
+    ctx.fillRect(tr.x-ls/2,tr.y-ls/2,ls,ls*0.7);
+    box(e.x-T.w/2+0.28,0,z+0.3,0.5,0.85,0.5,"#111827");
+    box(e.x+T.w/2-0.28,0,z+0.3,0.5,0.85,0.5,"#111827");
   }
+  function pickSeed(s){return ["#f97316","#84cc16","#ef4444","#facc15","#a855f7"][Math.floor(rndSeed(s,0,5))%5];}
+
+  function drawPerson(c){
+    const run=Math.sin(tGlob*13+c.seed*7);
+    circle3(c.x,0.03,c.z,0.55,"rgba(0,0,0,.3)");
+    const col=pickSeed(c.seed+3);
+    box(c.x-0.22,0,c.z,0.3,0.95+run*0.12,0.3,"#1e3a8a");
+    box(c.x+0.22,0,c.z,0.3,0.95-run*0.12,0.3,"#1e3a8a");
+    box(c.x,0.95,c.z,0.95,1.05,0.55,col);
+    box(c.x-0.68,1.15+run*0.18,c.z,0.26,0.95,0.26,col);
+    box(c.x+0.68,1.15-run*0.18,c.z,0.26,0.95,0.26,col);
+    circle3(c.x,2.32,c.z,0.36,"#fca5a5");
+    if(c.z<26)text3("😡",c.x,2.95,c.z,20,"#fff");
+  }
+
   function drawPlayer(){
-    if(!P)return;
-    const x=W/2+P.x*196,y=H-26;
-    ctx.save();ctx.translate(x,y);ctx.rotate(P.tilt*.55);
-    ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(0,4,86,17,0,0,7);ctx.fill();
-    const paint=PAINTS[garage.paint%PAINTS.length];
-    // wheels
-    ctx.fillStyle="#111827";
-    [-58,58].forEach(wx=>{ctx.beginPath();ctx.arc(wx,-16,19,0,7);ctx.fill();
-      ctx.fillStyle="#9ca3af";ctx.beginPath();ctx.arc(wx,-16,8,0,7);ctx.fill();ctx.fillStyle="#111827";});
-    ctx.beginPath();ctx.arc(0,-12,15,0,7);ctx.fill();
-    // body
-    ctx.fillStyle=paint;rr(-72,-92,144,74,24);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.28)";rr(-72,-92,144,20,18);ctx.fill();
-    // rickshaw art stripe
-    ctx.fillStyle="#facc15";ctx.fillRect(-72,-46,144,9);
-    ctx.fillStyle="#dc2626";for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(-55+i*22,-41,5,0,7);ctx.fill();}
-    // canopy
-    ctx.fillStyle="#14532d";ctx.beginPath();ctx.arc(0,-88,66,Math.PI,0);ctx.fill();
-    ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(0,-88,66,Math.PI,Math.PI*1.5);ctx.lineTo(0,-88);ctx.fill();
-    ctx.strokeStyle="#052e16";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-88,66,Math.PI,0);ctx.stroke();
-    // driver + passenger
-    ctx.fillStyle="#f59e0b";ctx.beginPath();ctx.arc(-24,-104,17,0,7);ctx.fill();
-    ctx.fillStyle="#111827";ctx.fillRect(-42,-124,36,9);
-    ctx.fillStyle="#2563eb";rr(-44,-92,40,34,10);ctx.fill();
-    if(P.passenger){
-      ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(28,-102,16,0,7);ctx.fill();
-      ctx.fillStyle="#db2777";rr(10,-90,38,32,10);ctx.fill();
-    }
-    // handle + mirror + light
-    ctx.strokeStyle="#111827";ctx.lineWidth=6;ctx.beginPath();
-    ctx.moveTo(-52,-78);ctx.lineTo(0,-66);ctx.lineTo(52,-78);ctx.stroke();
-    ctx.fillStyle="#fef08a";ctx.beginPath();ctx.arc(0,-58,11,0,7);ctx.fill();
-    ctx.strokeStyle="#a16207";ctx.lineWidth=3;ctx.stroke();
-    ctx.fillStyle="#fff";ctx.font="900 17px system-ui";ctx.textAlign="center";
-    ctx.fillText("ব্যাটারি অটো",0,-24);
-    // boost flames
-    if(keys.boost&&state==="run"&&P.speed>8){
-      ctx.fillStyle="rgba(244,114,182,.85)";
-      [-38,38].forEach(fx=>{ctx.beginPath();ctx.moveTo(fx-11,-8);ctx.lineTo(fx,-8-rnd(28,52));
-        ctx.lineTo(fx+11,-8);ctx.closePath();ctx.fill();});
-    }
-    ctx.restore();
-    // crowd grabbers / chasers
-    crowd.forEach((c,i)=>{
-      const gx=c.grab? x+c.side*82 : x+c.side*(90+c.dist*7);
-      const gy=c.grab? y-14 : y+16+c.dist*2;
-      const bob=Math.abs(Math.sin(c.phase))*7;
-      ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(gx,gy+3,17,5,0,0,7);ctx.fill();
-      ctx.fillStyle=pick2(i+1);rr(gx-13,gy-48-bob,26,40,9);ctx.fill();
-      ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(gx,gy-58-bob,12,0,7);ctx.fill();
-      ctx.strokeStyle="#111827";ctx.lineWidth=5;ctx.beginPath();
-      ctx.moveTo(gx,gy-38-bob);ctx.lineTo(gx-c.side*24,gy-30-bob+Math.sin(c.phase)*7);ctx.stroke();
-      if(c.grab){ctx.fillStyle="#dc2626";ctx.font="900 19px system-ui";ctx.textAlign="center";
-        ctx.fillText("!",gx,gy-78-bob);}
-    });
-  }
-  function drawHUD(){
-    if(!P)return;
-    // national loss plate
-    ctx.fillStyle="rgba(15,23,42,.88)";rr(14,74,252,66,16);ctx.fill();
-    ctx.strokeStyle="#facc15";ctx.lineWidth=2;rr(14,74,252,66,16);ctx.stroke();
-    ctx.fillStyle="#fde047";ctx.font="800 14px system-ui";ctx.textAlign="left";
-    ctx.fillText("জাতীয় ক্ষতি",28,96);
-    ctx.fillStyle="#fff";ctx.font="950 31px system-ui";
-    ctx.fillText(fmt(P.loss),28,130);
-    if(P.combo>1){
-      ctx.fillStyle="#db2777";rr(278,74,132,40,20);ctx.fill();
-      ctx.fillStyle="#fff";ctx.font="950 19px system-ui";ctx.textAlign="center";
-      ctx.fillText("COMBO ×"+(1+(P.combo-1)*.5).toFixed(1),344,100);
-    }
-    // battery + speed right
-    ctx.fillStyle="rgba(15,23,42,.88)";rr(W-196,74,182,66,16);ctx.fill();
-    ctx.fillStyle="#fff";ctx.font="950 27px system-ui";ctx.textAlign="right";
-    ctx.fillText(Math.round(P.speed)+" km/h",W-28,106);
-    const bw=140,bp=Math.max(0,P.battery/P.battMax);
-    ctx.fillStyle="rgba(255,255,255,.2)";rr(W-168,116,bw,13,7);ctx.fill();
-    ctx.fillStyle=bp<.22?"#ef4444":bp<.5?"#f59e0b":"#22c55e";
-    if(bw*bp>4){rr(W-168,116,bw*bp,13,7);ctx.fill();}
-    ctx.fillStyle="#fff";ctx.font="900 12px system-ui";ctx.textAlign="left";
-    ctx.fillText("⚡",W-190,128);
-    // passenger / objective arrow
-    let obj=null;
-    if(P.passenger)obj={label:P.passenger.who.name+" · "+Math.ceil(P.passenger.timeLeft)+"s · "+Math.max(0,Math.round(P.passenger.dest))+"m",color:"#db2777"};
-    else{
-      const grabs=crowd.filter(c=>c.grab).length;
-      const bay=ents.find(e=>e.type==="bay"&&e.z>0);
-      const pad=ents.find(e=>e.type==="pad"&&e.z>0);
-      const pass=ents.find(e=>e.type==="passenger"&&e.z>0);
-      if((grabs||crowd.length)&&bay)obj={label:"মামার বে "+Math.round(bay.z)+"m ☕",color:"#be185d"};
-      else if(P.battery/P.battMax<.3&&pad)obj={label:"চার্জ প্যাড "+Math.round(pad.z)+"m ⚡",color:"#a16207"};
-      else if(pass)obj={label:pass.who.name+" অপেক্ষা করছে "+Math.round(pass.z)+"m",color:"#7c3aed"};
-    }
-    if(obj){
-      ctx.fillStyle=obj.color;rr(W/2-150,146,300,32,16);ctx.fill();
-      ctx.fillStyle="#fff";ctx.font="900 16px system-ui";ctx.textAlign="center";
-      ctx.fillText("⬆ "+obj.label,W/2,168);
-    }
-    const grabs=crowd.filter(c=>c.grab).length;
-    if(grabs){
-      ctx.fillStyle="#dc2626";rr(W/2-92,H-118,184,34,17);ctx.fill();
-      ctx.fillStyle="#fff";ctx.font="950 17px system-ui";ctx.textAlign="center";
-      ctx.fillText("👥 ধরে আছে: "+grabs+" / 3",W/2,H-95);
-    }
-  }
-  function drawMenu(){
-    ctx.fillStyle="rgba(15,23,42,.55)";ctx.fillRect(0,0,W,H);
-    ctx.textAlign="center";
-    ctx.fillStyle="#facc15";ctx.font="950 74px system-ui";
-    ctx.strokeStyle="#14532d";ctx.lineWidth=10;
-    ctx.strokeText("বাপের রাস্তা 3D",W/2,178);ctx.fillText("বাপের রাস্তা 3D",W/2,178);
-    ctx.fillStyle="#fff";ctx.font="900 27px system-ui";
-    ctx.fillText("ঢাকার রাস্তায় ব্যাটারি অটো!",W/2,222);
-    ctx.font="700 19px system-ui";ctx.fillStyle="#e2e8f0";
-    ctx.fillText("ধাক্কা দাও · জাতীয় ক্ষতি বাড়াও · জনতার হাত থেকে পালাও",W/2,262);
-    ctx.fillText("বাস/ট্রাক = এক ছোঁয়াতেই শেষ · এলাকা বেছে START চাপো",W/2,292);
-    ctx.fillStyle="#16a34a";rr(W/2-150,330,300,58,29);ctx.fill();
-    ctx.strokeStyle="#facc15";ctx.lineWidth=3;rr(W/2-150,330,300,58,29);ctx.stroke();
-    ctx.fillStyle="#fff";ctx.font="950 26px system-ui";
-    ctx.fillText("▶ রাস্তায় নামো",W/2,368);
-  }
-  function drawOver(){
-    // newspaper front page
-    ctx.fillStyle="rgba(15,23,42,.62)";ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.translate(W/2,H/2);ctx.rotate(-.018);
-    ctx.fillStyle="#f8f3e3";rr(-300,-196,600,392,8);ctx.fill();
-    ctx.strokeStyle="#111827";ctx.lineWidth=3;rr(-300,-196,600,392,8);ctx.stroke();
-    ctx.fillStyle="#111827";ctx.textAlign="center";
-    ctx.font="950 44px Georgia,serif";ctx.fillText("দৈনিক যানজট",0,-142);
-    ctx.fillRect(-270,-126,540,3);
-    ctx.font="700 15px system-ui";
-    ctx.fillText(AREAS[area].sign+" · বিশেষ প্রতিবেদক · ঘটনাস্থল থেকে",0,-102);
-    ctx.font="950 31px system-ui";
-    wrapText(P.headline,0,-58,540,38);
-    ctx.fillStyle="#dc2626";ctx.font="950 40px system-ui";
-    ctx.fillText("জাতীয় ক্ষতি "+fmt(P.loss),0,52);
-    ctx.fillStyle="#111827";ctx.font="800 19px system-ui";
-    ctx.fillText(P.overReason,0,92);
-    ctx.font="700 17px system-ui";
-    ctx.fillText("ধাক্কা "+P.crashes+"টি · দূরত্ব "+Math.round(P.dist)+"m · পকেট "+fmt(pocket),0,126);
-    ctx.fillText("তদন্ত কমিটি গঠন করা হয়েছে। রিপোর্ট পরে।",0,156);
-    ctx.restore();
-  }
-  function wrapText(text,x,y,maxW,lh){
-    const words=text.split(" ");let line="",yy=y;
-    words.forEach(w=>{
-      if(ctx.measureText(line+w).width>maxW&&line){ctx.fillText(line,x,yy);line="";yy+=lh;}
-      line+=w+" ";
-    });
-    if(line)ctx.fillText(line,x,yy);
-  }
-  function draw(){
-    ctx.setTransform(scale,0,0,scale,0,0);
-    ctx.clearRect(0,0,W,H);
+    const x=P.x,z=2.2,paint=PAINTS[garage.paint%PAINTS.length];
+    const bounce=P.speed>1?Math.abs(Math.sin(tGlob*(6+P.speed*0.35)))*0.09:0;
     ctx.save();
-    if(shake>0)ctx.translate(rnd(-shake,shake),rnd(-shake,shake)*.6);
-    drawSky();drawRoad();
-    const sorted=ents.slice().sort((a,b)=>b.z-a.z);
-    sorted.forEach(e=>{
-      if(e.type==="pad"||e.type==="bay"||e.type==="passenger"||e.type==="manhole")drawRoadside(e);
-      else drawVehicle(e);
-    });
-    drawPlayer();
-    parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
-      ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,7);ctx.fill();ctx.globalAlpha=1;});
-    floats.forEach(f=>{ctx.globalAlpha=Math.min(1,f.life);ctx.fillStyle=f.color;
-      ctx.font="950 21px system-ui";ctx.textAlign="center";
-      ctx.strokeStyle="rgba(0,0,0,.65)";ctx.lineWidth=4;ctx.strokeText(f.text,f.x,f.y);
-      ctx.fillText(f.text,f.x,f.y);ctx.globalAlpha=1;});
+    const pc=proj(x,0,z);
+    ctx.translate(pc.x,pc.y);ctx.rotate(P.tilt*0.55);ctx.translate(-pc.x,-pc.y);
+    circle3(x,0.03,z+1.4,1.55,"rgba(0,0,0,.38)");
+    // wheels
+    box(x-1.05,0,z+0.2,0.42,1.0,0.42,"#111827");
+    box(x+1.05,0,z+0.2,0.42,1.0,0.42,"#111827");
+    box(x,0,z+3.1,0.42,1.0,0.42,"#111827");
+    // body tub
+    box(x,0.55+bounce,z,2.3,1.05,3.6,paint);
+    // seat + passengers/driver
+    box(x,1.55+bounce,z+0.5,2.0,0.55,1.5,shade(paint,0.7));
+    box(x-0.5,1.9+bounce,z+1.15,0.72,0.95,0.55,"#f97316"); // driver
+    circle3(x-0.5,3.05+bounce,z+1.35,0.34,"#fca5a5");
+    if(P.passenger){
+      box(x+0.55,1.9+bounce,z+0.45,0.72,0.95,0.55,"#a855f7");
+      circle3(x+0.55,3.05+bounce,z+0.65,0.34,"#fca5a5");
+    }
+    // canopy roof on poles
+    box(x-1.02,1.6+bounce,z+0.25,0.16,1.85,0.16,"#334155");
+    box(x+1.02,1.6+bounce,z+0.25,0.16,1.85,0.16,"#334155");
+    box(x-1.02,1.6+bounce,z+3.2,0.16,1.55,0.16,"#334155");
+    box(x+1.02,1.6+bounce,z+3.2,0.16,1.55,0.16,"#334155");
+    box(x,3.42+bounce,z+0.1,2.55,0.32,3.9,shade(paint,1.22),{roof:shade(paint,1.35)});
+    // rear art + plate + lights
+    text3("বাপের রাস্তা",x,1.18+bounce,z-0.06,19,"#fef08a");
+    const lp=proj(x,0.68+bounce,z-0.06);
+    ctx.fillStyle="#f8fafc";const pw=Math.max(8,1.15*lp.s);
+    ctx.fillRect(lp.x-pw/2,lp.y-pw*0.16,pw,pw*0.32);
+    ctx.fillStyle="#0f172a";ctx.font="800 "+Math.max(6,pw*0.24)+"px system-ui";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ঢাকা-১২৩৪",lp.x,lp.y);
+    const tl=proj(x-0.95,1.0+bounce,z-0.06),tr=proj(x+0.95,1.0+bounce,z-0.06);
+    ctx.fillStyle="#ef4444";const ls=Math.max(3,0.36*tl.s);
+    ctx.fillRect(tl.x-ls/2,tl.y-ls/2,ls,ls*0.75);
+    ctx.fillRect(tr.x-ls/2,tr.y-ls/2,ls,ls*0.75);
+    // exhaust puffs
+    if(P.speed>4&&Math.random()<0.5)
+      parts.push({x:x-0.9,y:0.5,z:z-0.5,vx:rnd(-.5,.5),vy:rnd(.6,1.6),vz:-4,life:rnd(.35,.7),col:"rgba(203,213,225,.8)"});
     ctx.restore();
-    if(darkFlicker>0&&Math.random()<.5){ctx.fillStyle="rgba(2,6,23,.45)";ctx.fillRect(0,0,W,H);}
-    if(flash>0){ctx.fillStyle="rgba(239,68,68,"+(flash*.5)+")";ctx.fillRect(0,0,W,H);}
+  }
+
+  function draw(){
+    const A=AREAS[area];
+    ctx.setTransform(scale,0,0,scale,0,0);
+    if(shake>0)ctx.translate(rnd(-shake,shake),rnd(-shake,shake)*0.6);
+    // sky
+    const sky=ctx.createLinearGradient(0,0,0,HOR+40);
+    sky.addColorStop(0,A.skyT);sky.addColorStop(1,A.skyB);
+    ctx.fillStyle=sky;ctx.fillRect(-20,-20,W+40,HOR+70);
+    // sun + clouds
+    ctx.beginPath();ctx.arc(668,64,34,0,Math.PI*2);ctx.fillStyle=A.sun;ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.88)";
+    for(let i=0;i<5;i++){
+      const cx=((i*190+tGlob*6)%(W+180))-90,cy=36+(i%3)*30;
+      ctx.beginPath();ctx.ellipse(cx,cy,52,16,0,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.ellipse(cx+34,cy+6,38,13,0,0,Math.PI*2);ctx.fill();
+    }
+    // distant skyline silhouette
+    ctx.fillStyle="rgba(71,85,105,.35)";
+    for(let i=0;i<16;i++){
+      const bw=54,bh=44+rndSeed(i+area*31,0,72);
+      ctx.fillRect(i*bw-((P.dist*1.2)%bw),HOR-bh+16,bw-6,bh);
+    }
+    const dist=P?P.dist:0;
+    // ground / road segments far -> near
+    const SEG=10,NEAR=2,FAR=200;
+    for(let z=FAR;z>NEAR;z-=SEG){
+      const z0=z-SEG,z1=z;
+      const c0=roadCurve(z0),c1=roadCurve(z1);
+      const segIdx=Math.floor((dist+z)/SEG);
+      // grass/ground sides
+      quad3(-60+c0,-10.5+c0,0,z0,z1,segIdx%2?"#65a30d":"#4d7c0f");
+      quad3(10.5+c0,60+c0,0,z0,z1,segIdx%2?"#65a30d":"#4d7c0f");
+      // footpaths
+      quad3(-10.5+c0,-8.8+c0,0.12,z0,z1,segIdx%2?"#cbd5e1":"#94a3b8");
+      quad3(8.8+c0,10.5+c0,0.12,z0,z1,segIdx%2?"#cbd5e1":"#94a3b8");
+      // asphalt
+      quad3(-8.8+c0,8.8+c0,0,z0,z1,segIdx%2?"#3f4756":"#363e4d");
+      // edge lines
+      quad3(-8.8+c0,-8.45+c0,0.02,z0,z1,"#f8fafc");
+      quad3(8.45+c0,8.8+c0,0.02,z0,z1,"#f8fafc");
+      // lane dashes
+      if(segIdx%2===0){
+        quad3(-4.55+c0,-4.25+c0,0.02,z0+1.5,z0+6.5,"#fde047");
+        quad3(-0.15+c0,0.15+c0,0.02,z0+1.5,z0+6.5,"#f8fafc");
+        quad3(4.25+c0,4.55+c0,0.02,z0+1.5,z0+6.5,"#fde047");
+      }
+      // zebra crossing occasionally
+      if(segIdx%14===0)for(let i=0;i<6;i++)
+        quad3(-8+c0+i*2.8,-6.4+c0+i*2.8,0.025,z0+3,z0+6,"rgba(248,250,252,.85)");
+    }
+    // charging pads, bays, holes (ground decals)
+    for(const p of pads){
+      quad3(p.x-2,p.x+2,0.04,p.z-2.6,p.z+2.6,"rgba(250,204,21,.9)");
+      text3("⚡ চার্জ",p.x,1.1,p.z,20,"#713f12");
+      box(p.x+2.3,0,p.z+1.5,0.35,3.6,0.35,"#475569");
+      circle3(p.x+2.3,3.9,p.z+1.6,0.42,"#fde047");
+    }
+    for(const b of bays){
+      quad3(b.x-2.2,b.x+2.2,0.04,b.z-3,b.z+3,"rgba(236,72,153,.88)");
+      box(b.x,0,b.z+2.2,3.6,3.0,0.6,"#db2777");
+      text3("মামা ☕",b.x,2.1,b.z+1.8,20,"#fff");
+    }
+    for(const h of holes){
+      circle3(h.x,0.05,h.z,1.5,"#0f172a");
+      box(h.x+1.7,0,h.z,0.14,2.2,0.14,"#92400e");
+      const fp=proj(h.x+1.7,2.2,h.z);
+      ctx.fillStyle="#dc2626";ctx.beginPath();
+      ctx.moveTo(fp.x,fp.y);ctx.lineTo(fp.x+Math.max(8,1.1*fp.s),fp.y+Math.max(4,0.35*fp.s));
+      ctx.lineTo(fp.x,fp.y+Math.max(8,0.7*fp.s));ctx.closePath();ctx.fill();
+    }
+    // buildings + metro pillars far -> near
+    const baseSeg=Math.floor(dist/13);
+    for(let i=15;i>=0;i--){
+      const z=i*13-((dist)%13);
+      drawBuilding(-1,z,baseSeg+i+area*100);
+      drawBuilding(1,z+6,baseSeg+i+50+area*100);
+      if(i%2===0){ // metro pillar + beam
+        box(0,0,z+3,1.5,11,1.5,"#94a3b8");
+        box(0,11,z+3,17,1.1,2.0,"#64748b");
+      }
+      // street lamps
+      if(i%3===0){
+        box(-9.6,0,z,0.28,6.4,0.28,"#334155");
+        circle3(-9.0,6.5,z,0.42,"#fef08a");
+        box(9.6,0,z+6,0.28,6.4,0.28,"#334155");
+        circle3(9.0,6.5,z+6,0.42,"#fef08a");
+      }
+      // trees
+      if(i%2===1){
+        const tx=i%4===1?-11.4:11.4;
+        box(tx,0,z+4,0.45,2.6,0.45,"#92400e");
+        circle3(tx,4.1,z+4,1.9,"#16a34a");
+        circle3(tx-0.9,3.4,z+4,1.25,"#22c55e");
+        circle3(tx+0.9,3.5,z+4,1.25,"#15803d");
+      }
+    }
+    // entities + crowd far -> near
+    const drawables=[];
+    ents.forEach(e=>drawables.push({z:e.z,f:()=>drawVehicle(e)}));
+    crowd.forEach(c=>drawables.push({z:c.z,f:()=>drawPerson(c)}));
+    drawables.sort((a,b)=>b.z-a.z).forEach(d=>d.f());
+    // particles
+    for(const p of parts){
+      const pp=proj(p.x,p.y,p.z);if(pp.z<1.4)continue;
+      ctx.globalAlpha=clamp(p.life*1.6,0,1);
+      ctx.fillStyle=p.col;ctx.beginPath();
+      ctx.arc(pp.x,pp.y,clamp(0.22*pp.s,1,9),0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    drawPlayer();
+    // floating texts
+    for(const f of floats){
+      const pp=proj(f.x,f.y,f.z);
+      ctx.globalAlpha=clamp(f.life,0,1);
+      ctx.font="900 "+clamp(0.62*pp.s,13,34)+"px system-ui,sans-serif";
+      ctx.textAlign="center";ctx.lineWidth=4;ctx.strokeStyle="rgba(0,0,0,.55)";
+      ctx.strokeText(f.txt,pp.x,pp.y);ctx.fillStyle=f.col;ctx.fillText(f.txt,pp.x,pp.y);
+    }
+    ctx.globalAlpha=1;
+    if(flash>0){ctx.fillStyle="rgba(239,68,68,"+(flash*0.55)+")";ctx.fillRect(0,0,W,H);}
+    if(darkFlicker>0&&Math.sin(tGlob*40)>0){ctx.fillStyle="rgba(15,23,42,.28)";ctx.fillRect(0,0,W,H);}
     drawHUD();
     if(state==="menu")drawMenu();
     if(state==="over")drawOver();
     if(state==="pause"){
-      ctx.fillStyle="rgba(15,23,42,.6)";ctx.fillRect(0,0,W,H);
-      ctx.fillStyle="#fff";ctx.font="950 52px system-ui";ctx.textAlign="center";
-      ctx.fillText("⏸️ PAUSED",W/2,H/2);
+      ctx.fillStyle="rgba(2,6,23,.55)";ctx.fillRect(0,0,W,H);
+      ctx.fillStyle="#fff";ctx.font="900 44px system-ui";ctx.textAlign="center";
+      ctx.fillText("☕ চা-বিরতি",W/2,H/2-8);
+      ctx.font="700 19px system-ui";ctx.fillText("Pause আবার চাপলে চালিয়ে যান",W/2,H/2+34);
     }
   }
+  function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+  function drawHUD(){
+    if(!P)return;
+    // top bar: area + loss
+    ctx.fillStyle="rgba(2,6,23,.62)";rr(12,10,300,44,14);ctx.fill();
+    ctx.fillStyle="#fde047";ctx.font="900 19px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";
+    ctx.fillText("🛺 "+AREAS[area].sign,24,33);
+    ctx.fillStyle="#fff";ctx.font="800 16px system-ui";
+    ctx.fillText("জাতীয় ক্ষতি "+fmt(P.loss),150,33);
+    if(P.combo>1){
+      ctx.fillStyle="#f97316";rr(322,10,128,44,14);ctx.fill();
+      ctx.fillStyle="#fff";ctx.font="900 19px system-ui";ctx.textAlign="center";
+      ctx.fillText("COMBO ×"+P.combo,386,33);
+    }
+    // battery
+    const bw=170,bx=W-bw-14,by=12;
+    ctx.fillStyle="rgba(2,6,23,.62)";rr(bx-8,by-2,bw+16,46,14);ctx.fill();
+    ctx.fillStyle="#334155";rr(bx,by+16,bw,15,7);ctx.fill();
+    const bp=clamp(P.battery/P.battMax,0,1);
+    ctx.fillStyle=bp<0.22?"#ef4444":bp<0.5?"#f59e0b":"#22c55e";
+    if(bp>0){rr(bx,by+16,bw*bp,15,7);ctx.fill();}
+    ctx.fillStyle="#fff";ctx.font="800 13px system-ui";ctx.textAlign="left";
+    ctx.fillText("🔋 ব্যাটারি "+Math.round(bp*100)+"%",bx,by+6);
+    // speedometer
+    const sx=W-78,sy=H-78;
+    ctx.beginPath();ctx.arc(sx,sy,58,0,Math.PI*2);
+    ctx.fillStyle="rgba(2,6,23,.68)";ctx.fill();
+    ctx.lineWidth=5;ctx.strokeStyle="#facc15";ctx.stroke();
+    const kmh=Math.round(P.speed*2.4);
+    const ang=Math.PI*0.75+(kmh/120)*Math.PI*1.5;
+    ctx.beginPath();ctx.moveTo(sx,sy);
+    ctx.lineTo(sx+Math.cos(ang)*44,sy+Math.sin(ang)*44);
+    ctx.strokeStyle="#ef4444";ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle="#fff";ctx.font="900 25px system-ui";ctx.textAlign="center";
+    ctx.fillText(kmh,sx,sy+30);
+    ctx.font="700 11px system-ui";ctx.fillStyle="#cbd5e1";ctx.fillText("km/h",sx,sy+46);
+    // passenger card
+    if(P.passenger){
+      ctx.fillStyle="rgba(88,28,135,.78)";rr(12,64,252,54,14);ctx.fill();
+      ctx.fillStyle="#fff";ctx.font="900 17px system-ui";ctx.textAlign="left";
+      ctx.fillText("🧍 "+P.passenger.name+" · "+fmt(P.passenger.fare),24,84);
+      ctx.font="700 13px system-ui";ctx.fillStyle="#e9d5ff";
+      const remain=Math.max(0,Math.round(P.destZ-P.dist));
+      ctx.fillText("গন্তব্য "+remain+"m · সময় "+Math.max(0,Math.ceil(P.passenger.time))+"s",24,105);
+    }
+    // minimap: charging pads + bay
+    const mx=14,my=H-118,mw=92,mh=104;
+    ctx.fillStyle="rgba(2,6,23,.6)";rr(mx,my,mw,mh,14);ctx.fill();
+    ctx.strokeStyle="rgba(250,204,21,.65)";ctx.lineWidth=2;rr(mx,my,mw,mh,14);ctx.stroke();
+    ctx.fillStyle="#475569";ctx.fillRect(mx+mw/2-13,my+8,26,mh-16);
+    ctx.fillStyle="#fde047";ctx.fillRect(mx+mw/2-1,my+8,2,mh-16);
+    const dot=(x,z,col,r)=>{
+      if(z<-5||z>210)return;
+      ctx.beginPath();ctx.arc(mx+mw/2+x*2.6,my+mh-14-(z/210)*(mh-26),r,0,Math.PI*2);
+      ctx.fillStyle=col;ctx.fill();
+    };
+    pads.forEach(p=>dot(p.x,p.z,"#facc15",5));
+    bays.forEach(b=>dot(b.x,b.z,"#ec4899",5));
+    ents.forEach(e=>{if(e.type==="bus"||e.type==="truck")dot(e.x,e.z,"#ef4444",4);});
+    dot(P.x,0,"#22c55e",6);
+    ctx.fillStyle="#fff";ctx.font="800 10px system-ui";ctx.textAlign="center";
+    ctx.fillText("⚡চার্জ · ☕বে",mx+mw/2,my+mh-3);
+    // wrong-side warning
+    if(state==="run"&&P.x<-1.5&&P.speed>3){
+      ctx.fillStyle="rgba(220,38,38,.85)";rr(W/2-118,64,236,36,12);ctx.fill();
+      ctx.fillStyle="#fff";ctx.font="900 16px system-ui";ctx.textAlign="center";
+      ctx.fillText("⚠️ উল্টো পথ! ক্ষতি ×1.5",W/2,83);
+    }
+  }
+  function drawMenu(){
+    ctx.fillStyle="rgba(2,6,23,.34)";ctx.fillRect(0,0,W,H);
+    ctx.textAlign="center";
+    ctx.font="900 62px system-ui,sans-serif";
+    ctx.lineWidth=10;ctx.strokeStyle="rgba(20,83,45,.9)";
+    ctx.strokeText("বাপের রাস্তা 3D",W/2,128);
+    ctx.fillStyle="#fde047";ctx.fillText("বাপের রাস্তা 3D",W/2,128);
+    ctx.font="800 21px system-ui";ctx.fillStyle="#fff";
+    ctx.fillText("ঢাকার রাস্তায় ব্যাটারি অটো · ধাক্কা দাও · জাতীয় ক্ষতি বাড়াও!",W/2,166);
+    ctx.font="700 17px system-ui";ctx.fillStyle="#e2e8f0";
+    ctx.fillText("এলাকা বেছে নিচে ▶️ রাস্তায় নামো চাপো",W/2,196);
+  }
+  function drawOver(){
+    ctx.fillStyle="rgba(2,6,23,.62)";ctx.fillRect(0,0,W,H);
+    // newspaper
+    const nx=W/2-252,ny=52,nw=504,nh=360;
+    ctx.fillStyle="#f8fafc";rr(nx,ny,nw,nh,10);ctx.fill();
+    ctx.fillStyle="#0f172a";ctx.textAlign="center";
+    ctx.font="900 40px Georgia,serif";ctx.fillText("দৈনিক যানজট",W/2,ny+52);
+    ctx.fillRect(nx+26,ny+72,nw-52,3);
+    ctx.font="800 15px system-ui";ctx.fillStyle="#475569";
+    ctx.fillText(AREAS[area].sign+" · বিশেষ প্রতিবেদন",W/2,ny+96);
+    ctx.fillStyle="#b91c1c";ctx.font="900 25px system-ui";
+    wrapText(P.headline||P.overReason,W/2,ny+140,nw-64,32,3);
+    ctx.fillStyle="#0f172a";ctx.font="800 20px system-ui";
+    ctx.fillText("জাতীয় ক্ষতি: "+fmt(P.loss),W/2,ny+252);
+    ctx.font="700 16px system-ui";ctx.fillStyle="#334155";
+    ctx.fillText("ধাক্কা "+P.crashes+"টি · দূরত্ব "+Math.round(P.dist)+"m · পকেট "+fmt(pocket),W/2,ny+282);
+    ctx.fillText("🏆 সেরা জাতীয় ক্ষতি: "+fmt(best),W/2,ny+310);
+    ctx.font="700 14px system-ui";ctx.fillStyle="#64748b";
+    ctx.fillText("তদন্ত কমিটি গঠন করা হয়েছে (আবারও)",W/2,ny+338);
+    ctx.fillStyle="#fde047";ctx.font="900 20px system-ui";
+    ctx.fillText("আবার খেলতে Restart চাপো 🔄",W/2,ny+nh+38);
+  }
+  function wrapText(txt,x,y,maxW,lh,maxLines){
+    const words=String(txt).split(" ");let line="",lines=[];
+    for(const w of words){
+      if(ctx.measureText(line+" "+w).width>maxW&&line){lines.push(line);line=w;}
+      else line=line?line+" "+w:w;
+    }
+    if(line)lines.push(line);
+    lines.slice(0,maxLines).forEach((l,i)=>ctx.fillText(l,x,y+i*lh));
+  }
+
   function loop(ts){
-    const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;
+    raf=requestAnimationFrame(loop);
+    if(document.getElementById("page-tool")&&
+       document.getElementById("page-tool").dataset.tool!=="baperrasta")return;
+    const dt=Math.min(0.05,last?(ts-last)/1000:0.016);last=ts;
     if(state!=="pause")update(dt);
     draw();
-    raf=requestAnimationFrame(loop);
   }
-  // ---- wiring ----
-  document.querySelectorAll(".br-area").forEach((b,i)=>{
-    b.onclick=()=>{area=i;store.set("br_area",area);haptic();paintMeta();
-      status(AREAS[area].sign+" এলাকা সিলেক্ট — START চাপো!");};
-  });
+
+  /* ---------- controls ---------- */
   function hold(id,key){
     const el=$(id);if(!el)return;
-    packHold(el,()=>{keys[key]=true;el.classList.add("on");},
-      ()=>{keys[key]=false;el.classList.remove("on");});
+    const on=e=>{e.preventDefault();keys[key]=true;el.classList.add("on");};
+    const off=e=>{keys[key]=false;el.classList.remove("on");};
+    el.addEventListener("pointerdown",on);
+    el.addEventListener("pointerup",off);
+    el.addEventListener("pointerleave",off);
+    el.addEventListener("pointercancel",off);
   }
   hold("brLeft","left");hold("brRight","right");hold("brGas","gas");
   hold("brBrake","brake");hold("brBoost","boost");
-  const hornBtn=$("brHorn");
-  if(hornBtn)hornBtn.onclick=()=>horn(false);
+  const hornEl=$("brHorn");
+  if(hornEl)hornEl.onclick=()=>{
+    hornSound(garage.horn>=2);
+    // horn scares nearby traffic aside
+    ents.forEach(e=>{if(e.z>4&&e.z<34&&Math.abs(e.x-P.x)<4.5&&e.type!=="bus"&&e.type!=="truck")
+      e.x=clamp(e.x+(e.x<P.x?-1:1)*(2+garage.horn),-7.5,7.5);});
+    crowd.forEach(c=>{if(c.z<20)c.x+=(c.x<P.x?-1:1)*2.5;});
+  };
   // drag steer on canvas
   let dragId=null;
   cv.addEventListener("pointerdown",e=>{
-    if(state==="menu"||state==="over"){newRun();return;}
-    dragId=e.pointerId;try{cv.setPointerCapture(e.pointerId);}catch(_){}
+    dragId=e.pointerId;
     const r=cv.getBoundingClientRect();
-    dragX=((e.clientX-r.left)/r.width-.5)*2.3;
+    dragX=clamp(((e.clientX-r.left)/r.width-0.5)*19,-8.6,8.6);
   });
   cv.addEventListener("pointermove",e=>{
-    if(e.pointerId!==dragId)return;
+    if(dragId!==e.pointerId)return;
     const r=cv.getBoundingClientRect();
-    dragX=((e.clientX-r.left)/r.width-.5)*2.3;
+    dragX=clamp(((e.clientX-r.left)/r.width-0.5)*19,-8.6,8.6);
   });
-  const dragEnd=e=>{if(e.pointerId===dragId){dragId=null;dragX=null;}};
-  cv.addEventListener("pointerup",dragEnd);cv.addEventListener("pointercancel",dragEnd);
-  const keyMap={a:"left",arrowleft:"left",d:"right",arrowright:"right",
-    w:"gas",arrowup:"gas",s:"brake",arrowdown:"brake"," ":"boost",shift:"boost"};
-  function kd(e){
-    const k=(e.key||"").toLowerCase();
+  const endDrag=()=>{dragId=null;dragX=null;};
+  cv.addEventListener("pointerup",endDrag);
+  cv.addEventListener("pointercancel",endDrag);
+  const kd=e=>{
     if(document.getElementById("page-tool").dataset.tool!=="baperrasta")return;
-    if(k==="h"){horn(false);return;}
-    if(k==="b"){if(bombCd<=0){bombCd=6;horn(true);}return;}
-    const m=keyMap[k];if(!m)return;
-    e.preventDefault();keys[m]=true;
-  }
-  function ku(e){const m=keyMap[(e.key||"").toLowerCase()];if(m)keys[m]=false;}
-  document.addEventListener("keydown",kd);document.addEventListener("keyup",ku);
-  const startBtn=$("brStart");
-  if(startBtn)startBtn.onclick=()=>{haptic();newRun();};
-  const pauseBtn=$("brPause");
-  if(pauseBtn)pauseBtn.onclick=()=>{
-    if(state==="run"){state="pause";pauseBtn.textContent="▶️ Resume";}
-    else if(state==="pause"){state="run";pauseBtn.textContent="⏸️ Pause";}
+    const k=e.key.toLowerCase();
+    if(k==="a"||k==="arrowleft")keys.left=true;
+    if(k==="d"||k==="arrowright")keys.right=true;
+    if(k==="w"||k==="arrowup")keys.gas=true;
+    if(k==="s"||k==="arrowdown")keys.brake=true;
+    if(k===" "){keys.boost=true;e.preventDefault();}
+    if(k==="h"&&hornEl)hornEl.onclick();
+    if(k==="b"&&bombCd<=0){bombCd=8;hornSound(true);shake=Math.max(shake,5);
+      crowd.forEach(c=>{c.z+=16;c.x+=(c.x<P.x?-1:1)*4;});
+      status("সাউন্ড বোমা! 💥 জনতা ছত্রভঙ্গ");}
   };
-  const restartBtn=$("brRestart");
-  if(restartBtn)restartBtn.onclick=()=>{haptic();newRun();};
-  const muteBtn=$("brMute");
-  if(muteBtn)muteBtn.onclick=()=>{muted=!muted;store.set("br_mute",muted);paintMeta();};
-  const fsBtn=$("brFs"),wrap=$("brWrap");
-  if(fsBtn&&wrap)fsBtn.onclick=()=>{
+  const ku=e=>{
+    const k=e.key.toLowerCase();
+    if(k==="a"||k==="arrowleft")keys.left=false;
+    if(k==="d"||k==="arrowright")keys.right=false;
+    if(k==="w"||k==="arrowup")keys.gas=false;
+    if(k==="s"||k==="arrowdown")keys.brake=false;
+    if(k===" ")keys.boost=false;
+  };
+  document.addEventListener("keydown",kd);
+  document.addEventListener("keyup",ku);
+  document.querySelectorAll(".br-area").forEach((b,i)=>{
+    b.onclick=()=>{area=i;store.set("br_area",area);paintMeta();
+      status(AREAS[area].sign+" এলাকা সিলেক্ট ✔️");tone(660,.08,"sine",.05);};
+  });
+  const startEl=$("brStart"),pauseEl=$("brPause"),restartEl=$("brRestart"),muteEl=$("brMute"),fsEl=$("brFs");
+  if(startEl)startEl.onclick=()=>{newRun();tone(523,.12,"square",.06);setTimeout(()=>tone(784,.16,"square",.06),110);};
+  if(restartEl)restartEl.onclick=()=>newRun();
+  if(pauseEl)pauseEl.onclick=()=>{
+    if(state==="run"){state="pause";status("চা-বিরতি ☕ Pause আবার চাপলে চালিয়ে যান");}
+    else if(state==="pause"){state="run";status("চালিয়ে যান! 🛺");}
+  };
+  if(muteEl)muteEl.onclick=()=>{muted=!muted;store.set("br_mute",muted);paintMeta();};
+  if(fsEl)fsEl.onclick=()=>{
+    const wrap=$("brWrap");
     try{
       if(document.fullscreenElement)document.exitFullscreen();
-      else if(wrap.requestFullscreen)wrap.requestFullscreen();
+      else if(wrap&&wrap.requestFullscreen)wrap.requestFullscreen();
     }catch(e){}
   };
   function buy(kind,cost,apply){
-    if(pocket<cost){status("পকেটে টাকা কম! যাত্রী তুলে ভাড়া কামাও 💸");return;}
-    pocket-=cost;store.set("br_pocket",pocket);apply();
-    store.set("br_garage",garage);coinSound();paintMeta();
+    if(pocket<cost){status("পকেটে টাকা কম! যাত্রী তুলে ভাড়া কামাও 💸");tone(180,.2,"square",.06);return;}
+    pocket-=cost;apply();store.set("br_pocket",pocket);store.set("br_garage",garage);
+    coinSound();paintMeta();
   }
   const gb=$("brGarBattery"),gh=$("brGarHorn"),gp=$("brGarPaint");
-  if(gb)gb.onclick=()=>{if(garage.battery>=3)return;
+  if(gb)gb.onclick=()=>{if(garage.battery>=3){status("Battery MAX 🔋");return;}
     buy("battery",150+garage.battery*150,()=>{garage.battery++;
-      status("Battery Lv "+garage.battery+" — বেশি চার্জ, বেশি তাণ্ডব 🔋");});};
-  if(gh)gh.onclick=()=>{if(garage.horn>=3)return;
+      status("Battery Lv "+garage.battery+" — বেশি রেঞ্জ 🔋");});};
+  if(gh)gh.onclick=()=>{if(garage.horn>=3){status("Horn MAX 📯");return;}
     buy("horn",100+garage.horn*100,()=>{garage.horn++;
       status("Horn Lv "+garage.horn+" — আরও জোরে পিপ পিপ 📯");});};
   if(gp)gp.onclick=()=>buy("paint",60,()=>{garage.paint=(garage.paint+1)%PAINTS.length;
     status("নতুন রং! অটো এখন আরও ঝকঝকে 🎨");});
   // idle menu scene
-  P={x:.35,speed:0,battery:100,battMax:100,loss:0,combo:0,comboT:0,crashes:0,
-     dist:0,time:0,tilt:0,teaUses:0,passenger:null,passWait:9,shakeT:0,overReason:"",headline:""};
-  ents=[];for(let i=0;i<9;i++)spawnEnt(rnd(20,150));
+  P={x:0,speed:0,battery:100,battMax:100,loss:0,combo:0,comboT:0,crashes:0,
+     dist:0,time:0,tilt:0,teaUses:0,passenger:null,passWait:9,overReason:"",headline:""};
+  ents=[];for(let i=0;i<14;i++)spawnEnt(rnd(30,190));
+  pads=[];spawnPad(95);bays=[];spawnBay(160);holes=[];
   paintMeta();
   status("এলাকা বেছে START চাপো — ধাক্কা = জাতীয় ক্ষতি, বাস/ট্রাক থেকে সাবধান!");
   raf=requestAnimationFrame(loop);
