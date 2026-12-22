@@ -2924,7 +2924,7 @@ body.no-motion .st-wrap .st-go.tapped,body.no-motion .st-wrap .st-go.tapped:afte
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V4.80</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V4.90</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -3122,7 +3122,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=480;
+(function(){try{var cur=490;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -17106,8 +17106,9 @@ const PIPED=["https://pipedapi.ducks.party","https://api.piped.private.coffee",
   "https://pipedapi.owo.si","https://piped-api.codespace.cz",
   "https://pipedapi.darkness.services","https://pipedapi.orangenet.cc",
   "https://pipedapi.reallyaweso.me","https://pipedapi.leptons.xyz"];
-const INVIDIOUS=["https://yt.chocolatemoo53.com","https://invidious.tiekoetter.com",
-  "https://inv.nadeko.net","https://invidious.nerdvpn.de","https://invidious.f5.si"];
+const INVIDIOUS=["https://yt.chocolatemoo53.com","https://invidious.f5.si",
+  "https://invidious.tiekoetter.com","https://inv.nadeko.net",
+  "https://invidious.nerdvpn.de"];
 const COBALT=["https://rue-cobalt.xenon.zone","https://api.cobalt.liubquanti.click",
   "https://cobaltapi.kittycat.boo","https://dog.kittycat.boo",
   "https://cobaltapi.squair.xyz","https://lime.clxxped.lol"];
@@ -17125,9 +17126,11 @@ function healthy(list){const now=Date.now();
 function markHost(url,ok){try{const h=new URL(url).origin;
   if(ok)hostHealth.delete(h);else hostHealth.set(h,Date.now()+10*60*1000);}catch(e){}}
 async function fetchT(url,opts,ms){
-  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||8000);
-  try{return await fetch(url,Object.assign({},opts||{},{signal:ctl.signal}));}
-  finally{clearTimeout(tm);}}
+  /* V4.90: keep the abort timer alive after headers arrive so a
+     stalled body (r.json() never resolving) also times out —
+     that stall froze playlist import on "Matching…" forever. */
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),ms||8000);
+  return fetch(url,Object.assign({},opts||{},{signal:ctl.signal}));}
 async function validateRoute(url,name){
   /* proof, not trust: range fetch must return real audio bytes.
      A successful browser fetch also proves CORS, so bass is safe. */
@@ -17580,7 +17583,7 @@ function restoreResume(){
         });}
     else preloadLastSong(cur());
     return true;}catch(e){return false;}}
-let cloudTimer=0,cloudChunks=0,cloudReady=false,cloudBusy=false,cloudAgain=false;
+let cloudTimer=0,cloudChunks=0,cloudReady=false,cloudBusy=false,cloudAgain=false,cloudLoaded=false;
 const cloudOK=()=>!!(ME&&tg&&tg.CloudStorage&&tg.CloudStorage.setItem);
 const slimSong=x=>x&&x.id?{id:x.id,ytId:x.ytId||"",title:x.title||"",artist:x.artist||"",
   album:x.album||"",dur:x.dur||0,img:x.img||"",imgSm:x.imgSm||x.img||"",
@@ -17612,6 +17615,10 @@ function cloudChunksOf(data){
   if(cur)out.push(cur);return out;}
 function cloudSave(attempt){
   if(!cloudOK())return;
+  /* V4.90: a save before the first cloud load finished overwrote
+     the account library with the (empty) local one — imported
+     songs vanished after a host/entry change. Queue instead. */
+  if(!cloudLoaded){cloudAgain=true;return;}
   if(cloudBusy){cloudAgain=true;return;}
   cloudBusy=true;
   try{
@@ -17637,18 +17644,23 @@ function cloudSave(attempt){
           finish();});}));
   }catch(e){cloudBusy=false;}
 }
+function cloudLoadDone(save){
+  cloudLoaded=true;
+  if(save||cloudAgain){cloudAgain=false;cloudSave();}}
 function cloudLoad(){
   if(!cloudOK()||cloudReady)return;cloudReady=true;
+  const retry=()=>setTimeout(()=>{cloudReady=false;cloudLoad();},4000);
   try{tg.CloudStorage.getItem("mmg_lib_meta",(err,raw)=>{
-    if(err||!raw){cloudSave();return;}
-    let meta;try{meta=JSON.parse(raw);}catch(e){cloudSave();return;}
+    if(err){retry();return;}
+    if(!raw){cloudLoadDone(playlists.some(x=>(x.songs||[]).length)||liked.length>0);return;}
+    let meta;try{meta=JSON.parse(raw);}catch(e){cloudLoadDone(false);return;}
     cloudChunks=meta.n||0;
     const keys=[];for(let i=0;i<cloudChunks;i++)keys.push("mmg_lib_"+i);
-    if(!keys.length){cloudSave();return;}
+    if(!keys.length){cloudLoadDone(playlists.some(x=>(x.songs||[]).length)||liked.length>0);return;}
     tg.CloudStorage.getItems(keys,(err2,vals)=>{
-      if(err2||!vals)return;
+      if(err2||!vals){retry();return;}
       let data;try{data=JSON.parse(keys.map(k=>vals[k]||"").join(""));}
-      catch(e){return;}
+      catch(e){cloudLoadDone(false);return;}
       const before=playlists.reduce((n,x)=>n+((x.songs||[]).length),0);
       const union=(a,b)=>{const seen=new Set(a.map(x=>x.id));
         return a.concat((b||[]).filter(x=>x&&x.id&&!seen.has(x.id)));};
@@ -17683,7 +17695,7 @@ function cloudLoad(){
       else if(view==="library")renderLibrary("imported");
       if(playlists.reduce((n,x)=>n+((x.songs||[]).length),0)>before)
         toast("Library restored from your Telegram account");
-      cloudSave();
+      cloudLoadDone(true);
     });
   });}catch(e){}
 }
@@ -17712,7 +17724,7 @@ function normPiped(r){
     source:"YouTube Music"};
 }
 async function pipedSearch(base,q){
-  const r=await fetchT(base+"/search?q="+encodeURIComponent(q)+"&filter=music_songs",{},8000);
+  const r=await fetchT(base+"/search?q="+encodeURIComponent(q)+"&filter=music_songs",{},6000);
   if(!r.ok){markHost(base,false);throw new Error("piped search "+r.status);}
   const d=await r.json();
   const list=((d||{}).items||[]).map(normPiped).filter(Boolean)
@@ -17720,7 +17732,7 @@ async function pipedSearch(base,q){
   if(!list.length)throw new Error("piped empty");
   markHost(base,true);return list;}
 async function ytmSearch(q){
-  const r=await fetchT(YTM+"/search?q="+encodeURIComponent(q)+"&type=songs",{},9000);
+  const r=await fetchT(YTM+"/search?q="+encodeURIComponent(q)+"&type=songs",{},7000);
   if(!r.ok)throw new Error("ytm "+r.status);
   const d=await r.json();
   const list=((d||{}).results||[]).filter(x=>x.videoId).map(normYTM)
@@ -17728,7 +17740,7 @@ async function ytmSearch(q){
   if(!list.length)throw new Error("ytm empty");
   return list;}
 async function veromeSearch(q){
-  const r=await fetchT(VEROME+"/api/search?q="+encodeURIComponent(q)+"&filter=songs",{},9000);
+  const r=await fetchT(VEROME+"/api/search?q="+encodeURIComponent(q)+"&filter=songs",{},7000);
   if(!r.ok)throw new Error("verome "+r.status);
   const d=await r.json(),rows=[];
   (function walk(v){if(!v||rows.length>40)return;
@@ -17746,13 +17758,54 @@ async function veromeSearch(q){
   const list=rows.filter(x=>x.dur>40&&x.dur<900);
   if(!list.length)throw new Error("verome empty");
   return list;}
+async function invidiousSearch(base,q){
+  /* V4.90: Piped/YTM search were returning 500s (0/1018 matched);
+     Invidious search verified live with CORS — new primary. */
+  const r=await fetchT(base+"/api/v1/search?q="+encodeURIComponent(q)+"&type=video",{},8000);
+  if(!r.ok){markHost(base,false);throw new Error("inv search "+r.status);}
+  const d=await r.json();
+  const list=(Array.isArray(d)?d:[]).filter(x=>x&&x.type==="video"&&x.videoId)
+    .map(x=>{const th=x.videoThumbnails||[];
+      const img=th.length?th[th.length-1].url:"";
+      return{id:"yt"+x.videoId,ytId:x.videoId,title:dec(x.title||"Unknown"),
+        artist:dec(x.author||"Unknown artist"),album:"",
+        dur:+x.lengthSeconds||0,img:img.replace(/=w\d+-h\d+/,"=w500-h500"),
+        imgSm:img,url:"",url160:"",url96:"",lang:"",year:"",
+        plays:+x.viewCount||0,source:"YouTube Music"};})
+    .filter(x=>x.dur>40&&x.dur<900);
+  if(!list.length)throw new Error("inv empty");
+  markHost(base,true);return list;}
+let impMatchRot=0;
+async function matchOneTrack(item){
+  /* V4.90 bulk import: ONE provider per try, rotating healthy
+     hosts — the old path raced 6 endpoints per track, so a
+     1,018-track list fired ~6,000 requests, got rate-limited
+     and matched 0. Query cleaned of "|" separators first, then
+     a title-only retry for stubborn lines. */
+  const clean=String(item||"").replace(/\s*\|\s*/g," ")
+    .replace(/\s+-\s+/g," ").replace(/\b(4k|hd|official video|full song)\b/gi," ")
+    .replace(/\s+/g," ").trim();
+  const titleOnly=String(item||"").split("|")[0].split(" - ")[0].trim();
+  const queries=[clean];
+  if(titleOnly&&titleOnly.toLowerCase()!==clean.toLowerCase())queries.push(titleOnly);
+  for(const q of queries){
+    const inv=healthy(INVIDIOUS),piped=healthy(PIPED),rot=impMatchRot++;
+    const tries=[()=>invidiousSearch(inv[rot%Math.min(2,inv.length)],q),
+      ()=>pipedSearch(piped[rot%Math.min(4,piped.length)],q),
+      ()=>invidiousSearch(inv[(rot+1)%Math.min(3,inv.length)],q),
+      ()=>Promise.any([ytmSearch(q),veromeSearch(q)])];
+    for(const t of tries){
+      try{const list=await t();if(list&&list.length)return list[0];}catch(e){}}}
+  return null;}
 async function fetchSongs(q,limit,lang,noCache){
   /* catalog from scratch: Piped music_songs (full YouTube Music
      catalog) races YTM + Verome; first healthy source wins */
   const key="mmg2|"+q.toLowerCase();
   try{
     const piped=healthy(PIPED);
+    const inv=healthy(INVIDIOUS);
     const list=await Promise.any([
+      ...inv.slice(0,2).map(b=>invidiousSearch(b,q)),
       ...piped.slice(0,4).map(b=>pipedSearch(b,q)),
       ytmSearch(q),veromeSearch(q)]);
     const seen=new Set(),uniq=list.filter(x=>!seen.has(x.id)&&seen.add(x.id));
@@ -19041,45 +19094,78 @@ async function previewImport(){
   const parsed=parseImport(raw);
   const out=$("mgImportOut");
   if(!parsed.items.length){out.innerHTML='<p class="mg-empty">Add at least one track first </p>';return;}
-  out.innerHTML='<p class="mg-empty">Matching '+parsed.items.length+' tracks…</p>';
-  const seen=new Set(),matched=[],missing=[],dupes=[];let doneN=0;
-  const results=new Array(parsed.items.length);
-  /* chunked matching: 60-track batches, progress once per batch —
-     2000+ track lists stay smooth on phone */
-  for(let base=0;base<parsed.items.length;base+=60){
-    const batch=parsed.items.slice(base,base+60);let cursor=0;
-    await Promise.all(Array.from({length:Math.min(6,batch.length)},async()=>{
-      while(cursor<batch.length){const j=cursor++;
-        try{results[base+j]=(await fetchSongs(batch[j].replace(/\s+-\s+/g," "),5,"",true))[0]||null;}
-        catch(e){results[base+j]=null;}}}));
-    doneN+=batch.length;
-    out.innerHTML='<p class="mg-empty">Matching '+doneN+' / '+parsed.items.length+' tracks…</p>';}
-  parsed.items.forEach((item,i)=>{const hit=results[i];
-    if(!hit){missing.push(item);return;}
-    if(seen.has(hit.id)){dupes.push(item);return;}
-    seen.add(hit.id);matched.push(hit);});
-  let savedPl=null,addedN=0;
-  if(matched.length){
-    savedPl=playlists.find(x=>isImportedPl(x)&&x.name.toLowerCase()===parsed.name.toLowerCase());
-    if(!savedPl){savedPl={name:parsed.name,songs:[],imported:true,importedAt:Date.now()};
-      playlists.push(savedPl);}
-    const have=new Set(savedPl.songs.map(x=>x.id));
-    matched.forEach(x=>{if(!have.has(x.id)){savedPl.songs.push(slimSong(x));addedN++;}});
-    savedPl.imported=true;
-    const delSet=new Set(deletedIds);
-    savedPl.songs=savedPl.songs.filter(x=>!delSet.has(x.id)||matched.some(m=>m.id===x.id));
-    deletedIds=deletedIds.filter(id=>!matched.some(m=>m.id===id));
-    const ok=saveAll();clearTimeout(cloudTimer);cloudSave();
-    toast(ok?" Saved "+savedPl.songs.length+" songs in  Imported":" Imported — syncing to your Telegram account ");}
+  /* V4.90: dedupe input, skip songs already imported, match with
+     live progress, save incrementally — closing the app or a
+     provider outage mid-import no longer loses everything. */
+  const normKey=x=>String(x||"").toLowerCase()
+    .replace(/[^a-z0-9\u0980-\u09ff]+/g," ").trim();
+  const seenInput=new Set(),items=[];
+  parsed.items.forEach(it=>{const k=normKey(it);
+    if(k&&!seenInput.has(k)){seenInput.add(k);items.push(it);}});
+  const haveTitles=importedSongs().map(x=>normKey(x.title)).filter(t=>t.length>3);
+  const already=[],todo=[];
+  items.forEach(it=>{const first=normKey(String(it).split("|")[0].split(" - ")[0]);
+    if(first.length>3&&haveTitles.some(t=>t===first||t.startsWith(first+" ")||first.startsWith(t+" ")))
+      already.push(it);else todo.push(it);});
+  let savedPl=playlists.find(x=>isImportedPl(x)&&x.name.toLowerCase()===parsed.name.toLowerCase());
+  if(!savedPl){savedPl={name:parsed.name,songs:[],imported:true,importedAt:Date.now()};
+    playlists.push(savedPl);}
+  const haveIds=new Set(savedPl.songs.map(x=>x.id));
+  const matched=[],missing=[],dupes=[];let doneN=0,addedN=0,cancelled=false;
+  const runId=(window._mgImpRun=(window._mgImpRun||0)+1);
+  const t0=Date.now();let lastPaint=0,lastSaveN=0;
+  out.innerHTML='<p class="mg-empty" id="mgImpProg">Matching 0 / '+todo.length+' tracks…</p>'
+   +'<button class="mg-playbtn" id="mgImpCancel" type="button" style="width:100%">Cancel import</button>';
+  const prog=$("mgImpProg"),cancelBtn=$("mgImpCancel");
+  if(cancelBtn)cancelBtn.onclick=()=>{cancelled=true;
+    if(prog)prog.textContent="Cancelling — saving matched songs…";};
+  const paint=force=>{
+    const now=Date.now();if(!force&&now-lastPaint<200)return;lastPaint=now;
+    if(!prog||!document.body.contains(prog))return;
+    const eta=doneN>2?Math.max(0,Math.round((now-t0)/doneN*(todo.length-doneN)/1000)):0;
+    prog.textContent="Matching "+doneN+" / "+todo.length+" tracks · "
+      +matched.length+" matched"+(already.length?" · "+already.length+" already imported":"")
+      +(eta?" · ~"+(eta>=60?Math.floor(eta/60)+"m "+(eta%60)+"s":eta+"s")+" left":"")+"…";};
+  const saveProgress=final=>{
+    if(addedN===lastSaveN&&!final)return;lastSaveN=addedN;
+    saveAll();
+    if(final||addedN%100<25){clearTimeout(cloudTimer);cloudSave();}};
+  let cursor=0;
+  await Promise.all(Array.from({length:Math.min(8,todo.length||1)},async()=>{
+    while(cursor<todo.length){
+      if(cancelled||runId!==window._mgImpRun)return;
+      const item=todo[cursor++];
+      let hit=null;
+      try{hit=await matchOneTrack(item);}catch(e){}
+      doneN++;
+      if(!hit)missing.push(item);
+      else if(haveIds.has(hit.id))dupes.push(item);
+      else{haveIds.add(hit.id);matched.push(hit);
+        savedPl.songs.push(slimSong(hit));addedN++;
+        if(addedN%25===0)saveProgress(false);}
+      paint(false);}}));
+  savedPl.imported=true;
+  const matchedIds=new Set(matched.map(m=>m.id));
+  deletedIds=deletedIds.filter(id=>!matchedIds.has(id));
+  if(!savedPl.songs.length)playlists=playlists.filter(x=>x!==savedPl);
+  saveProgress(true);
+  if(matched.length)toast(" Saved "+savedPl.songs.length+" songs in  Imported");
+  const total=savedPl.songs.length;
   out.innerHTML='<div class="mg-sec"><h3>'+esc(parsed.name)+'</h3></div>'
-   +(matched.length?'<button class="mg-playbtn" id="mgImportSave" type="button" style="width:100%">'+svg.check+'Saved · View '+savedPl.songs.length+' songs in  Imported</button>':"")
-   +'<p class="mg-syncnote">'+svg.check+matched.length+' matched · '+svg.warn+missing.length+' unavailable · '+dupes.length+' duplicates skipped</p>'
-   +(missing.length?'<p class="mg-syncnote">Unavailable: '+esc(missing.slice(0,20).join(", "))+(missing.length>20?" … +"+(missing.length-20)+" more":"")+'</p>':"")
+   +(total?'<button class="mg-playbtn" id="mgImportSave" type="button" style="width:100%">'+svg.check+'Saved · View '+total+' songs in  Imported</button>':"")
+   +'<p class="mg-syncnote">'+svg.check+matched.length+' matched'
+   +(already.length?' · '+already.length+' already imported':"")
+   +' · '+svg.warn+missing.length+' unavailable · '+dupes.length+' duplicates skipped'
+   +(cancelled?' · cancelled — matched songs are saved, tap Preview again to continue':"")+'</p>'
+   +(missing.length?'<button class="mg-playbtn" id="mgImportRetry" type="button" style="width:100%">Retry '+missing.length+' unavailable</button>'
+     +'<p class="mg-syncnote">Unavailable: '+esc(missing.slice(0,20).join(", "))+(missing.length>20?" … +"+(missing.length-20)+" more":"")+'</p>':"")
    +matched.slice(0,100).map((s,i)=>rowHTML(s,i,false,true)).join("")
    +(matched.length>100?'<p class="mg-syncnote">… +'+(matched.length-100)+' more songs saved in the playlist </p>':"");
   bindRows(matched.slice(0,100),out);
   const save=$("mgImportSave");
   if(save)save.onclick=()=>renderImported(importedPlaylists().indexOf(savedPl));
+  const retry=$("mgImportRetry");
+  if(retry)retry.onclick=previewImport;
 }
 function exportLibrary(){
   const data={app:"Mars Music Galaxy",version:2,exported:new Date().toISOString(),
