@@ -2650,6 +2650,77 @@ button.st-host{width:100%;text-align:left;cursor:pointer;font:inherit;color:inhe
 .st-pill.unsure{background:rgba(251,191,36,.16);color:#fcd34d}
 .st-pill.wait{background:rgba(148,163,184,.16);color:#cbd5e1}
 @media (max-width:360px){.st-seg button{font-size:11.5px}.st-host,.st-ghead{grid-template-columns:44px minmax(0,1fr) 78px;gap:10px}.st-hic,.st-gic{width:44px;height:44px}}
+/* ===== V3.70 Speed Test — iOS Glass only in this tool, blinking off =====
+   Scope: every selector is under .st-wrap, so Music/Utilities/Books themes
+   and every other tool stay exactly as they were. No pulse, no spin, no
+   entrance replay: BDIX/games/host lists re-render on each result, and the
+   old stIn/stPulse/stSpin/stFlow animations restarted there = visible blink.
+   Replacement motion is slow and continuous: a gentle sheen drift on the
+   card, a soft GO float, spring needle/arc, and width-eased bars. */
+.st-wrap{--st-a:#0057b8;--st-b:#5856d6;--st-c:#af52de;color:#0b1220;position:relative;border-radius:34px;padding:16px 12px 14px;background:linear-gradient(165deg,rgba(255,255,255,.94),rgba(232,242,255,.90) 55%,rgba(243,238,255,.92));border:1px solid rgba(255,255,255,.85);box-shadow:0 24px 60px rgba(31,58,104,.28),inset 0 1px 0 #fff;backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5)}
+.st-wrap .st-seg{background:rgba(118,118,128,.14);border:1px solid rgba(11,18,32,.06);box-shadow:inset 0 1px 3px rgba(11,18,32,.08)}
+.st-wrap .st-seg button{color:#334155;animation:none}
+.st-wrap .st-seg button.on{background:#fff;color:#0b1220;box-shadow:0 3px 10px rgba(11,18,32,.18),0 1px 2px rgba(11,18,32,.12);animation:none}
+.st-wrap .st-card{background:linear-gradient(165deg,rgba(255,255,255,.78),rgba(255,255,255,.55));border:1px solid rgba(255,255,255,.9);box-shadow:0 16px 40px rgba(31,58,104,.16),inset 0 1px 0 #fff;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+.st-wrap .st-card:before{inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);opacity:.35;animation:stSheen 9s ease-in-out infinite alternate}
+@keyframes stSheen{from{transform:translateX(-55%)}to{transform:translateX(55%)}}
+.st-wrap .st-phase{color:#0057b8}
+.st-wrap .st-track{stroke:rgba(11,18,32,.10)}
+.st-wrap .st-arc{filter:none}
+.st-wrap #stGrad stop:nth-child(1){stop-color:#007aff}
+.st-wrap #stGrad stop:nth-child(2){stop-color:#5856d6}
+.st-wrap #stGrad stop:nth-child(3){stop-color:#af52de}
+.st-wrap .st-tick{stroke:rgba(11,18,32,.32)}
+.st-wrap .st-needle path{fill:#0b1220}
+.st-wrap .st-gauge circle{fill:#fff;stroke:#0057b8}
+.st-wrap .st-ring{display:none;animation:none!important}
+.st-wrap .st-num{background:linear-gradient(120deg,#0b1220,#0057b8 58%,#5856d6);-webkit-background-clip:text;background-clip:text}
+.st-wrap .st-unit{color:#0057b8}
+.st-wrap .st-verdict{color:#334155}
+.st-wrap .st-go{background:radial-gradient(circle at 32% 26%,#5eb1ff,#0057b8 62%,#003d82);color:#fff;border:1px solid rgba(255,255,255,.75);box-shadow:0 16px 36px rgba(0,87,184,.38),inset 0 2px 8px rgba(255,255,255,.55);animation:stFloat 3.6s ease-in-out infinite alternate}
+@keyframes stFloat{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.st-wrap .st-go:active{transform:scale(.94);animation:none}
+.st-wrap .st-unitseg{background:rgba(118,118,128,.14);border:1px solid rgba(11,18,32,.06)}
+.st-wrap .st-unitseg button{color:#334155}
+.st-wrap .st-unitseg button.on{background:#fff;color:#0b1220;box-shadow:0 3px 10px rgba(11,18,32,.18)}
+.st-wrap .st-stat{background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 22px rgba(31,58,104,.10)}
+.st-wrap .st-stat.live{border-color:rgba(0,87,184,.55)}
+.st-wrap .st-stat small{color:#44546e}
+.st-wrap .st-stat b{color:#0b1220}
+.st-wrap .st-stat b span{color:#0057b8}
+.st-wrap .st-stat .alt{color:#44546e}
+.st-wrap .st-details{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9)}
+.st-wrap .st-drow{border-bottom:1px solid rgba(11,18,32,.08)}
+.st-wrap .st-drow span{color:#44546e}
+.st-wrap .st-drow b{color:#0b1220}
+.st-wrap .st-meta,.st-wrap .st-summary{color:#334155}
+.st-wrap .st-note{color:#44546e}
+.st-wrap .st-host,.st-wrap .st-game{background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 26px rgba(31,58,104,.10);animation:none;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s}
+.st-wrap button.st-host:active{transform:scale(.985)}
+.st-wrap .st-hmain b{color:#0b1220}
+.st-wrap .st-hmain small{color:#44546e}
+.st-wrap .st-hms b{color:#0b1220}
+.st-wrap .st-hms small{color:#0057b8}
+.st-wrap .st-hms .mbps{color:#0057b8}
+.st-wrap .st-bar{background:rgba(11,18,32,.10)}
+.st-wrap .st-bar i{background:linear-gradient(90deg,#0a7a42,#007aff,#5856d6)}
+.st-wrap .st-dot{background:#8a97a8}
+.st-wrap .st-dot.ok{background:#0a7a42;box-shadow:none}
+.st-wrap .st-dot.bad{background:#c81e3a;box-shadow:none}
+.st-wrap .st-input{background:rgba(255,255,255,.82);border:1px solid rgba(11,18,32,.10);color:#0b1220}
+.st-wrap .st-input::placeholder{color:#5b6b82}
+.st-wrap .st-chips button{background:rgba(255,255,255,.68);border:1px solid rgba(11,18,32,.10);color:#334155}
+.st-wrap .st-chips button.on{background:#0057b8;color:#fff;border-color:transparent}
+.st-wrap .st-region{background:rgba(255,255,255,.62);color:#334155}
+.st-wrap .st-region b{color:#0b1220}
+.st-wrap .st-region.best{outline:1px solid rgba(10,122,66,.55);background:rgba(220,245,230,.75)}
+.st-wrap .st-pill.work{background:#dcf5e6;color:#075e2e}
+.st-wrap .st-pill.unsure{background:#fff1cc;color:#7a4d00}
+.st-wrap .st-pill.wait{background:#e8edf5;color:#334155}
+.st-wrap .big-btn{background:linear-gradient(135deg,#007aff,#0057b8);color:#fff;border:0;box-shadow:0 12px 28px rgba(0,87,184,.32)}
+.st-wrap .ghost-btn{background:rgba(255,255,255,.72);color:#0057b8;border:1px solid rgba(0,87,184,.28)}
+@media (prefers-reduced-motion:reduce){.st-wrap .st-card:before,.st-wrap .st-go{animation:none!important}}
+body.no-motion .st-wrap .st-card:before,body.no-motion .st-wrap .st-go{animation:none!important}
 </style>
 <link rel="preconnect" href="https://archive.org" crossorigin><link rel="dns-prefetch" href="https://archive.org"></head>
 <body>
@@ -2662,7 +2733,7 @@ button.st-host{width:100%;text-align:left;cursor:pointer;font:inherit;color:inhe
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V3.60</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V3.70</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -2860,7 +2931,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=360;
+(function(){try{var cur=370;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -4639,8 +4710,8 @@ speedtest:t=>P("Speed Test",`
       <div class="st-card">
         <div class="st-phase" id="stGamePhase">Popular games ping</div>
         <div class="st-summary" id="stGameSummary">PUBG Mobile, Free Fire, Valorant, CS2 &amp; more — best region for your connection.</div>
+        <button class="big-btn" id="stGameGo" type="button" style="margin-top:14px">Test games ping</button>
         <div id="stGameList"></div>
-        <button class="big-btn" id="stGameGo" type="button" style="margin-top:16px">Test games ping</button>
         <p class="st-note">Region ping estimate from your phone to the nearest cloud hub of each game's server city (Mumbai, Singapore, Jakarta, Hong Kong, Tokyo, UAE) — in-game ping can differ a little.</p>
       </div>
     </div>
@@ -4648,6 +4719,7 @@ speedtest:t=>P("Speed Test",`
       <div class="st-card">
         <div class="st-phase" id="stBdixPhase">BDIX support tester</div>
         <div class="st-summary" id="stBdixSummary">Check which BDIX file, web &amp; TV servers your ISP can reach.</div>
+        <button class="big-btn" id="stBdixGo" type="button" style="margin-top:14px">Test BDIX servers</button>
         <input class="st-input" id="stBdixSearch" type="search" placeholder="Search BDIX server…" autocomplete="off">
         <div class="st-chips" id="stBdixFilters">
           <button type="button" data-f="all" class="on">All</button>
@@ -4655,15 +4727,14 @@ speedtest:t=>P("Speed Test",`
           <button type="button" data-f="unsure">Unsure</button>
         </div>
         <div id="stBdixList"></div>
-        <button class="big-btn" id="stBdixGo" type="button" style="margin-top:16px">Test BDIX servers</button>
         <p class="st-note">Working = your connection reached the server. Unsure = browser check blocked (many BDIX servers are FTP/HTTP only) — tap a server to open it manually. Reachability check, not BDIX download speed.</p>
       </div>
     </div>
     <div id="stHosts" style="display:none">
       <div class="st-card">
         <div class="st-phase" id="stHostPhase">Bot host latency</div>
+        <button class="big-btn" id="stHostGo" type="button" style="margin-top:14px">Test host servers</button>
         <div id="stHostList"></div>
-        <button class="big-btn" id="stHostGo" type="button" style="margin-top:16px">Test host servers</button>
         <p class="st-note">Ping (ms) + download response speed (MB/s) from your phone to each host — lower ms and higher MB/s is faster. This checks reachability &amp; response, not the host's own bandwidth.</p>
       </div>
     </div>
