@@ -2739,6 +2739,39 @@ body.no-motion .st-wrap .st-card:before,body.no-motion .st-wrap .st-go{animation
 .st-wrap .st-hist-meta{margin-top:9px;color:#44546e;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-wrap .st-hist-empty{text-align:center;color:#44546e;font-weight:700;line-height:1.6;padding:26px 10px 8px}
 @media (max-width:360px){.st-wrap .st-seg button{font-size:10.5px}}
+/* ===== V4.00 Speed Test — number separate below gauge, all middle-aligned, GO tap animation =====
+   The readout is no longer overlaid inside the meter: the gauge box is cropped
+   to the arc (260/196) and .st-center flows underneath it, dead centre, so the
+   needle/hub can never cross the number. Phase/unit/GO letter-spacing gets a
+   matching text-indent so tracked-out text is optically centred, not shifted. */
+.st-wrap .st-card{text-align:center}
+.st-wrap .st-phase{text-align:center;text-indent:.16em}
+.st-wrap .st-gauge{width:min(272px,78vw);margin:2px auto 0;aspect-ratio:260/196}
+.st-wrap .st-gauge svg{display:block;width:100%;height:auto;margin:0 auto}
+.st-wrap .st-center{position:relative;inset:auto;transform:none;padding:0;margin:4px auto 0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.st-wrap .st-num{width:100%;text-align:center;min-height:0;line-height:1.05}
+.st-wrap .st-unit{width:100%;text-align:center;text-indent:.22em;margin-top:4px}
+.st-wrap .st-verdict{width:100%;max-width:none;text-align:center;margin:7px auto 0}
+.st-wrap .st-go{margin:18px auto 2px;text-indent:.08em}
+.st-wrap .st-unitrow{justify-content:center}
+.st-wrap .st-stat{text-align:center}
+.st-wrap .st-stat small{text-align:center}
+.st-wrap .st-stat b{justify-content:center;text-align:center}
+.st-wrap .st-stat .alt{text-align:center}
+.st-wrap .st-drow{grid-template-columns:1fr;gap:2px;text-align:center}
+.st-wrap .st-drow span,.st-wrap .st-drow b{text-align:center}
+.st-wrap .st-meta,.st-wrap .st-note,.st-wrap .st-summary{text-align:center}
+.st-wrap .st-actions{justify-content:center}
+/* GO click: spring squash-and-pop + one soft expanding ring, then float resumes.
+   Class is added before the button disables, so the tap is always seen. */
+.st-wrap .st-go{overflow:visible}
+.st-wrap .st-go:after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(0,122,255,.55);opacity:0;pointer-events:none}
+.st-wrap .st-go.tapped{animation:stGoTap .55s cubic-bezier(.34,1.56,.64,1);filter:none}
+.st-wrap .st-go.tapped:after{animation:stGoRing .55s cubic-bezier(.22,1,.36,1)}
+@keyframes stGoTap{0%{transform:scale(1)}35%{transform:scale(.87)}65%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes stGoRing{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.st-wrap .st-go.tapped,.st-wrap .st-go.tapped:after{animation:none!important}}
+body.no-motion .st-wrap .st-go.tapped,body.no-motion .st-wrap .st-go.tapped:after{animation:none!important}
 </style>
 <link rel="preconnect" href="https://archive.org" crossorigin><link rel="dns-prefetch" href="https://archive.org"></head>
 <body>
@@ -2751,7 +2784,7 @@ body.no-motion .st-wrap .st-card:before,body.no-motion .st-wrap .st-go{animation
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V3.90</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V4.00</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -2949,7 +2982,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=390;
+(function(){try{var cur=400;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -4704,9 +4737,9 @@ speedtest:t=>P("Speed Test",`
             <g class="st-needle" id="stNeedle"><path d="M130 64 L134.5 130 L125.5 130 Z" fill="#fff"/></g>
             <circle cx="130" cy="130" r="9" fill="#0b1b33" stroke="#67e8f9" stroke-width="3"/>
           </svg>
-          <div class="st-center"><div class="st-num" id="stNum">0</div><div class="st-unit" id="stUnit">MBPS</div>
-          <div class="st-verdict" id="stVerdict">Tap GO — smooth &amp; accurate</div></div>
         </div>
+        <div class="st-center"><div class="st-num" id="stNum">0</div><div class="st-unit" id="stUnit">MBPS</div>
+        <div class="st-verdict" id="stVerdict">Tap GO — smooth &amp; accurate</div></div>
         <button class="st-go" id="stGo" type="button">GO</button>
         <div class="st-unitrow"><div class="st-unitseg" role="group" aria-label="Speed unit">
           <button type="button" id="stUnitMbps">Mbps</button>
@@ -6173,7 +6206,9 @@ function initSpeedTest(){
   $("stGo").onclick=async()=>{
     if(running)return;running=true;haptic();
     abort=new AbortController();
-    const go=$("stGo");go.disabled=true;go.textContent="···";
+    const go=$("stGo");go.classList.remove("tapped");void go.offsetWidth;go.classList.add("tapped");
+    setTimeout(()=>go.classList.remove("tapped"),600);
+    go.disabled=true;go.textContent="···";
     $("stCard").classList.add("st-running");$("stCopy").style.display="none";
     let meta="";
     try{
