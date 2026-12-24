@@ -401,7 +401,7 @@
   .rich-ed .spoiler{background:var(--muted);color:transparent;border-radius:5px;padding:0 4px}
   .rich-prev{background:var(--card2);border:1px dashed var(--line);border-radius:14px;
     padding:14px;margin-top:12px;font-size:15px;line-height:1.55;word-break:break-word}
-  .rich-prev:empty::before{content:"Preview — Telegram-এ এমন দেখাবে";color:var(--muted)}
+  .rich-prev:empty::before{content:"Preview — how it looks in Telegram";color:var(--muted)}
   .rich-prev blockquote{border-left:3px solid var(--accent);padding-left:10px;margin:6px 0}
   .rich-prev code{background:rgba(127,127,127,.25);border-radius:6px;padding:1px 5px}
   .rich-prev .spoiler{background:var(--muted);color:transparent;border-radius:5px;padding:0 4px}
@@ -3026,7 +3026,7 @@ html[data-orient="landscape"][data-short="1"] .tool-hero{
  <div class="mg-wrap">
   <div class="mg-top">
     <div class="mg-logo mg-fire" aria-hidden="true"><svg class="mg-flame" viewBox="0 0 64 64" aria-hidden="true"><path class="gf-outer" d="M34 2c2 14 18 20 18 36a20 20 0 0 1-40 0c0-10 6-16 10-24 2 6 5 9 9 11-1-9 0-17 3-23z"/><path class="gf-mid" d="M33 14c1.5 9 12 13.5 12 24a13.5 13.5 0 0 1-27 0c0-7 4-11 7-16 1.4 4 3.4 6 6 7.4-.7-6-.2-11.4 2-15.4z"/><path class="gf-inner" d="M32 28c4.6 4.4 8 8.4 8 13.6a8.4 8.4 0 0 1-16.8 0C23.2 36 27.4 32.4 32 28z"/><path class="gf-core" d="M32 38c2.6 2.6 4.4 5 4.4 8a4.6 4.6 0 0 1-9.2 0c0-3 2.2-5.4 4.8-8z"/><circle class="gf-ember ge1" cx="24" cy="26" r="2.1"/><circle class="gf-ember ge2" cx="40" cy="22" r="1.7"/><circle class="gf-ember ge3" cx="32" cy="16" r="1.4"/></svg></div>
-    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V5.60</span></small></div>
+    <div class="mg-titlewrap"><h1 class="mg-title" aria-label="Mars Music Galaxy"><span data-t="Mars">Mars</span> <span data-t="Music">Music</span> <span data-t="Galaxy">Galaxy</span></h1><small>MMG · PREMIUM · <span class="mg-ver">V6.10</span></small></div>
     <button class="mg-ava" id="mgAva" type="button" aria-label="Your music profile">M</button>
   </div>
   <div class="mg-search" role="search">
@@ -3224,7 +3224,7 @@ if(tg){tg.ready();tg.expand();}
    so its ?v= bucket goes stale and Telegram serves the cached old Mini App
    (V196 nav cut). Self-check version.json (no-store); if newer, reload once
    with a fresh v, keeping the identity token. Bump version.json every edit. */
-(function(){try{var cur=560;
+(function(){try{var cur=610;
  var seen=sessionStorage.getItem("marsVer");
  if(seen===String(cur))return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"})
@@ -3324,7 +3324,7 @@ function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"
 
 const T=[
 ["ai","AI Chat","🤖","#14b8a6,#0f766e","AI tools","ai","ai","⚡ 10,000+ verified instant answers, live web search for fresh news, and memory that recognises you. Bangladesh-first, Bangla or English.",["/ai latest AI news","/aipro <question>"]],
-["imagine","AI Image","🎨","#ec4899,#7c3aed","AI tools","imagine","imagine","Describe anything and AI draws it — photo, anime, art or logo. Best quality automatic in the bot. Bangla prompt-ও চলবে।",["/imagine a red Mars over Dhaka","/imagine --photo Dhaka street sunset"]],
+["imagine","AI Image","🎨","#ec4899,#7c3aed","AI tools","imagine","imagine","Describe anything and AI draws it — photo, anime, art or logo. Best quality automatic in the bot. ",["/imagine a red Mars over Dhaka","/imagine --photo Dhaka street sunset"]],
 ["ocr","Image to Text","🔤","#3b82f6,#1d4ed8","AI tools","ocr","ocr","Extract printed or handwritten text from a photo or screenshot using OCR. Bangla + English.",["/ocr","/ocr ben"]],
 ["speech","Speech to Text","🎙️","#a855f7,#6b21a8","AI tools","ai","speech","Turn voice messages and audio into text. Send a voice note in the bot — Bangla works too.",["Send a voice message in the bot"]],
 ["translator","Translator","🌍","#22c55e,#15803d","AI tools","ai","translator","Translate text between Bangla, English and more — right here in the app. /tr in the bot for long text.",["/tr bn Hello","/tr en <text>"]],
@@ -3346,13 +3346,13 @@ const T=[
 ["mfs","bKash / Nagad","💸","#e2136e,#9d174d","Crypto & money","mfs","generic","Cash-out charge calculator for bKash, Nagad and Rocket.",["/bkash 28000","/nagad 5000"]],
 ["zakat","Zakat","🕌","#059669,#064e3b","Crypto & money","zakat","generic","Zakat calculator with live BAJUS gold/silver rates (22K/21K/18K/traditional), Nisab check, assets + debts.",["/zakat"]],
 ["law","BD Law","⚖️","#16a34a,#14532d","Study & Law","law","generic","Every law of Bangladesh, section by section — official text arrives in your bot chat, in the language you pick.",["/law pc 302","/law const 102","/law search labour"]],
-["education","Pronunciation","🔊","#818cf8,#4338ca","Study & Law","education","generic","Full dictionary: Bangla meaning, pronunciation, examples, synonyms — English or বাংলা word.",["/pron <word>"]],
-["story","Bengali Story","📖","#a855f7,#6b21a8","Study & Law","story","generic","Classic Bengali গল্প / উপন্যাস as free PDFs — 113 authors.",["/story","/story Gora"]],
+["education","Pronunciation","🔊","#818cf8,#4338ca","Study & Law","education","generic","Full dictionary: Bangla meaning, pronunciation, examples, synonyms — English or Bangla word.",["/pron <word>"]],
+["story","Bengali Story","📖","#a855f7,#6b21a8","Study & Law","story","generic","Classic Bengali stories / novels as free PDFs — 113 authors.",["/story","/story Gora"]],
 ["sports","Live Sports","⚽","#22c55e,#15803d","Life","sports","generic","Football, cricket & WWE live scores, fixtures and results in Bangladesh time. 🔔 Subscribe to a match — alerts arrive in your bot chat.",["/sports","/live","/matchalerts on"]],
 ["weather","Weather","🌦️","#38bdf8,#0369a1","Life","weather","generic","Complete weather: hourly, 7 & 15-day forecast, AQI, sunrise — subscribe for alerts.",["/weather","/weather Chittagong"]],
 ["prayer","Prayer Times","🕋","#10b981,#065f46","Life","prayer","generic","Prayer times with live countdown, Hijri date, change location + Dhikr counter. Bot: /prayer",["/prayer"]],
 ["reminders","Reminders","⏰","#fb923c,#c2410c","Life","reminders","generic","Voice or text reminders and tasks that ping you on time.",["/remind 8pm Call Rahim","/tasks"]],
-["time","World Time","🕐","#7dd3fc,#075985","Life","time","generic","সব দেশের live time — flag emoji, search, favorites pin, Dhaka থেকে difference.",["/time Japan","/time BD","/time fav"]],
+["time","World Time","🕐","#7dd3fc,#075985","Life","time","generic","Live time for every country — flag emoji, search, favorite pins, difference from Dhaka.",["/time Japan","/time BD","/time fav"]],
 ["games","Free Games","🎁","#8b5cf6,#5b21b6","Life","games","generic","Free-to-keep game deals here. Epic alerts: /dealswatch in the bot.",["/deals","/dealswatch on"]],
 ["style","Fancy Text","🔠","#fb7185,#9f1239","Life","style","generic","Restyle any text in 44 Unicode font styles — live preview, ⭐ favorites, tap to copy.",["/style <text>"]],
 ["snake","Snake","🐍","#22c55e,#14532d","Games","games","generic","Play Snake right here — swipe, eat, grow, beat your best score.",["/games"]],
@@ -3365,7 +3365,7 @@ const T=[
 ["unicorn","Unicorn Dash","🦄","#ec4899,#7c3aed","Games","games","generic","Leap floating islands, grab coin arcs, double-jump with wings — Infinity + Challenges!",["/games"]],
 ["brawl","Street Brawl","🥊","#ef4444,#7f1d1d","Games","games","generic","16-bit belt-scrolling beat-'em-up — punch combos, jump kicks, waves of punks and a boss fight!",["/games"]],
 ["marskombat","Mars Kombat","🥊","#0ea5e9,#082f49","Games","games","generic","Street duel vs CPU — pick Bat Bhai, Kursi King or Rickshaw Raja. Joystick, attack, kick, shield, dash & MEGA SLAM. Best of 3!",["/games"]],
-["baperrasta","Baper Rasta 3D","🛺","#16a34a,#14532d","Games","games","generic","বাপের রাস্তা 3D — Dhaka battery auto chaos in TRUE 3D! Crash traffic & shops to raise National Loss, dodge buses/trucks, outrun the crowd, charge on yellow pads, pay tea money. 5 areas!",["/games"]],
+["baperrasta","Baper Rasta 3D","🛺","#16a34a,#14532d","Games","games","generic","Dhaka battery auto chaos in TRUE 3D! Crash traffic & shops to raise National Loss, dodge buses/trucks, outrun the crowd, charge on yellow pads, pay tea money. 5 areas!",["/games"]],
 ["geodash","Geo Dash","🟨","#facc15,#db2777","Games","games","generic","Rhythm cube runner — jump spikes, ride pads and orbs, reach 100% to the beat!",["/games"]],
 ["hillclimb","Hill Climb Mars","🚙","#22c55e,#0369a1","Games","games","generic","Physics hill driver — gas, brake, flips, coins and fuel cans over endless hills!",["/games"]],
 ["shark","Hungry Shark","🦈","#0ea5e9,#082f49","Games","games","generic","Eat fish, grow to MEGA SHARK, dodge jellyfish, mines and the big predator!",["/games"]],
@@ -3379,7 +3379,7 @@ const T=[
 ["space","Space","🚀","#4338ca,#1e1b4b","Games","space","generic","ISS tracker — where the space station is right now.",["/space"]],
 ["pdf","PDF Tools","📄","#dc2626,#7f1d1d","More utilities","pdf","generic","Images to PDF, merge and compress PDFs.",["/pdf"]],
 ["scanner","Document Scanner","🧾","#a3e635,#3f6212","More utilities","scanner","generic","Scan paper documents into clean PDFs with CamScanner filters.",["/scan"]],
-["converter","File Converter","🔄","#34d399,#047857","More utilities","converter","generic","PDF, Word, Excel, PowerPoint, TXT, CSV, JSON, HTML, EPUB, ZIP, images — সব convert।",["/con"]],
+["converter","File Converter","🔄","#34d399,#047857","More utilities","converter","generic","PDF, Word, Excel, PowerPoint, TXT, CSV, JSON, HTML, EPUB, ZIP, images — everything converts.",["/con"]],
 ["image","Image Toolkit","🪄","#ec4899,#9d174d","More utilities","image","generic","Resize, compress and convert images here. Upscale / remove background: /img in the bot.",["/img","/res"]],
 ["sticker","Stickers","🌟","#facc15,#a16207","More utilities","sticker","generic","Kang stickers and photos into your own packs.",["/kang","/q"]],
 ["qr","QR Code Generator","🔳","#334155,#0f172a","More utilities","qrcode","generic","QR codes for text and links. Logo and styles: /qr in the bot.",["/qr <text>"]],
@@ -4774,7 +4774,7 @@ zakat:t=>P("Zakat calculator",`
   <label style="font-size:13px;color:var(--muted)">Gold karat</label>
   <select id="zkKarat" style="margin:6px 0 12px">
     <option value="22" selected>22K (hallmark 916)</option><option value="21">21K (hallmark)</option>
-    <option value="18">18K (hallmark)</option><option value="trad">Traditional (সনাতন)</option>
+    <option value="18">18K (hallmark)</option><option value="trad">Traditional</option>
   </select>
   <label style="font-size:13px;color:var(--muted)">Gold (vori)</label>
   <input class="txt" id="zkGold" type="number" inputmode="decimal" min="0" value="0" style="margin:6px 0 12px">
@@ -4789,10 +4789,10 @@ zakat:t=>P("Zakat calculator",`
   <p style="margin-top:10px">Nisab = 85g gold / 595g silver. Rates update live from BAJUS when reachable.</p>`),
 
 education:t=>P("Look up a word",`
-  <input class="txt" id="pronWord" placeholder="English or বাংলা — e.g. schedule / বই">
+  <input class="txt" id="pronWord" placeholder="English or Bangla — e.g. schedule">
   <button class="big-btn" id="pronGo">🔊 Pronunciation & meaning</button>
   ${resultBox("pronRes",1)}
-  <p style="margin-top:10px">🇧🇩 বাংলা অর্থ, উদাহরণ বাক্য, synonym — সব এক জায়গায়। Tap result to copy.</p>`),
+  <p style="margin-top:10px">🇧🇩 Bangla meaning, example sentences, synonyms — all in one place. Tap result to copy.</p>`),
 
 sports:t=>P("Live scores & fixtures",`
   <div class="sp-tabs" id="spTabs">
@@ -4807,8 +4807,8 @@ sports:t=>P("Live scores & fixtures",`
     <button class="sp-refresh" id="spRefresh" type="button">↻ Refresh</button></div>
   <div class="sp-progress" id="spProg"><i></i></div>
   <div id="spList"></div>
-  <p class="sp-note-foot">🕐 সব সময় Bangladesh time (Asia/Dhaka).<br>
-  🔔 <b>Subscribe</b> চাপলে match alert bot chat-এ যাবে — kick-off, goal/wicket আর result.</p>`),
+  <p class="sp-note-foot">🕐 All times are Bangladesh time (Asia/Dhaka).<br>
+  🔔 Tap <b>Subscribe</b> and match alerts will go to the bot chat — kick-off, goals/wickets and results.</p>`),
 
 weather:t=>P("Weather",`
   <div class="wx-search">
@@ -4877,20 +4877,20 @@ reminders:t=>P("Set a reminder",`
   </div>
   <div class="rem-sec">📝 What</div>
   <input class="txt" id="remWhat" maxlength="500"
-    placeholder="Call Rahim / CPC পড়া / assignment submit">
+    placeholder="Call Rahim / study CPC / assignment submit">
   <button class="big-btn" id="remGo">⏰ Set reminder</button>
   <button class="ghost-btn" id="remList">📋 My reminders</button>
-  <p class="rem-note">Bot off থাকলেও memory থেকে on হলেই miss হওয়া
-    reminder catch-up-এ জানিয়ে দেবে 🧠 Voice note পাঠালেও bot বুঝে নেবে 🎙️</p>`),
+  <p class="rem-note">Even if the bot is off, missed reminders are sent
+    as a catch-up when it is back 🧠 Voice notes work too 🎙️</p>`),
 
 time:t=>P("World clock",`
-  <div class="wt-hero"><div class="place">🇧🇩 Dhaka, Bangladesh · তোমার সময়</div>
+  <div class="wt-hero"><div class="place">🇧🇩 Dhaka, Bangladesh · your time</div>
     <div class="big" id="wtDhaka">—</div><div class="sub" id="wtDhakaSub">—</div></div>
   <div class="wt-search"><input class="txt" id="wtQ" type="search" autocomplete="off"
     placeholder="🔍 Search country / city — Japan, London, BD…"></div>
   <div id="wtBody"></div>
-  <p style="margin-top:10px">⭐ Pin করলে favorite উপরে থাকবে, মনে থাকবে 🧠
-  Bot-এও: <b>/time Japan</b> · <b>/time fav</b></p>`),
+  <p style="margin-top:10px">⭐ Pin a favorite to keep it on top, remembered 🧠
+  In the bot too: <b>/time Japan</b> · <b>/time fav</b></p>`),
 
 games:t=>P("Free-to-keep deals",`
   <button class="big-btn" id="gmGo">🎮 Load deals</button>
@@ -4912,8 +4912,8 @@ style:t=>P("Fancy Text",`
   <input class="txt" id="stySearch" placeholder="🔍 Search styles — script, bubble, tiny…" style="margin-top:12px">
   <p id="styCount" style="margin-top:12px"></p>
   <div id="styRes"></div>
-  <p style="margin-top:12px">Tap a style to copy · ⭐ favorite উপরে থাকবে, মনে থাকবে 🧠
-  Latin letters/digits style হয়, বাংলা অপরিবর্তিত থাকে। Bot-এও: <b>/style</b></p>`),
+  <p style="margin-top:12px">Tap a style to copy · ⭐ favorites stay on top, remembered 🧠
+  Latin letters/digits are styled. In the bot too: <b>/style</b></p>`),
 qr:t=>P("Make a QR code",`
   <input class="txt" id="qrText" placeholder="Text or link">
   <button class="big-btn" id="qrGo">🔳 Generate</button>
@@ -4946,11 +4946,11 @@ rich:t=>P("Rich editor",`
     <button class="choice" id="richCopyMd"><span class="ic">📋</span>Copy MarkdownV2</button>
   </div>
   <h3 style="margin:18px 0 6px">🔠 Fancy styles</h3>
-  <p>Text select করে style tap করলেই apply হবে · selection না থাকলে tap = copy · ⧉ সবসময় copy · ⭐ favorite উপরে থাকবে 🧠</p>
+  <p>Select text then tap a style to apply · with no selection, tap = copy · ⧉ always copies · ⭐ favorites stay on top 🧠</p>
   <input class="txt" id="richStySearch" placeholder="🔍 Search styles — script, bubble, tiny…" style="margin-top:12px">
   <p id="richStyCount" style="margin-top:12px"></p>
   <div id="richStyRes"></div>
-  <p style="margin-top:12px">Draft মনে থাকবে 🧠 Bot-এ full editor: <b>/rich</b></p>`),
+  <p style="margin-top:12px">Your draft is remembered 🧠 Full editor in the bot: <b>/rich</b></p>`),
 decoder:t=>P("Encode / decode",`
   <textarea id="decText" placeholder="Type or paste text"></textarea>
   <div class="two" style="margin-top:12px">
@@ -5562,7 +5562,7 @@ function initSports(){
     if(btn.dataset.act==="stream"){openExternal(m.stream);return;}
     const id=spSubId(m);
     const deep="spsub_"+id.replace(/:/g,"-").replace(/\./g,"_");
-    toast("🔔 Bot chat-এ subscribe হচ্ছে");haptic();
+    toast("🔔 Subscribing in the bot chat");haptic();
     setTimeout(()=>{
       if(!document.getElementById("spList"))return;
       sendToBot({action:"sports_sub",id},()=>openBot(deep));
@@ -5616,11 +5616,11 @@ function initReminders(){
   function fmtDate(d){return d.toLocaleDateString("en-GB",
     {weekday:"short",day:"numeric",month:"short",year:"numeric"});}
   function rel(d){let s=Math.round((d-Date.now())/1000);
-    if(s<=0)return "⚠️ এই time পার হয়ে গেছে — future select করো";
+    if(s<=0)return "⚠️ That time has passed — select a future time";
     const dd=Math.floor(s/86400),hh=Math.floor(s%86400/3600),
       mm=Math.floor(s%3600/60);
     return "⏳ "+(dd?dd+"d ":"")+(hh?hh+"h ":"")+(mm||(!dd&&!hh)?mm+"m ":"")
-      +"পরে ping করবে";}
+      +" later";}
   function paint(){
     $("remSummary").textContent=fmtDate(sel)+" · "+fmtTime(sel);
     $("remRel").textContent=rel(sel)
@@ -5717,18 +5717,18 @@ function initReminders(){
     else if(q==="tom9")setSel(new Date(now.getFullYear(),
       now.getMonth(),now.getDate()+1,9,0,0,0));
     else setSel(new Date(Date.now()+ (+q)*60000));});
-  $("remList").onclick=()=>{haptic();toast("📋 Bot chat-এ তোমার reminders");
+  $("remList").onclick=()=>{haptic();toast("📋 Your reminders in the bot chat");
     setTimeout(()=>cmdOpen("/reminders"),500);};
   $("remGo").onclick=()=>{
     const text=$("remWhat").value.trim();
-    if(!text){toast("📝 আগে লিখো কি মনে করাতে হবে");return;}
+    if(!text){toast("📝 Write what to remind you about first");return;}
     if(sel.getTime()<=Date.now()){
-      toast("⚠️ Future-এর time select করো");return;}
+      toast("⚠️ Select a future time");return;}
     haptic();
     try{localStorage.setItem("remLast",
       JSON.stringify({text,repeat}));}catch(e){}
     const ts=Math.floor(sel.getTime()/1000);
-    toast("⏰ Bot chat-এ reminder set হচ্ছে");
+    toast("⏰ Setting the reminder in the bot chat");
     const code={once:"o",daily:"d",weekly:"w"}[repeat];
     const deep="rem_"+ts+"_"+code+"_"+b64urlBytes(utf8Bytes(text));
     setTimeout(()=>{
@@ -5765,8 +5765,8 @@ function initWorldTime(){
   const offsetMin=(d,z)=>{const p=parts(d,z);const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,(+p.hour)%24,+p.minute,+p.second);
     return Math.round((asUTC-d.getTime())/60000)};
   const fmtOff=m=>{const sign=m<0?"-":"+";m=Math.abs(m);return "UTC"+sign+String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
-  const fmtDiff=m=>{if(!m)return "Dhaka-র সমান সময়";const sign=m>0?"+":"-";m=Math.abs(m);
-    const h=Math.floor(m/60),mm=m%60;return "Dhaka থেকে "+sign+(h?h+"h":"")+(mm?(h?" ":"")+mm+"m":"")};
+  const fmtDiff=m=>{if(!m)return "Same time as Dhaka";const sign=m>0?"+":"-";m=Math.abs(m);
+    const h=Math.floor(m/60),mm=m%60;return sign+(h?h+"h":"")+(mm?(h?" ":"")+mm+"m":"")};
   const card=(it,now,dhakaOff)=>{
     const p=parts(now,it.z),h=(+p.hour)%24,ap=h>=12?"PM":"AM",h12=h%12||12;
     const day=h>=6&&h<18,off=offsetMin(now,it.z),pinned=favs.indexOf(it.z)>=0;
@@ -5781,13 +5781,13 @@ function initWorldTime(){
     const now=new Date();
     const dp=parts(now,"Asia/Dhaka"),dh=(+dp.hour)%24;
     const big=$("wtDhaka");if(big)big.textContent=(dh%12||12)+":"+dp.minute+":"+dp.second+" "+(dh>=12?"PM":"AM");
-    const sub=$("wtDhakaSub");if(sub)sub.textContent=(dh>=6&&dh<18?"☀️":"🌙")+" "+dp.weekday+" "+dp.day+"/"+dp.month+"/"+dp.year+" · "+fmtOff(dhakaOff)+" · "+items.length+" cities · সব দেশ 🌍";
+    const sub=$("wtDhakaSub");if(sub)sub.textContent=(dh>=6&&dh<18?"☀️":"🌙")+" "+dp.weekday+" "+dp.day+"/"+dp.month+"/"+dp.year+" · "+fmtOff(dhakaOff)+" · "+items.length+" cities · all countries 🌍";
     const q=($("wtQ")?$("wtQ").value:"").trim().toLowerCase();
     let html="";
     if(q){
       const hits=items.filter(it=>it.key.indexOf(q)>=0)
         .sort((a,b)=>(a.city.toLowerCase().startsWith(q)?0:1)-(b.city.toLowerCase().startsWith(q)?0:1)||a.city.localeCompare(b.city)).slice(0,60);
-      html=`<div class="wt-sec">🔍 Results (${hits.length})</div>`+(hits.length?hits.map(it=>card(it,now,dhakaOff)).join(""):`<div class="wt-empty">😅 পাওয়া যায়নি — country বা city-র নাম ঠিক করে লিখো</div>`);
+      html=`<div class="wt-sec">🔍 Results (${hits.length})</div>`+(hits.length?hits.map(it=>card(it,now,dhakaOff)).join(""):`<div class="wt-empty">😅 Not found — check the country or city name</div>`);
     }else{
       const favItems=favs.map(z=>items.find(it=>it.z===z)).filter(Boolean);
       if(favItems.length)html+=`<div class="wt-sec">⭐ Favorites</div>`+favItems.map(it=>card(it,now,dhakaOff)).join("");
@@ -5795,14 +5795,14 @@ function initWorldTime(){
       html+=`<div class="wt-sec">🌍 Popular</div>`+pop.map(it=>card(it,now,dhakaOff)).join("");
       html+=`<div class="wt-sec">🗺️ All countries & cities (${items.length})</div>`+
         items.slice().sort((a,b)=>a.country.localeCompare(b.country)||a.city.localeCompare(b.city)).slice(0,80).map(it=>card(it,now,dhakaOff)).join("")+
-        `<div class="wt-empty">আরো দেখতে উপরে search করো 🔍 — সব ${items.length}টা city আছে</div>`;
+        `<div class="wt-empty">Search above to see more 🔍 — ${items.length} cities in total</div>`;
     }
     body.innerHTML=html;
     body.querySelectorAll(".wt-pin").forEach(b=>b.onclick=()=>{
       const z=b.getAttribute("data-z"),i=favs.indexOf(z);
       if(i>=0)favs.splice(i,1);else favs.unshift(z);
       favs=favs.slice(0,30);store.set("wtFavs",favs);render();
-      toast(i>=0?"⭐ Favorite সরানো হলো":"⭐ Favorite-এ pin হলো");
+      toast(i>=0?"⭐ Removed from favorites":"⭐ Pinned to favorites");
     });
   };
   const tick=()=>{
@@ -6020,15 +6020,15 @@ function initWeather(){
         <div class="rn">💧${d.precipitation_probability_max[i]==null?"—":Math.round(d.precipitation_probability_max[i])+"%"}</div></div>`;
     }
     html+=`<button class="wx-sub" id="wxSub">⚠️ Subscribe — ${esc(place.name)} weather alerts</button>
-      <p class="wx-note">Subscribe করলে bot নিজে থেকেই দরকারি update পাঠাবে — বজ্রঝড়,
-      ভারী বৃষ্টি, ঝোড়ো হাওয়া, heatwave আর বৃষ্টি আসার আগাম খবর। Bot off থাকলে
-      on হওয়ার সাথে সাথে miss হওয়া alert জানিয়ে দেবে।<br>
+      <p class="wx-note">Subscribe and the bot will send important updates itself — thunderstorms,
+      heavy rain, strong wind, heatwaves and rain soon. If the bot is off,
+      missed alerts are sent when it is back.<br>
       Source: Open-Meteo · AQI: Open-Meteo Air Quality</p>`;
     body.innerHTML=html;
     body.querySelectorAll("[data-days]").forEach(b=>b.onclick=()=>{
       days=+b.dataset.days;haptic();render();});
     $("wxSub").onclick=()=>{
-      haptic();toast("⚠️ Bot chat-এ subscribe হচ্ছে");
+      haptic();toast("⚠️ Subscribing in the bot chat");
       const payload={action:"weather_sub",lat:place.latitude,lon:place.longitude,
         name:place.name,country:place.country||"",tz:data.timezone||place.timezone||"auto"};
       const deep="wxsub_"+Math.round(place.latitude*10000)+"_"+Math.round(place.longitude*10000);
@@ -7106,7 +7106,7 @@ function wireTool(t){
       const pron=ipa?bnPron(ipa):"";
       let html=`<b style="font-size:24px">${esc(d.w)}</b> ${esc(ipa)}`;
       if(d.isBn&&d.main)html+=`<br>→ <b style="font-size:18px">${esc(d.main)}</b>`;
-      if(pron)html+=`<br>🗣️ বাংলায় উচ্চারণ: <b>${esc(pron)}</b> <small>(আনুমানিক)</small>`;
+      if(pron)html+=`<br>🗣️ Bangla pronunciation: <b>${esc(pron)}</b> <small>(approx.)</small>`;
       const auds=d.phonetics.filter(p=>p.audio);
       const btns=auds.length?auds:[{label:"🇬🇧 UK",text:"",audio:""},
         {label:"🇺🇸 US",text:"",audio:""}];
@@ -7114,10 +7114,10 @@ function wireTool(t){
         ||(d.groups[0]&&d.groups[0][1][0])||pron);
       html+=`<div style="margin-top:8px">`+btns.map(p=>
         `<button class="pron-aud" data-audio="${esc(p.audio)}" data-lang="${p.label.includes("US")?"en-US":p.label.includes("AU")?"en-AU":"en-GB"}" style="${chipStyle}">🔊 ${esc(p.label)}${p.text&&p.text!==ipa?" "+esc(p.text):""}</button>`).join("")
-        +(bnSay?`<button class="pron-aud" data-lang="bn" data-say="${esc(bnSay)}" style="${chipStyle}">🔊 🇧🇩 বাংলা</button>`:"")
+        +(bnSay?`<button class="pron-aud" data-lang="bn" data-say="${esc(bnSay)}" style="${chipStyle}">🔊 🇧🇩 Bangla</button>`:"")
         +"</div>";
       if(d.main||d.groups.length){
-        html+=sec(d.isBn?"🇬🇧 English meaning":"🇧🇩 বাংলা অর্থ");
+        html+=sec(d.isBn?"🇬🇧 English meaning":"🇧🇩 Bangla meaning");
         if(d.main)html+=`<b style="font-size:17px">${esc(d.main)}</b>${d.rm&&!d.isBn?" <small>("+esc(d.rm)+")</small>":""}`;
         html+=d.groups.map(g=>`<div style="margin-top:5px"><i>${esc(g[0])}</i> — ${g[1].map(esc).join(", ")}</div>`).join("");
       }
@@ -7181,7 +7181,7 @@ function wireTool(t){
     };
     const lookup=async raw=>{
       const w=String(raw||"").trim().replace(/\s+/g," ");
-      if(!w){showRes("pronRes","Type a word first — English or বাংলা.");return;}
+      if(!w){showRes("pronRes","Type a word first — English or Bangla.");return;}
       if(w.length>60){showRes("pronRes","One word at a time works best 🙂");return;}
       const tok=reqToken("pron"),cache=store.get("dictCache1",{}),key=w.toLowerCase();
       const hit=cache[key];
@@ -7253,7 +7253,7 @@ function wireTool(t){
         if(reqFresh("pron",tok))render(data);
       }catch(err){
         if(reqFresh("pron",tok))showRes("pronRes",(err&&err.status===404)
-          ?"Word not found — check the spelling (English or বাংলা single word works best)."
+          ?"Word not found — check the spelling (English or Bangla single word works best)."
           :"Lookup failed — check connection, or /pron in the bot.");
       }
     };
@@ -7830,7 +7830,7 @@ BUILDERS.ai=t=>`
     AI can be wrong — check what matters.</p>`;
 
 BUILDERS.imagine=t=>P("🎨 Describe your image",`
-  <textarea id="imgPrompt" placeholder="a red Mars planet over Dhaka at sunset… / ঢাকার রিকশা, বৃষ্টির দিন"
+  <textarea id="imgPrompt" placeholder="a red Mars planet over Dhaka at sunset…"
     maxlength="600" style="min-height:84px"></textarea>
   <div class="seg" id="imgStyleSeg" style="margin:12px 0 0">
     <button data-style="auto" class="active">🎨 Auto</button>
@@ -7847,8 +7847,8 @@ BUILDERS.imagine=t=>P("🎨 Describe your image",`
   <button class="big-btn" id="imgBot" style="margin-top:14px">🎨 Generate in chat</button>
   <div id="imgOut" style="text-align:center;margin-top:14px"></div>
   <p style="margin-top:12px;color:var(--muted);font-size:13px">
-    Generate চাপলেই সরাসরি bot chat-এ কাজ শুরু হবে আর
-    WebApp auto-minimize হয়ে যাবে — copy-paste লাগবে না।
+    Tap Generate and it starts right away in the bot chat, and
+    the WebApp will auto-minimize — no copy-paste needed.
     💎 Premium: faster + 100/day in the bot.</p>`);
 
 function chatBubble(text,mine){
@@ -7934,7 +7934,7 @@ BUILDERS.ocr=t=>P("Add an image",`
   </div>
   <label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Language</label>
   <select id="ocrLang"><option value="eng">English</option>
-    <option value="ben+eng">বাংলা + English</option><option value="ben">বাংলা</option></select>
+    <option value="ben+eng">Bangla + English</option><option value="ben">Bangla</option></select>
   <div id="ocrPreview" style="text-align:center;margin-top:14px"></div>
   ${resultBox("ocrRes")}
   <button class="ghost-btn" id="ocrCopy" style="display:none">📋 Copy text</button>`);
@@ -8011,7 +8011,7 @@ BUILDERS.sticker=t=>P("Make a sticker",`
   <p style="margin-top:10px">The PNG arrives in your bot chat — forward it to @Stickers to add it to your pack, or reply /kang to it.</p>`);
 
 BUILDERS.story=t=>P("Search Bengali books",`
-  <input class="txt" id="storyQ" placeholder="Title or author — গোরা, Tagore…">
+  <input class="txt" id="storyQ" placeholder="Title or author — Gora, Tagore…">
   <button class="big-btn" id="storyGo">📖 Search</button>
   <div id="storyRes"></div>`)
   +P("Popular authors",`<div class="suggest">
@@ -8034,21 +8034,21 @@ BUILDERS.law=t=>P("Find a section",`
   <label style="font-size:13px;color:var(--muted);display:block;margin:14px 0 6px">Language</label>
   <div class="seg" id="lawLangSeg" style="margin:0">
     <button data-lawlang="orig" class="active">📜 Original</button>
-    <button data-lawlang="bn">🇧🇩 বাংলা</button>
+    <button data-lawlang="bn">🇧🇩 Bangla</button>
     <button data-lawlang="en">🇬🇧 English</button>
   </div>
   <button class="big-btn" id="lawGo">⚖️ Read section in bot</button>
   <div id="lawRes"></div>
   <p style="margin-top:10px">✅ Official text from Laws of Bangladesh
     (bdlaws.minlaw.gov.bd), verified by the bot — it arrives in your
-    bot chat. বাংলা for the Constitution is the official text.</p>`)
+    bot chat. Bangla for the Constitution is the official text.</p>`)
   +P("Popular sections",`<div class="suggest">
     ${[["pc","302","Murder"],["const","102","Writ petition"],["cpc","151","Inherent power"],
        ["crpc","561a","High Court power"]].map(s=>
       `<button onclick="lawRead('${s[0]}','${s[1]}')"><span class="ic" style="background:linear-gradient(145deg,#16a34a,#14532d)">⚖️</span>Section ${s[1]}<br><small>${s[2]}</small></button>`).join("")}
   </div>`)
   +P("Search all 1,637 Acts",`
-  <input class="txt" id="lawSearch" placeholder="Act name — labour, বিবাহ…">
+  <input class="txt" id="lawSearch" placeholder="Act name — labour, marriage…">
   <div id="lawSearchRes"></div>
   <p style="margin-top:10px">Tap an Act to select it, then type a section — or tap with a section filled to read it.</p>`);
 
@@ -8127,10 +8127,10 @@ async function storyOpen(id){
     const meta=d.metadata||{};
     res.innerHTML=`<div class="result" style="display:block">
       📖 <b>${esc(meta.title||id)}</b><br><small>${esc([].concat(meta.creator||[]).join(", "))} · ${mb}</small>
-      <button class="big-btn" id="storyDl">⬇️ Download PDF — bot chat-এ পাবে</button></div>`;
+      <button class="big-btn" id="storyDl">⬇️ Download PDF — sent to the bot chat</button></div>`;
     const dl=document.getElementById("storyDl");
     if(dl)dl.onclick=()=>{
-      toast("📚 Bot chat-এ পাঠানো হচ্ছে");
+      toast("📚 Sending to the bot chat");
       sendToBot({action:"story",identifier:id},
         ()=>cmdOpen("/storydl "+id));};
   }catch(e){res.innerHTML=`<div class="result" style="display:block">No free PDF for this book.</div>`;}
@@ -8147,7 +8147,7 @@ function lawNote(html){
 }
 function lawRequest(payload,fallbackCmd,label){
   const lang=payload.lang||"orig";
-  const langLabel=lang==="bn"?"🇧🇩 বাংলা":lang==="en"?"🇬🇧 English":"";
+  const langLabel=lang==="bn"?"🇧🇩 Bangla":lang==="en"?"🇬🇧 English":"";
   const sent=sendToBot(payload,()=>{
     lawNote(`⚖️ Sent to bot — ${esc(label)} will arrive in chat`+
       (langLabel?` in ${langLabel}.`:"."));
@@ -8243,7 +8243,7 @@ function wireV4(t){
       const style=sel("imgStyleSeg","style"),size=sel("imgSizeSeg","size");
       const payload=igPayload(style,size,q);
       if(!payload){
-        toast("⚠️ Prompt টা একটু ছোট করো — সরাসরি chat-এ পাঠাতে হবে");
+        toast("⚠️ Please shorten the prompt — it is sent straight to the chat");
         return;
       }
       haptic();
@@ -8264,7 +8264,7 @@ function wireV4(t){
       const langEl=$("ocrLang");
       const lang=langEl?langEl.value:"eng";
       showRes("ocrRes","⏳ Loading OCR engine… first run downloads it "+
-        (lang.indexOf("ben")>=0?"plus বাংলা data (~1.4 MB)":"(~11 MB English data)")+
+        (lang.indexOf("ben")>=0?"plus Bangla data (~1.4 MB)":"(~11 MB English data)")+
         " — keep the app open.");
       try{
         await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
@@ -8721,7 +8721,7 @@ const GAME_META={
   doodle:{title:"🪖 Doodle Army Mars",sub:"Notebook shooter · hold FIRE · grenades break shields! ✏️"},
   blockcraft:{title:"⛏️ BlockCraft 2D",sub:"Mine · build · survive the night · find diamonds! 💎"},
   marskombat:{title:"🥊 Mars Kombat",sub:"Street duel · Best of 3 · Bat vs Chair vs Wrench!"},
-  baperrasta:{title:"🛺 Baper Rasta 3D · বাপের রাস্তা",sub:"Battery auto chaos · জাতীয় ক্ষতি বাড়াও · জনতা থেকে পালাও!"},
+  baperrasta:{title:"🛺 Baper Rasta 3D",sub:"Battery auto chaos · raise the National Loss · escape the crowd!"},
   roadtrip:{title:"🏎️ Road Trip Mars",sub:"Sunset highway · overtake · nitro · checkpoints! 🌇"}
 };
 function gameShell(id,inner){
@@ -15680,28 +15680,28 @@ function initBaperRasta(){
   const $=id=>document.getElementById(id);
   const statusEl=$("brStatus"),lossEl=$("brLoss"),pocketEl=$("brPocket"),bestEl=$("brBest");
   const AREAS=[
-    {name:"Shahbag",sign:"শাহবাগ",skyT:"#7dd3fc",skyB:"#fef3c7",sun:"#fde047",bld:["#f59e0b","#d97706","#fbbf24","#b45309"],accent:"#dc2626",signs:["শাহবাগ","ঢাকা বিশ্ববিদ্যালয়","চা স্টল","ফার্মেসি"]},
-    {name:"Gulistan",sign:"গুলিস্তান",skyT:"#38bdf8",skyB:"#e0f2fe",sun:"#fef08a",bld:["#0ea5e9","#0369a1","#38bdf8","#075985"],accent:"#f59e0b",signs:["গুলিস্তান","বঙ্গবাজার","হোটেল","মোবাইল মার্কেট"]},
-    {name:"Mirpur 10",sign:"মিরপুর ১০",skyT:"#f9a8d4",skyB:"#fdf2f8",sun:"#fda4af",bld:["#ec4899","#9d174d","#f472b6","#be185d"],accent:"#2563eb",signs:["মিরপুর ১০","মেট্রো স্টেশন","কাঁচাবাজার","রেস্টুরেন্ট"]},
-    {name:"Uttara",sign:"উত্তরা",skyT:"#6ee7b7",skyB:"#ecfdf5",sun:"#fde68a",bld:["#10b981","#065f46","#34d399","#047857"],accent:"#ea580c",signs:["উত্তরা","সেক্টর ৭","কফি হাউস","সুপার শপ"]},
-    {name:"Jatrabari",sign:"যাত্রাবাড়ী",skyT:"#fdba74",skyB:"#fff7ed",sun:"#fb923c",bld:["#f97316","#9a3412","#fb923c","#c2410c"],accent:"#16a34a",signs:["যাত্রাবাড়ী","ফ্লাইওভার","ট্রাক স্ট্যান্ড","চায়ের দোকান"]}];
+    {name:"Shahbag",sign:"Shahbag",skyT:"#7dd3fc",skyB:"#fef3c7",sun:"#fde047",bld:["#f59e0b","#d97706","#fbbf24","#b45309"],accent:"#dc2626",signs:["Shahbag","Dhaka University","Tea Stall","Pharmacy"]},
+    {name:"Gulistan",sign:"Gulistan",skyT:"#38bdf8",skyB:"#e0f2fe",sun:"#fef08a",bld:["#0ea5e9","#0369a1","#38bdf8","#075985"],accent:"#f59e0b",signs:["Gulistan","Bongo Bazar","Hotel","Mobile Market"]},
+    {name:"Mirpur 10",sign:"Mirpur 10",skyT:"#f9a8d4",skyB:"#fdf2f8",sun:"#fda4af",bld:["#ec4899","#9d174d","#f472b6","#be185d"],accent:"#2563eb",signs:["Mirpur 10","Metro Station","Bazaar","Restaurant"]},
+    {name:"Uttara",sign:"Uttara",skyT:"#6ee7b7",skyB:"#ecfdf5",sun:"#fde68a",bld:["#10b981","#065f46","#34d399","#047857"],accent:"#ea580c",signs:["Uttara","Sector 7","Coffee House","Super Shop"]},
+    {name:"Jatrabari",sign:"Jatrabari",skyT:"#fdba74",skyB:"#fff7ed",sun:"#fb923c",bld:["#f97316","#9a3412","#fb923c","#c2410c"],accent:"#16a34a",signs:["Jatrabari","Flyover","Truck Stand","Tea Shop"]}];
   const PAINTS=["#16a34a","#eab308","#dc2626","#2563eb","#9333ea","#ea580c"];
   const TYPES={
-    bike:{w:1.1,h:1.5,l:2.6,val:800,spd:14,label:"বাইক",col:"#334155"},
-    rickshaw:{w:1.7,h:1.9,l:3.2,val:1200,spd:6,label:"রিকশা",col:"#b45309"},
-    cng:{w:1.9,h:2.0,l:3.6,val:2500,spd:11,label:"সিএনজি",col:"#16a34a"},
-    car:{w:2.4,h:1.7,l:5.2,val:6000,spd:13,label:"প্রাইভেট কার",col:"#2563eb"},
-    fruit:{w:2.2,h:2.0,l:3.8,val:3500,spd:7,label:"ফলের ভ্যান",col:"#ea580c"},
-    stall:{w:2.4,h:2.6,l:2.6,val:1500,spd:0,label:"হকারের দোকান",col:"#dc2626"},
-    shop:{w:3.2,h:3.4,l:3.0,val:9000,spd:0,label:"দোকান",col:"#7c3aed"},
-    bus:{w:3.4,h:3.8,l:11,val:0,spd:16,label:"বাস",col:"#dc2626"},
-    truck:{w:3.3,h:3.9,l:10,val:0,spd:14,label:"ট্রাক",col:"#475569"}};
+    bike:{w:1.1,h:1.5,l:2.6,val:800,spd:14,label:"Bike",col:"#334155"},
+    rickshaw:{w:1.7,h:1.9,l:3.2,val:1200,spd:6,label:"Rickshaw",col:"#b45309"},
+    cng:{w:1.9,h:2.0,l:3.6,val:2500,spd:11,label:"CNG",col:"#16a34a"},
+    car:{w:2.4,h:1.7,l:5.2,val:6000,spd:13,label:"Private Car",col:"#2563eb"},
+    fruit:{w:2.2,h:2.0,l:3.8,val:3500,spd:7,label:"Fruit Van",col:"#ea580c"},
+    stall:{w:2.4,h:2.6,l:2.6,val:1500,spd:0,label:"Hawker Stall",col:"#dc2626"},
+    shop:{w:3.2,h:3.4,l:3.0,val:9000,spd:0,label:"Shop",col:"#7c3aed"},
+    bus:{w:3.4,h:3.8,l:11,val:0,spd:16,label:"Bus",col:"#dc2626"},
+    truck:{w:3.3,h:3.9,l:10,val:0,spd:14,label:"Truck",col:"#475569"}};
   const PASSENGERS=[
-    {name:"আন্টি",fare:25,time:45,note:"crash-এ ভাড়া কমে"},
-    {name:"অফিসের ভাই",fare:40,time:30,note:"তাড়া আছে!"},
-    {name:"ছাত্র",fare:10,time:60,note:"ধীরে গেলেও চলবে"},
-    {name:"কমিটির লোক",fare:80,time:50,note:"crash করলেই ভাড়া শেষ"},
-    {name:"স্পিড-মানি সাহেব",fare:80,time:35,note:"যত তাড়াতাড়ি, তত ভাড়া"}];
+    {name:"Aunty",fare:25,time:45,note:"fare drops on crash"},
+    {name:"Office Bhai",fare:40,time:30,note:"in a hurry!"},
+    {name:"Student",fare:10,time:60,note:"slow is fine"},
+    {name:"Committee Man",fare:80,time:50,note:"crash = no fare"},
+    {name:"Speed-Money Sir",fare:80,time:35,note:"faster = more fare"}];
   let area=store.get("br_area",0);if(!(area>=0&&area<AREAS.length))area=0;
   let best=store.get("br_best",0),pocket=store.get("br_pocket",0);
   let garage=store.get("br_garage",{battery:0,horn:0,paint:0});
@@ -15824,7 +15824,7 @@ function initBaperRasta(){
     ents=[];parts=[];floats=[];crowd=[];pads=[];bays=[];holes=[];bombCd=0;
     for(let i=0;i<14;i++)spawnEnt(rnd(30,190));
     spawnPad(rnd(80,120));spawnBay(rnd(140,190));spawnHole(rnd(90,150));
-    state="run";status("রাস্তায় নামো! গাড়ি-দোকানে ধাক্কা = জাতীয় ক্ষতি ↑ · বাস/ট্রাক থেকে দূরে!");
+    state="run";status("Hit the road! Crashing = National Loss ↑ · stay away from buses/trucks!");
     paintMeta();
   }
   function burst(x,y,z,col,n){
@@ -15880,8 +15880,8 @@ function initBaperRasta(){
         e.hit=true;
         if(e.type==="bus"||e.type==="truck"){
           burst(P.x,2,3,"#ef4444",30);shake=16;crashSound();
-          gameOver(T.label+"-এর সাথে মুখোমুখি! গণধোলাইয়ের আগেই হাসপাতাল 🏥",
-            "ব্যাটারি অটোর সাথে "+T.label+"-এর সংঘর্ষে জাতীয় ক্ষতি "+fmt(P.loss));
+          gameOver("Head-on with a "+T.label+"! Hospital before the mob 🏥",
+            "Battery auto vs "+T.label+" — National Loss "+fmt(P.loss));
           return;
         }
         P.combo++;P.comboT=4;P.crashes++;
@@ -15890,12 +15890,12 @@ function initBaperRasta(){
         P.loss+=gain;P.speed*=0.72;shake=Math.max(shake,7);flash=0.25;
         e.spin=1.2;e.vx=(e.x<P.x?-1:1)*rnd(3,6);
         burst(e.x,1.6,3,null,18);crashSound();
-        floatTxt("+"+fmt(gain)+(wrong>1?" উল্টো পথ ×1.5":"")+(P.combo>1?"  COMBO ×"+P.combo:""),
+        floatTxt("+"+fmt(gain)+(wrong>1?" wrong way ×1.5":"")+(P.combo>1?"  COMBO ×"+P.combo:""),
           e.x,4.4,6,"#facc15");
-        status(T.label+" ধাক্কা! জাতীয় ক্ষতি +"+fmt(gain)+(P.combo>1?" · COMBO ×"+P.combo:""));
+        status(T.label+" crash! National Loss +"+fmt(gain)+(P.combo>1?" · COMBO ×"+P.combo:""));
         if(P.passenger){
-          if(P.passenger.name==="কমিটির লোক"){status("কমিটির লোকের ভাড়া শেষ! 😤");P.passenger=null;}
-          else if(P.passenger.name==="আন্টি")P.passenger.fare=Math.max(5,P.passenger.fare-5);
+          if(P.passenger.name==="Committee Man"){status("Committee Man fare gone! 😤");P.passenger=null;}
+          else if(P.passenger.name==="Aunty")P.passenger.fare=Math.max(5,P.passenger.fare-5);
         }
         // crowd spawns angry
         const n=1+Math.floor(Math.random()*2);
@@ -15913,8 +15913,8 @@ function initBaperRasta(){
       if(p.z<-14){p.z+=rnd(180,240);p.x=rnd(-6,6);p.used=false;}
       if(!p.used&&Math.abs(p.z-2)<4&&Math.abs(p.x-P.x)<2.4){
         if(P.speed<4){P.battery=Math.min(P.battMax,P.battery+dt*26);darkFlicker=0.4;
-          if(P.battery>=P.battMax-1){p.used=true;status("ফুল চার্জ! ⚡ পাড়ার লাইট জ্বলে উঠলো");coinSound();}}
-        else if(!p.warned){p.warned=true;status("চার্জিং প্যাড! থেমে চার্জ নাও ⚡");}
+          if(P.battery>=P.battMax-1){p.used=true;status("Full charge! ⚡ The neighbourhood lights flicker");coinSound();}}
+        else if(!p.warned){p.warned=true;status("Charging pad! Stop and charge ⚡");}
       } else p.warned=false;
     }
     for(const b of bays){
@@ -15926,8 +15926,8 @@ function initBaperRasta(){
           const pct=Math.min(60,20+(P.teaUses-1)*10);
           const pay=Math.max(500,Math.round(P.loss*pct/100));
           pocket=Math.max(0,pocket-0);P.loss=Math.max(0,P.loss-pay);
-          crowd=[];status("মামার গোলাপি বে ☕ চা-পানি "+fmt(pay)+" — জনতা ঠান্ডা!");coinSound();paintMeta();
-        } else if(!b.warned){b.warned=true;status("গোলাপি বে! ধীরে ঢুকলে চা-পানি ☕");}
+          crowd=[];status("Mama's pink bay ☕ tea money "+fmt(pay)+" — crowd calmed!");coinSound();paintMeta();
+        } else if(!b.warned){b.warned=true;status("Pink bay! Enter slowly for tea money ☕");}
       } else b.warned=false;
     }
     for(const h of holes){
@@ -15935,7 +15935,7 @@ function initBaperRasta(){
       if(h.z<-14){h.z+=rnd(170,240);h.x=rnd(-6,6);}
       if(Math.abs(h.z-2)<2.2&&Math.abs(h.x-P.x)<1.3&&P.speed>6){
         burst(P.x,1.5,3,"#78716c",24);shake=14;crashSound();
-        gameOver("খোলা ম্যানহোলে চাকা! 🕳️ অটো উল্টে গেল","ম্যানহোলে পড়ে জাতীয় ক্ষতি "+fmt(P.loss)+" — তদন্ত কমিটি গঠন");
+        gameOver("Wheel in an open manhole! 🕳️ Auto flipped","Manhole National Loss "+fmt(P.loss)+" — inquiry committee formed");
         return;
       }
     }
@@ -15951,10 +15951,10 @@ function initBaperRasta(){
     }
     crowd=crowd.filter(c=>c.z<60);
     if(grabs>=3||(grabs>=1&&P.speed<1.5&&P.time>3)){
-      gameOver("জনতা ধরে ফেলেছে! গণধোলাই 👊","জনতার হাতে ধরা — জাতীয় ক্ষতি "+fmt(P.loss));
+      gameOver("The crowd caught you! Mob beating 👊","Caught by the crowd — National Loss "+fmt(P.loss));
       return;
     }
-    if(grabs>0)status("জনতা ধরেছে ("+grabs+"/3)! BOOST দিয়ে ঝাড়ো 🔥");
+    if(grabs>0)status("Crowd grabbed you ("+grabs+"/3)! Shake off with BOOST 🔥");
     // passenger
     if(!P.passenger){
       P.passWait-=dt;
@@ -15962,23 +15962,23 @@ function initBaperRasta(){
         const ps=pick(PASSENGERS);
         P.passenger={name:ps.name,fare:ps.fare,time:ps.time,note:ps.note};
         P.destZ=P.dist+rnd(500,800);
-        status("যাত্রী উঠলো: "+ps.name+" · ভাড়া "+fmt(ps.fare)+" · "+ps.note);
+        status("Passenger picked up: "+ps.name+" · fare "+fmt(ps.fare)+" · "+ps.note);
         coinSound();
       }
     }else{
       P.passenger.time-=dt;
       if(P.dist>=P.destZ){
         pocket+=P.passenger.fare;store.set("br_pocket",pocket);
-        status("পৌঁছে গেছো! "+P.passenger.name+" ভাড়া দিলো "+fmt(P.passenger.fare)+" 💸");
-        floatTxt("+"+fmt(P.passenger.fare)+" পকেটে",P.x,5,7,"#4ade80");
+        status("Arrived! "+P.passenger.name+" paid "+fmt(P.passenger.fare)+" 💸");
+        floatTxt("+"+fmt(P.passenger.fare)+" pocket",P.x,5,7,"#4ade80");
         coinSound();P.passenger=null;P.passWait=rnd(8,16);paintMeta();
       }else if(P.passenger.time<=0){
-        status(P.passenger.name+" রেগে নেমে গেলো, ভাড়া নাই 😡");
+        status(P.passenger.name+" got out angry, no fare 😡");
         P.passenger=null;P.passWait=rnd(8,16);
       }
     }
     if(P.battery<=0&&P.speed<2&&state==="run"){
-      status("ব্যাটারি শেষ! হলুদ প্যাড খুঁজো ⚡");
+      status("Battery empty! Find a yellow pad ⚡");
     }
     updateFx(dt);
     paintMeta();
@@ -16056,7 +16056,7 @@ function initBaperRasta(){
       poly([a,b,c,d],shade(e.col,1.3));
       // goods
       for(let i=0;i<5;i++)circle3(e.x-1+i*0.5,T.h*0.68,z+0.4,0.3,pickSeed(e.seed+i));
-      text3(e.type==="shop"?"দোকান":"হকার",e.x,T.h*0.42,z-0.3,17,"#fff");
+      text3(e.type==="shop"?"Shop":"Hawker",e.x,T.h*0.42,z-0.3,17,"#fff");
       return;
     }
     // car / cng / fruit / bus / truck body
@@ -16075,11 +16075,11 @@ function initBaperRasta(){
       const p1=proj(e.x-T.w/2+0.25,2.55,z-0.05),p2=proj(e.x+T.w/2-0.25,3.45,z-0.05);
       ctx.fillStyle="rgba(186,230,253,.95)";
       ctx.fillRect(p1.x,p2.y,p2.x-p1.x,p1.y-p2.y);
-      text3("ঢাকা মেট্রো",e.x,3.85,z-0.1,20,"#fff");
-      text3("বাস",e.x,1.5,z-0.1,26,"#fef08a");
+      text3("Dhaka Metro",e.x,3.85,z-0.1,20,"#fff");
+      text3("Bus",e.x,1.5,z-0.1,26,"#fef08a");
     }
     if(e.type==="truck"){
-      text3("ট্রাক",e.x,2.6,z-0.1,30,"#e2e8f0");
+      text3("Truck",e.x,2.6,z-0.1,30,"#e2e8f0");
       box(e.x,0.42,z-0.35,T.w*0.92,0.5,0.3,"#facc15");
     }
     // tail lights + wheels
@@ -16134,12 +16134,12 @@ function initBaperRasta(){
     box(x+1.02,1.6+bounce,z+3.2,0.16,1.55,0.16,"#334155");
     box(x,3.42+bounce,z+0.1,2.55,0.32,3.9,shade(paint,1.22),{roof:shade(paint,1.35)});
     // rear art + plate + lights
-    text3("বাপের রাস্তা",x,1.18+bounce,z-0.06,19,"#fef08a");
+    text3("Baper Rasta",x,1.18+bounce,z-0.06,19,"#fef08a");
     const lp=proj(x,0.68+bounce,z-0.06);
     ctx.fillStyle="#f8fafc";const pw=Math.max(8,1.15*lp.s);
     ctx.fillRect(lp.x-pw/2,lp.y-pw*0.16,pw,pw*0.32);
     ctx.fillStyle="#0f172a";ctx.font="800 "+Math.max(6,pw*0.24)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ঢাকা-১২৩৪",lp.x,lp.y);
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("Dhaka-1234",lp.x,lp.y);
     const tl=proj(x-0.95,1.0+bounce,z-0.06),tr=proj(x+0.95,1.0+bounce,z-0.06);
     ctx.fillStyle="#ef4444";const ls=Math.max(3,0.36*tl.s);
     ctx.fillRect(tl.x-ls/2,tl.y-ls/2,ls,ls*0.75);
@@ -16203,14 +16203,14 @@ function initBaperRasta(){
     // charging pads, bays, holes (ground decals)
     for(const p of pads){
       quad3(p.x-2,p.x+2,0.04,p.z-2.6,p.z+2.6,"rgba(250,204,21,.9)");
-      text3("⚡ চার্জ",p.x,1.1,p.z,20,"#713f12");
+      text3("⚡ Charge",p.x,1.1,p.z,20,"#713f12");
       box(p.x+2.3,0,p.z+1.5,0.35,3.6,0.35,"#475569");
       circle3(p.x+2.3,3.9,p.z+1.6,0.42,"#fde047");
     }
     for(const b of bays){
       quad3(b.x-2.2,b.x+2.2,0.04,b.z-3,b.z+3,"rgba(236,72,153,.88)");
       box(b.x,0,b.z+2.2,3.6,3.0,0.6,"#db2777");
-      text3("মামা ☕",b.x,2.1,b.z+1.8,20,"#fff");
+      text3("Mama ☕",b.x,2.1,b.z+1.8,20,"#fff");
     }
     for(const h of holes){
       circle3(h.x,0.05,h.z,1.5,"#0f172a");
@@ -16277,8 +16277,8 @@ function initBaperRasta(){
     if(state==="pause"){
       ctx.fillStyle="rgba(2,6,23,.55)";ctx.fillRect(0,0,W,H);
       ctx.fillStyle="#fff";ctx.font="900 44px system-ui";ctx.textAlign="center";
-      ctx.fillText("☕ চা-বিরতি",W/2,H/2-8);
-      ctx.font="700 19px system-ui";ctx.fillText("Pause আবার চাপলে চালিয়ে যান",W/2,H/2+34);
+      ctx.fillText("☕ Tea Break",W/2,H/2-8);
+      ctx.font="700 19px system-ui";ctx.fillText("Tap Pause again to continue",W/2,H/2+34);
     }
   }
   function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
@@ -16289,7 +16289,7 @@ function initBaperRasta(){
     ctx.fillStyle="#fde047";ctx.font="900 19px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";
     ctx.fillText("🛺 "+AREAS[area].sign,24,33);
     ctx.fillStyle="#fff";ctx.font="800 16px system-ui";
-    ctx.fillText("জাতীয় ক্ষতি "+fmt(P.loss),150,33);
+    ctx.fillText("National Loss "+fmt(P.loss),150,33);
     if(P.combo>1){
       ctx.fillStyle="#f97316";rr(322,10,128,44,14);ctx.fill();
       ctx.fillStyle="#fff";ctx.font="900 19px system-ui";ctx.textAlign="center";
@@ -16303,7 +16303,7 @@ function initBaperRasta(){
     ctx.fillStyle=bp<0.22?"#ef4444":bp<0.5?"#f59e0b":"#22c55e";
     if(bp>0){rr(bx,by+16,bw*bp,15,7);ctx.fill();}
     ctx.fillStyle="#fff";ctx.font="800 13px system-ui";ctx.textAlign="left";
-    ctx.fillText("🔋 ব্যাটারি "+Math.round(bp*100)+"%",bx,by+6);
+    ctx.fillText("🔋 Battery "+Math.round(bp*100)+"%",bx,by+6);
     // speedometer
     const sx=W-78,sy=H-78;
     ctx.beginPath();ctx.arc(sx,sy,58,0,Math.PI*2);
@@ -16324,7 +16324,7 @@ function initBaperRasta(){
       ctx.fillText("🧍 "+P.passenger.name+" · "+fmt(P.passenger.fare),24,84);
       ctx.font="700 13px system-ui";ctx.fillStyle="#e9d5ff";
       const remain=Math.max(0,Math.round(P.destZ-P.dist));
-      ctx.fillText("গন্তব্য "+remain+"m · সময় "+Math.max(0,Math.ceil(P.passenger.time))+"s",24,105);
+      ctx.fillText("Destination "+remain+"m · time "+Math.max(0,Math.ceil(P.passenger.time))+"s",24,105);
     }
     // minimap: charging pads + bay
     const mx=14,my=H-118,mw=92,mh=104;
@@ -16342,12 +16342,12 @@ function initBaperRasta(){
     ents.forEach(e=>{if(e.type==="bus"||e.type==="truck")dot(e.x,e.z,"#ef4444",4);});
     dot(P.x,0,"#22c55e",6);
     ctx.fillStyle="#fff";ctx.font="800 10px system-ui";ctx.textAlign="center";
-    ctx.fillText("⚡চার্জ · ☕বে",mx+mw/2,my+mh-3);
+    ctx.fillText("⚡Charge · ☕Bay",mx+mw/2,my+mh-3);
     // wrong-side warning
     if(state==="run"&&P.x<-1.5&&P.speed>3){
       ctx.fillStyle="rgba(220,38,38,.85)";rr(W/2-118,64,236,36,12);ctx.fill();
       ctx.fillStyle="#fff";ctx.font="900 16px system-ui";ctx.textAlign="center";
-      ctx.fillText("⚠️ উল্টো পথ! ক্ষতি ×1.5",W/2,83);
+      ctx.fillText("⚠️ Wrong way! Loss ×1.5",W/2,83);
     }
   }
   function drawMenu(){
@@ -16355,12 +16355,12 @@ function initBaperRasta(){
     ctx.textAlign="center";
     ctx.font="900 62px system-ui,sans-serif";
     ctx.lineWidth=10;ctx.strokeStyle="rgba(20,83,45,.9)";
-    ctx.strokeText("বাপের রাস্তা 3D",W/2,128);
-    ctx.fillStyle="#fde047";ctx.fillText("বাপের রাস্তা 3D",W/2,128);
+    ctx.strokeText("Baper Rasta 3D",W/2,128);
+    ctx.fillStyle="#fde047";ctx.fillText("Baper Rasta 3D",W/2,128);
     ctx.font="800 21px system-ui";ctx.fillStyle="#fff";
-    ctx.fillText("ঢাকার রাস্তায় ব্যাটারি অটো · ধাক্কা দাও · জাতীয় ক্ষতি বাড়াও!",W/2,166);
+    ctx.fillText("Battery auto on Dhaka streets · crash · raise the National Loss!",W/2,166);
     ctx.font="700 17px system-ui";ctx.fillStyle="#e2e8f0";
-    ctx.fillText("এলাকা বেছে নিচে ▶️ রাস্তায় নামো চাপো",W/2,196);
+    ctx.fillText("Pick an area and tap ▶️ Hit the Road below",W/2,196);
   }
   function drawOver(){
     ctx.fillStyle="rgba(2,6,23,.62)";ctx.fillRect(0,0,W,H);
@@ -16368,21 +16368,21 @@ function initBaperRasta(){
     const nx=W/2-252,ny=52,nw=504,nh=360;
     ctx.fillStyle="#f8fafc";rr(nx,ny,nw,nh,10);ctx.fill();
     ctx.fillStyle="#0f172a";ctx.textAlign="center";
-    ctx.font="900 40px Georgia,serif";ctx.fillText("দৈনিক যানজট",W/2,ny+52);
+    ctx.font="900 40px Georgia,serif";ctx.fillText("The Daily Traffic",W/2,ny+52);
     ctx.fillRect(nx+26,ny+72,nw-52,3);
     ctx.font="800 15px system-ui";ctx.fillStyle="#475569";
-    ctx.fillText(AREAS[area].sign+" · বিশেষ প্রতিবেদন",W/2,ny+96);
+    ctx.fillText(AREAS[area].sign+" · Special Report",W/2,ny+96);
     ctx.fillStyle="#b91c1c";ctx.font="900 25px system-ui";
     wrapText(P.headline||P.overReason,W/2,ny+140,nw-64,32,3);
     ctx.fillStyle="#0f172a";ctx.font="800 20px system-ui";
-    ctx.fillText("জাতীয় ক্ষতি: "+fmt(P.loss),W/2,ny+252);
+    ctx.fillText("National Loss: "+fmt(P.loss),W/2,ny+252);
     ctx.font="700 16px system-ui";ctx.fillStyle="#334155";
-    ctx.fillText("ধাক্কা "+P.crashes+"টি · দূরত্ব "+Math.round(P.dist)+"m · পকেট "+fmt(pocket),W/2,ny+282);
-    ctx.fillText("🏆 সেরা জাতীয় ক্ষতি: "+fmt(best),W/2,ny+310);
+    ctx.fillText("Crashes "+P.crashes+" · distance "+Math.round(P.dist)+"m · pocket "+fmt(pocket),W/2,ny+282);
+    ctx.fillText("🏆 Best National Loss: "+fmt(best),W/2,ny+310);
     ctx.font="700 14px system-ui";ctx.fillStyle="#64748b";
-    ctx.fillText("তদন্ত কমিটি গঠন করা হয়েছে (আবারও)",W/2,ny+338);
+    ctx.fillText("An inquiry committee has been formed (again)",W/2,ny+338);
     ctx.fillStyle="#fde047";ctx.font="900 20px system-ui";
-    ctx.fillText("আবার খেলতে Restart চাপো 🔄",W/2,ny+nh+38);
+    ctx.fillText("Tap Restart to play again 🔄",W/2,ny+nh+38);
   }
   function wrapText(txt,x,y,maxW,lh,maxLines){
     const words=String(txt).split(" ");let line="",lines=[];
@@ -16449,7 +16449,7 @@ function initBaperRasta(){
     if(k==="h"&&hornEl)hornEl.onclick();
     if(k==="b"&&bombCd<=0){bombCd=8;hornSound(true);shake=Math.max(shake,5);
       crowd.forEach(c=>{c.z+=16;c.x+=(c.x<P.x?-1:1)*4;});
-      status("সাউন্ড বোমা! 💥 জনতা ছত্রভঙ্গ");}
+      status("Sound bomb! 💥 Crowd scattered");}
   };
   const ku=e=>{
     const k=e.key.toLowerCase();
@@ -16463,14 +16463,14 @@ function initBaperRasta(){
   document.addEventListener("keyup",ku);
   document.querySelectorAll(".br-area").forEach((b,i)=>{
     b.onclick=()=>{area=i;store.set("br_area",area);paintMeta();
-      status(AREAS[area].sign+" এলাকা সিলেক্ট ✔️");tone(660,.08,"sine",.05);};
+      status(AREAS[area].sign+" area selected ✔️");tone(660,.08,"sine",.05);};
   });
   const startEl=$("brStart"),pauseEl=$("brPause"),restartEl=$("brRestart"),muteEl=$("brMute"),fsEl=$("brFs");
   if(startEl)startEl.onclick=()=>{newRun();tone(523,.12,"square",.06);setTimeout(()=>tone(784,.16,"square",.06),110);};
   if(restartEl)restartEl.onclick=()=>newRun();
   if(pauseEl)pauseEl.onclick=()=>{
-    if(state==="run"){state="pause";status("চা-বিরতি ☕ Pause আবার চাপলে চালিয়ে যান");}
-    else if(state==="pause"){state="run";status("চালিয়ে যান! 🛺");}
+    if(state==="run"){state="pause";status("Tea break ☕ Tap Pause again to continue");}
+    else if(state==="pause"){state="run";status("Keep going! 🛺");}
   };
   if(muteEl)muteEl.onclick=()=>{muted=!muted;store.set("br_mute",muted);paintMeta();};
   if(fsEl)fsEl.onclick=()=>{
@@ -16481,26 +16481,26 @@ function initBaperRasta(){
     }catch(e){}
   };
   function buy(kind,cost,apply){
-    if(pocket<cost){status("পকেটে টাকা কম! যাত্রী তুলে ভাড়া কামাও 💸");tone(180,.2,"square",.06);return;}
+    if(pocket<cost){status("Not enough pocket money! Pick up passengers 💸");tone(180,.2,"square",.06);return;}
     pocket-=cost;apply();store.set("br_pocket",pocket);store.set("br_garage",garage);
     coinSound();paintMeta();
   }
   const gb=$("brGarBattery"),gh=$("brGarHorn"),gp=$("brGarPaint");
   if(gb)gb.onclick=()=>{if(garage.battery>=3){status("Battery MAX 🔋");return;}
     buy("battery",150+garage.battery*150,()=>{garage.battery++;
-      status("Battery Lv "+garage.battery+" — বেশি রেঞ্জ 🔋");});};
+      status("Battery Lv "+garage.battery+" — more range 🔋");});};
   if(gh)gh.onclick=()=>{if(garage.horn>=3){status("Horn MAX 📯");return;}
     buy("horn",100+garage.horn*100,()=>{garage.horn++;
-      status("Horn Lv "+garage.horn+" — আরও জোরে পিপ পিপ 📯");});};
+      status("Horn Lv "+garage.horn+" — louder beep beep 📯");});};
   if(gp)gp.onclick=()=>buy("paint",60,()=>{garage.paint=(garage.paint+1)%PAINTS.length;
-    status("নতুন রং! অটো এখন আরও ঝকঝকে 🎨");});
+    status("New paint! The auto looks shinier 🎨");});
   // idle menu scene
   P={x:0,speed:0,battery:100,battMax:100,loss:0,combo:0,comboT:0,crashes:0,
      dist:0,time:0,tilt:0,teaUses:0,passenger:null,passWait:9,overReason:"",headline:""};
   ents=[];for(let i=0;i<14;i++)spawnEnt(rnd(30,190));
   pads=[];spawnPad(95);bays=[];spawnBay(160);holes=[];
   paintMeta();
-  status("এলাকা বেছে START চাপো — ধাক্কা = জাতীয় ক্ষতি, বাস/ট্রাক থেকে সাবধান!");
+  status("Pick an area and tap START — crashes = National Loss, beware buses/trucks!");
   raf=requestAnimationFrame(loop);
   setGameCleanup(()=>{cancelAnimationFrame(raf);
     document.removeEventListener("keydown",kd);document.removeEventListener("keyup",ku);});
@@ -16508,16 +16508,16 @@ function initBaperRasta(){
 
 BUILDERS.baperrasta=t=>gameShell("baperrasta",`
   <div class="game-head">
-    <div class="score-box"><small>জাতীয় ক্ষতি</small><b id="brLoss">৳0</b></div>
-    <div class="score-box"><small>পকেট</small><b id="brPocket">৳0</b></div>
+    <div class="score-box"><small>National Loss</small><b id="brLoss">৳0</b></div>
+    <div class="score-box"><small>Pocket</small><b id="brPocket">৳0</b></div>
     <div class="score-box"><small>🏆 BEST</small><b id="brBest">৳0</b></div>
   </div>
   <div class="br-areas" role="group" aria-label="Pick area">
-    <button class="br-area" type="button">শাহবাগ</button>
-    <button class="br-area" type="button">গুলিস্তান</button>
-    <button class="br-area" type="button">মিরপুর ১০</button>
-    <button class="br-area" type="button">উত্তরা</button>
-    <button class="br-area" type="button">যাত্রাবাড়ী</button>
+    <button class="br-area" type="button">Shahbag</button>
+    <button class="br-area" type="button">Gulistan</button>
+    <button class="br-area" type="button">Mirpur 10</button>
+    <button class="br-area" type="button">Uttara</button>
+    <button class="br-area" type="button">Jatrabari</button>
   </div>
   <div class="br-wrap" id="brWrap">
   <div class="br-stage" id="brStage">
@@ -16539,7 +16539,7 @@ BUILDERS.baperrasta=t=>gameShell("baperrasta",`
   </div>
   <div class="game-status" id="brStatus"></div>
   <div class="game-btns">
-    <button class="big-btn" id="brStart" type="button">▶️ রাস্তায় নামো</button>
+    <button class="big-btn" id="brStart" type="button">▶️ Hit the Road</button>
     <button class="ghost-btn" id="brPause" type="button">⏸️ Pause</button>
     <button class="ghost-btn" id="brRestart" type="button">🔄 Restart</button>
     <button class="ghost-btn" id="brMute" type="button">🔊 Sound ON</button>
@@ -16549,9 +16549,9 @@ BUILDERS.baperrasta=t=>gameShell("baperrasta",`
     <button id="brGarHorn" type="button">📯 Horn Lv 0<small>৳100</small></button>
     <button id="brGarPaint" type="button">🎨 Paint<small>৳60</small></button>
   </div>
-  <p style="margin-top:12px;text-align:center">Drag / ◀ ▶ steer · GAS চালাও · BOOST জনতা ঝাড়ো · HORN গাড়ি সরাও<br>
-  ধাক্কা = জাতীয় ক্ষতি (combo + উল্টো পথ ×1.5) · বাস/ট্রাক ছুঁলেই শেষ<br>
-  হলুদ প্যাডে চার্জ ⚡ · গোলাপি বে-তে চা-পানি ☕ · যাত্রী তুললে পকেটে ভাড়া 💸<br>
+  <p style="margin-top:12px;text-align:center">Drag / ◀ ▶ steer · GAS to drive · BOOST to shake the crowd · HORN to move traffic<br>
+  Crashes = National Loss (combo + wrong way ×1.5) · touching a bus/truck ends the run<br>
+  Charge on yellow pads ⚡ · tea money at the pink bay ☕ · passengers pay fare 💸<br>
   Keyboard W/A/S/D · Space boost · H horn · B sound bomb</p>`);
 
 BUILDERS.monkeybox=t=>gameShell("monkeybox",`
